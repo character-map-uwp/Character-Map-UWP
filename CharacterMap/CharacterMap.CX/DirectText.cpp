@@ -642,7 +642,7 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
 
     bool renderBounds = ShouldRenderGlyphBounds();
     bool trimLeading = TrimLeadingLineGap;
-    bool fitToBounds = IsCharacterFitEnabled || renderBounds;
+    bool fitToBounds = IsCharacterFitEnabled;
 
     Windows::Foundation::Size fixedSurfaceSize = SurfaceSize;
     if (IsBackgroundRenderEnabled && !fitToBounds && GlyphIndex < 0 &&
@@ -767,8 +767,8 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
 
                 if (SUCCEEDED(CoreDWTextServices::MeasureLayoutBounds(m_textLayout.Get(), &layoutBounds)))
                 {
-                    bool skipOutlineOnUI = IsBackgroundRenderEnabled && !fitToBounds;
-                    if (!skipOutlineOnUI && (fitToBounds || IsOverwriteCompensationEnabled))
+                    bool skipOutlineOnUI = IsBackgroundRenderEnabled && !fitToBounds && !renderBounds;
+                    if (!skipOutlineOnUI && (fitToBounds || renderBounds || IsOverwriteCompensationEnabled))
                     {
                         if (FAILED(CoreDWTextServices::MeasureInkBounds(m_textLayout.Get(), m_drawFontFace.Get(), &drawBounds)))
                             drawBounds = layoutBounds;
@@ -877,8 +877,8 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
             }
 
             // Calculate DrawBounds
-            bool skipOutlineOnUI = IsBackgroundRenderEnabled && !fitToBounds;
-            if (!skipOutlineOnUI && (fitToBounds || IsOverwriteCompensationEnabled))
+            bool skipOutlineOnUI = IsBackgroundRenderEnabled && !fitToBounds && !renderBounds;
+            if (!skipOutlineOnUI && (fitToBounds || renderBounds || IsOverwriteCompensationEnabled))
             {
                 hr = CoreDWTextServices::MeasureInkBounds(textLayout.Get(), m_drawFontFace.Get(), &drawBounds);
                 if (FAILED(hr))
@@ -1624,7 +1624,7 @@ void DirectText::RenderToSurface(Windows::Foundation::Size finalSize)
 
     bool renderBounds = ShouldRenderGlyphBounds();
     bool trimLeading = TrimLeadingLineGap;
-    bool fitToBounds = IsCharacterFitEnabled || renderBounds;
+    bool fitToBounds = IsCharacterFitEnabled;
     UpdateRootHitTestBackground();
 
     float overL = 0.0f, overT = 0.0f, overR = 0.0f, overB = 0.0f;
@@ -1814,67 +1814,78 @@ void DirectText::RenderToSurface(Windows::Foundation::Size finalSize)
         m_boundsHitTargets.clear();
         m_boundsHitTolerance = (std::max)(6.0, snapshot.Bounds.LineThickness * 2.0);
 
-        double padX = (std::max)(6.0, static_cast<double>(actualW) * 0.04);
-        double padY = (std::max)(6.0, static_cast<double>(actualH) * 0.04);
-        double availW = (std::max)(1.0, static_cast<double>(actualW) - padX * 2.0);
-        double availH = (std::max)(1.0, static_cast<double>(actualH) - padY * 2.0);
+        double scale = 1.0;
+        double left = -min(drawBounds.Left, layoutBounds.Left) + snapshot.PadLeft - overL;
+        double top = trimLeading
+            ? -(std::min)(static_cast<double>(drawBounds.Top), snapshot.Bounds.AscentY) + snapshot.PadTop - overT
+            : -min(drawBounds.Top, layoutBounds.Top) + snapshot.PadTop - overT;
 
-        double totalW = (std::max)({ m_minWidth, static_cast<double>(layoutBounds.Width), static_cast<double>(drawBounds.Width), static_cast<double>(drawBounds.Right - (std::min)(0.0f, drawBounds.Left)) });
-        double totalTop = trimLeading
-            ? (std::min)(static_cast<double>(drawBounds.Top), snapshot.Bounds.AscentY)
-            : (std::min)({ static_cast<double>(layoutBounds.Top), static_cast<double>(drawBounds.Top), snapshot.Bounds.AscentY });
-        double totalBottom = trimLeading
-            ? (std::max)(static_cast<double>(drawBounds.Bottom), snapshot.Bounds.DescentY)
-            : (std::max)({ static_cast<double>(layoutBounds.Bottom), static_cast<double>(drawBounds.Bottom), snapshot.Bounds.DescentY });
-        double totalH = (std::max)(1.0, totalBottom - totalTop);
-
-        double scale = (std::min)(availW / totalW, availH / totalH);
-        if (scale <= 0.0)
-            scale = 1.0;
-
-        double boxW = actualW / scale;
-        double boxH = actualH / scale;
-        double padLeftUnits = padX / scale;
-        double padTopUnits = padY / scale;
-        double maxRightUnits = boxW - padLeftUnits;
-        double maxBottomUnits = boxH - padTopUnits;
-
-        double left = 0.0;
-        if (layoutBounds.Width > 0)
+        if (fitToBounds)
         {
-            left = (boxW - layoutBounds.Width) / 2.0 - layoutBounds.Left;
-            if (left + drawBounds.Left < padLeftUnits)
-                left = padLeftUnits - drawBounds.Left;
-            if (left + drawBounds.Right > maxRightUnits)
-                left = maxRightUnits - drawBounds.Right;
-        }
-        else
-        {
-            left = -drawBounds.Left + (boxW - drawBounds.Width) / 2.0;
-        }
+            double padX = (std::max)(6.0, static_cast<double>(actualW) * 0.04);
+            double padY = (std::max)(6.0, static_cast<double>(actualH) * 0.04);
+            double availW = (std::max)(1.0, static_cast<double>(actualW) - padX * 2.0);
+            double availH = (std::max)(1.0, static_cast<double>(actualH) - padY * 2.0);
 
-        double top = 0.0;
-        if (trimLeading)
-        {
-            double refTop = snapshot.Bounds.AscentY;
-            double refBottom = snapshot.Bounds.DescentY;
-            top = (boxH - (refBottom - refTop)) / 2.0 - refTop;
-        }
-        else if (m_isSingleChar)
-        {
-            double refTop = (std::min)(static_cast<double>(layoutBounds.Top), snapshot.Bounds.AscentY);
-            double refBottom = (std::max)(static_cast<double>(layoutBounds.Bottom), snapshot.Bounds.DescentY);
-            top = (boxH - (refBottom - refTop)) / 2.0 - refTop;
-        }
-        else
-        {
-            top = (boxH - layoutBounds.Height) / 2.0 - layoutBounds.Top;
-        }
+            double totalW = (std::max)({ m_minWidth, static_cast<double>(layoutBounds.Width), static_cast<double>(drawBounds.Width), static_cast<double>(drawBounds.Right - (std::min)(0.0f, drawBounds.Left)) });
+            double totalTop = trimLeading
+                ? (std::min)(static_cast<double>(drawBounds.Top), snapshot.Bounds.AscentY)
+                : (std::min)({ static_cast<double>(layoutBounds.Top), static_cast<double>(drawBounds.Top), snapshot.Bounds.AscentY });
+            double totalBottom = trimLeading
+                ? (std::max)(static_cast<double>(drawBounds.Bottom), snapshot.Bounds.DescentY)
+                : (std::max)({ static_cast<double>(layoutBounds.Bottom), static_cast<double>(drawBounds.Bottom), snapshot.Bounds.DescentY });
+            double totalH = (std::max)(1.0, totalBottom - totalTop);
 
-        if (top + drawBounds.Top < padTopUnits)
-            top = padTopUnits - drawBounds.Top;
-        if (top + drawBounds.Bottom > maxBottomUnits)
-            top = maxBottomUnits - drawBounds.Bottom;
+            scale = (std::min)(availW / totalW, availH / totalH);
+            if (scale <= 0.0)
+                scale = 1.0;
+
+            double boxW = actualW / scale;
+            double boxH = actualH / scale;
+            double padLeftUnits = padX / scale;
+            double padTopUnits = padY / scale;
+            double maxRightUnits = boxW - padLeftUnits;
+            double maxBottomUnits = boxH - padTopUnits;
+
+            if (layoutBounds.Width > 0)
+            {
+                left = (boxW - layoutBounds.Width) / 2.0 - layoutBounds.Left;
+                if (left + drawBounds.Left < padLeftUnits)
+                    left = padLeftUnits - drawBounds.Left;
+                if (left + drawBounds.Right > maxRightUnits)
+                    left = maxRightUnits - drawBounds.Right;
+            }
+            else
+            {
+                left = -drawBounds.Left + (boxW - drawBounds.Width) / 2.0;
+            }
+
+            if (trimLeading)
+            {
+                double refTop = snapshot.Bounds.AscentY;
+                double refBottom = snapshot.Bounds.DescentY;
+                top = (boxH - (refBottom - refTop)) / 2.0 - refTop;
+            }
+            else if (m_isSingleChar)
+            {
+                double refTop = (std::min)(static_cast<double>(layoutBounds.Top), snapshot.Bounds.AscentY);
+                double refBottom = (std::max)(static_cast<double>(layoutBounds.Bottom), snapshot.Bounds.DescentY);
+                top = (boxH - (refBottom - refTop)) / 2.0 - refTop;
+            }
+            else
+            {
+                top = (boxH - layoutBounds.Height) / 2.0 - layoutBounds.Top;
+            }
+
+            if (top + drawBounds.Top < padTopUnits)
+                top = padTopUnits - drawBounds.Top;
+            if (top + drawBounds.Bottom > maxBottomUnits)
+                top = maxBottomUnits - drawBounds.Bottom;
+        }
+        else if (FlowDirection == Windows::UI::Xaml::FlowDirection::RightToLeft)
+        {
+            left = -min(drawBounds.Left, layoutBounds.Left) + actualW - drawBounds.Width - 4 - snapshot.PadRight - overL;
+        }
 
         auto getLabel = [&](Platform::String^ custom, const wchar_t* fallback) -> Platform::String^
         {

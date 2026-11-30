@@ -20,8 +20,16 @@ public enum FontDisplayMode
 public partial class RampOption : ObservableObject
 {
     public int FontSize { get; set; } = 12;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseNativeRender))]
     CharacterRenderingOptions _option;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseNativeRender))]
+    bool _showGlyphBounds;
+
+    public bool UseNativeRender => Option?.RequiresNativeRender == true || ShowGlyphBounds;
 }
 
 
@@ -413,6 +421,12 @@ public partial class FontMapViewModel : ViewModelBase
         };
         foreach (RampOption ramp in Ramps)
             ramp.Option = ops;
+    }
+
+    public void UpdateRampGlyphBounds(bool isEnabled)
+    {
+        foreach (RampOption ramp in Ramps)
+            ramp.ShowGlyphBounds = isEnabled;
     }
 
     private Character FindCharacterByUnicodeIndex(uint unicodeIndex)

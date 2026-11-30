@@ -1877,17 +1877,19 @@
                                         Text="{x:Bind FontSize}" />
                                     <TextBlock
                                         x:Name="Framework"
-                                        x:Load="{x:Bind core:Converters.False(Option.RequiresNativeRender), FallbackValue=False, Mode=OneWay}"
+                                        x:Load="{x:Bind core:Converters.False(UseNativeRender), FallbackValue=False, Mode=OneWay}"
                                         core:Properties.Options="{x:Bind Option, Mode=OneWay}"
                                         FontSize="{x:Bind FontSize}"
                                         Text="{Binding ElementName=TypeRampRoot, Path=DataContext.TypeRampText}" />
                                     <cxc:DirectText
                                         x:Name="Native"
-                                        x:Load="{x:Bind Option.RequiresNativeRender, FallbackValue=False, Mode=OneWay}"
+                                        x:Load="{x:Bind UseNativeRender, FallbackValue=False, Mode=OneWay}"
                                         core:Properties.Options="{x:Bind Option, Mode=OneWay}"
                                         FontSize="{Binding FontSize, TargetNullValue=12.0, FallbackValue=12.0}"
+                                        GlyphBoundsOptions="{StaticResource MapGlyphBoundsOptions}"
                                         IsBackgroundRenderEnabled="True"
                                         IsOverwriteCompensationEnabled="True"
+                                        RenderGlyphBounds="True"
                                         Text="{Binding ElementName=TypeRampRoot, Path=DataContext.TypeRampText}" />
                                 </StackPanel>
                             </DataTemplate>
@@ -2082,6 +2084,7 @@
                                             FontFace="{Binding ElementName=LigaturesRepeater, Path=(core:Properties.Footer)}"
                                             FontSize="44"
                                             Foreground="{ThemeResource ApplicationForegroundThemeBrush}"
+                                            GlyphBoundsOptions="{StaticResource MapGlyphBoundsOptions}"
                                             Indices="{x:Bind LigatureGlyph}"
                                             IsBackgroundRenderEnabled="True"
                                             IsColorFontEnabled="{Binding ElementName=LigaturesRepeater, Path=(core:Properties.Boolean)}"
@@ -2387,6 +2390,7 @@
                                                 FontFace="{Binding ElementName=OpenTypeRepeater, Path=(core:Properties.Footer)}"
                                                 FontSize="44"
                                                 Foreground="{ThemeResource ApplicationForegroundThemeBrush}"
+                                                GlyphBoundsOptions="{StaticResource MapGlyphBoundsOptions}"
                                                 Indices="{x:Bind Substitute.GlyphIndex}"
                                                 IsBackgroundRenderEnabled="True"
                                                 IsColorFontEnabled="{Binding ElementName=OpenTypeRepeater, Path=(core:Properties.Boolean)}"

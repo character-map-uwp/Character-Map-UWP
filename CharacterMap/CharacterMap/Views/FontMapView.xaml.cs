@@ -148,6 +148,13 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         CharGrid.EnableResizeAnimation = ViewModel.Settings.AllowExpensiveAnimations;
         CharGrid.ItemAnnotation = ViewModel.Settings.GlyphAnnotation;
 
+        if (MapGlyphBoundsOptions is not null)
+        {
+            MapGlyphBoundsOptions.Changed -= OnMapGlyphBoundsOptionsChanged;
+            MapGlyphBoundsOptions.Changed += OnMapGlyphBoundsOptionsChanged;
+            ViewModel.UpdateRampGlyphBounds(MapGlyphBoundsOptions.IsEnabled);
+        }
+
 #if DIAGNOSTIC
         _ = CharacterMap.Diagnostics.MemoryTracker.StartAsync(ViewModel.SelectedFont?.Font?.Name ?? "start");
 #endif
@@ -156,6 +163,8 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
     protected override void OnUnloaded(object sender, RoutedEventArgs e)
     {
         PreviewColumn.UnregisterPropertyChangedCallback(ColumnDefinition.WidthProperty, _previewColumnToken);
+        if (MapGlyphBoundsOptions is not null)
+            MapGlyphBoundsOptions.Changed -= OnMapGlyphBoundsOptionsChanged;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         LayoutRoot.KeyDown -= LayoutRoot_KeyDown;
 
@@ -166,6 +175,12 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 #if DIAGNOSTIC
         _ = CharacterMap.Diagnostics.MemoryTracker.StopAsync();
 #endif
+    }
+
+    private void OnMapGlyphBoundsOptionsChanged(object sender, object e)
+    {
+        if (MapGlyphBoundsOptions is not null)
+            ViewModel?.UpdateRampGlyphBounds(MapGlyphBoundsOptions.IsEnabled);
     }
 
     bool _cleaned = false;
