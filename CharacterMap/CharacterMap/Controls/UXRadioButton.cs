@@ -1,5 +1,6 @@
-﻿using Windows.UI.Xaml;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
 
 namespace CharacterMap.Controls;
 
@@ -28,8 +29,13 @@ public class UXRadioButton : UXRadioButtonBase
     }
 }
 
+public class UXRadioButtonsItem : UXRadioButtonBase
+{
+}
 
-public abstract class UXRadioButtonBase : RadioButton, IThemeableControl
+
+[DependencyProperty<Brush>("PointerOverBrush")]
+public abstract partial class UXRadioButtonBase : RadioButton, IThemeableControl
 {
     public ThemeHelper _themer;
     public UXRadioButtonBase()
@@ -45,7 +51,8 @@ public abstract class UXRadioButtonBase : RadioButton, IThemeableControl
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
-        _themer.Update();
+        if (this.Style is null)
+            _themer.Update();
         UpdateSelectionStates();
     }
 

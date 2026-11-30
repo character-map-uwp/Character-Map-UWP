@@ -27,6 +27,7 @@ namespace CharacterMap.Views;
 [DependencyProperty<Thickness>("Margin", "new Thickness()")]
 [DependencyProperty<Thickness>("FontsTabContainerMargin", "new Thickness()")]
 [DependencyProperty<Visibility>("Visibility", Visibility.Visible)]
+[DependencyProperty<Visibility>("OpenFontPaneButtonVisibility", Visibility.Collapsed)]
 [DependencyProperty<Visibility>("TitleHidePaneVisibility", Visibility.Visible)]
 [DependencyProperty<Visibility>("TitleShowPaneVisibility", Visibility.Collapsed)]
 [DependencyProperty<Visibility>("SubMenuButtonVisibility", Visibility.Collapsed)]
@@ -929,9 +930,10 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
     void HandleCompact(RadioButton item)
     {
         bool isCompact = this.ActualSize.X < 700;
-        if (item.Realize().ContentTemplateRoot is Grid g)
+        if ((item.Realize().ContentTemplateRoot as Grid ?? item.GetFirstDescendantOfType<Grid>()) is Grid g
+            && g.Resources.TryGetValue("CompactState", out object val)
+            && val is Storyboard compact)
         {
-            Storyboard compact = (Storyboard)g.Resources["CompactState"];
             if (isCompact)
                 compact.Begin();
             else

@@ -230,14 +230,16 @@ public partial class UXRadioButtons : ListBox
 
     protected override bool IsItemItsOwnContainerOverride(object item) => item is RadioButton;
 
-    protected override DependencyObject GetContainerForItemOverride() => new RadioButton();
+    protected override DependencyObject GetContainerForItemOverride() => new UXRadioButtonsItem();
 
     protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
     {
-       // base.PrepareContainerForItemOverride(element, item);
-
         if (element is RadioButton rb)
         {
+            if (this.ItemContainerStyle is Style style
+                && rb.ReadLocalValue(FrameworkElement.StyleProperty) == DependencyProperty.UnsetValue)
+                rb.Style = style;
+
             if (!ReferenceEquals(element, item))
             {
                 if (this.ItemTemplate is not null)

@@ -1732,29 +1732,95 @@
                                         MinRowSpacing="0" />
                                 </controls:LayoutPanel.Layout>
                                 <ToggleSwitch
-                                    Header="{Binding Options.AscentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    x:Name="AscentToggle"
+                                    AutomationProperties.Name="{Binding Options.AscentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
                                     IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                                    IsOn="{Binding Options.ShowAscent, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />
+                                    IsOn="{Binding Options.ShowAscent, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.AscentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.AscentBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
                                 <ToggleSwitch
-                                    Header="{Binding Options.CapHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    x:Name="CapHeightToggle"
+                                    AutomationProperties.Name="{Binding Options.CapHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
                                     IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                                    IsOn="{Binding Options.ShowCapHeight, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />
+                                    IsOn="{Binding Options.ShowCapHeight, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.CapHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.CapHeightBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
                                 <ToggleSwitch
-                                    Header="{Binding Options.DescentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    x:Name="DescentToggle"
+                                    AutomationProperties.Name="{Binding Options.DescentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
                                     IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                                    IsOn="{Binding Options.ShowDescent, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />
+                                    IsOn="{Binding Options.ShowDescent, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.DescentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.DescentBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
                                 <ToggleSwitch
-                                    Header="{Binding Options.XHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    x:Name="XHeightToggle"
+                                    AutomationProperties.Name="{Binding Options.XHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
                                     IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                                    IsOn="{Binding Options.ShowXHeight, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />
+                                    IsOn="{Binding Options.ShowXHeight, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.XHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.XHeightBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
                                 <ToggleSwitch
-                                    Header="{Binding Options.AdvanceBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    x:Name="AdvanceBoundsToggle"
+                                    AutomationProperties.Name="{Binding Options.AdvanceBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
                                     IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                                    IsOn="{Binding Options.ShowAdvanceBounds, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />
+                                    IsOn="{Binding Options.ShowAdvanceBounds, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.AdvanceBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.AdvanceBoundsBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
                                 <ToggleSwitch
-                                    Header="{Binding Options.InkBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    x:Name="InkBoundsToggle"
+                                    AutomationProperties.Name="{Binding Options.InkBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
                                     IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                                    IsOn="{Binding Options.ShowInkBounds, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />
+                                    IsOn="{Binding Options.ShowInkBounds, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.InkBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.InkBoundsBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
                             </controls:LayoutPanel>
 
                             <!--<ToggleSwitch

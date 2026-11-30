@@ -128,6 +128,11 @@
 
     <Control.Resources>
 
+        <SolidColorBrush
+            x:Key="SelectorFill"
+            x:Name="SelectorFill"
+            Color="{ThemeResource SystemAccentColor}" />
+
         <cxc:GlyphBoundsOptions
             x:Key="MapGlyphBoundsOptions"
             x:Name="MapGlyphBoundsOptions"
@@ -796,16 +801,16 @@
                             MaxColumns="5"
                             SelectedIndex="{x:Bind ToInt(ViewModel.DisplayMode), Mode=OneWay}"
                             SelectedIndexChangedCommand="{x:Bind ViewModel.SetDisplayModeCommand}">
-                            <Control.Resources>
-                                <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton">
+                            <controls:UXRadioButtons.ItemContainerStyle>
+                                <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem">
                                     <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
-                                    <Setter Property="core:Properties.Color" Value="{ThemeResource SystemAccentColor}" />
+                                    <Setter Property="PointerOverBrush" Value="{StaticResource SelectorFill}" />
                                     <Setter Property="MinHeight" Value="40" />
                                     <Setter Property="MinWidth" Value="40" />
                                     <Setter Property="VerticalAlignment" Value="Stretch" />
                                     <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
                                 </Style>
-                            </Control.Resources>
+                            </controls:UXRadioButtons.ItemContainerStyle>
                             <FontIcon core:Properties.ThemeIcon="CharacterMapView" FontSize="16">
                                 <FontIcon.Tag>
                                     <views:TitledDescription x:Uid="CharacterMapDescription" />
@@ -1136,7 +1141,7 @@
                                 <views:TitledDescription Title="Display Options" Description="Render Options" />
                             </controls:PreviewTip.DisplayContent>
 
-                            <SymbolIcon Symbol="View" />
+                            <SymbolIcon Margin="0 -2 0 0" Symbol="View" />
 
                             <!--<FontIcon
                                 Margin="0,0,-2,0"
@@ -1342,8 +1347,6 @@
                     <Button.Flyout>
                         <MenuFlyout
                             x:Name="MoreMenu"
-                            core:Properties.UseExpandContractAnimation="True"
-                            AreOpenCloseAnimationsEnabled="False"
                             Opening="MenuFlyout_Opening"
                             Placement="BottomEdgeAlignedRight">
                             <MenuFlyout.MenuFlyoutPresenterStyle>
@@ -2479,14 +2482,14 @@
                         ForceSelection="True"
                         MaxColumns="3"
                         Visibility="Collapsed">
-                        <Control.Resources>
-                            <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton">
+                        <controls:UXRadioButtons.ItemContainerStyle>
+                            <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem">
                                 <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
                                 <!--<Setter Property="MinHeight" Value="40" />-->
                                 <Setter Property="MinWidth" Value="60" />
                                 <Setter Property="VerticalAlignment" Value="Stretch" />
                             </Style>
-                        </Control.Resources>
+                        </controls:UXRadioButtons.ItemContainerStyle>
                         <controls:UXRadioButtons.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding DisplayName}" />
@@ -3791,6 +3794,11 @@
                 </VisualState>
             </VisualStateGroup>
             <VisualStateGroup x:Name="VisualThemeState">
+                <VisualState x:Name="DefaultThemeState">
+                    <VisualState.Setters>
+                        <Setter Target="SelectorFill.Color" Value="White" />
+                    </VisualState.Setters>
+                </VisualState>
                 <VisualState x:Name="FUIThemeState">
                     <VisualState.Setters>
                         <!--<Setter Target="CopySequenceRoot.CornerRadius" Value="8" />

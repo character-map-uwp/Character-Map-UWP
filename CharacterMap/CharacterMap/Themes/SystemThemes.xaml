@@ -770,17 +770,18 @@
     <!--<SolidColorBrush x:Key="RadioButtonsButtonForeground" Color="White" />
     <StaticResource x:Key="RadioButtonsButtonSelectedForeground" ResourceKey="TextOnAccentFillColorPrimary" />-->
 
-    <Style x:Key="RadioButtonsBaseButtonStyle" TargetType="RadioButton">
+    <Style x:Key="RadioButtonsBaseButtonStyle" TargetType="controls:UXRadioButtonBase">
+        <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
-        <Setter Property="core:Properties.Color" Value="White" />
+        <Setter Property="PointerOverBrush" Value="White" />
         <Setter Property="FontSize" Value="12.666" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="Padding" Value="8 4" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="RadioButton">
+                <ControlTemplate TargetType="controls:UXRadioButtonBase">
                     <ContentPresenter
                         x:Name="Presenter"
                         Padding="{TemplateBinding Padding}"
@@ -800,7 +801,7 @@
                             <VisualStateGroup>
                                 <VisualState x:Name="Checked">
                                     <VisualState.Setters>
-                                        <Setter Target="Presenter.(ContentPresenter.Foreground).(SolidColorBrush.Color)" Value="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=(core:Properties.Color)}" />
+                                        <Setter Target="Presenter.(ContentPresenter.Foreground).(SolidColorBrush.Color)" Value="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=PointerOverBrush.(SolidColorBrush.Color)}" />
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Unchecked">
@@ -829,7 +830,9 @@
         </Setter>
     </Style>
 
-    <Style x:Key="RadioButtonsButtonStyle" BasedOn="{StaticResource RadioButtonsBaseButtonStyle}" TargetType="RadioButton" />
+    <Style x:Key="RadioButtonsButtonStyle" BasedOn="{StaticResource RadioButtonsBaseButtonStyle}" TargetType="controls:UXRadioButtonBase" />
+
+    <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem" />
 
     <Style x:Key="DefaultRadioButtonsThemeStyle" TargetType="muxc:RadioButtons">
         <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
@@ -941,7 +944,7 @@
 
                         <ContentPresenter
                             x:Name="SelectorPresenter"
-                            Canvas.ZIndex="-1"
+                            Canvas.ZIndex="-10"
                             Content="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=(controls:SelectorVisualElement.Element)}" />
 
                         <VisualStateManager.VisualStateGroups>

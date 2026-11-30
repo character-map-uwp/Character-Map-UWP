@@ -97,10 +97,12 @@
             VisualInset="0 0 2 2" />
     </DataTemplate>
 
-    <Style x:Key="RadioButtonsButtonStyle" BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton">
-        <Setter Property="core:Properties.Color" Value="Black" />
+    <Style x:Key="RadioButtonsButtonStyle" BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonBase">
+        <Setter Property="PointerOverBrush" Value="Black" />
         <Setter Property="FontSize" Value="12" />
     </Style>
+
+    <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem" />
 
     <Style BasedOn="{StaticResource DefaultRadioButtonsThemeStyle}" TargetType="muxc:RadioButtons">
         <Setter Property="CornerRadius" Value="0" />
@@ -1044,7 +1046,7 @@
         </Setter>
     </Style>
 
-    <Style x:Key="QuickCompareContainerStyle" BasedOn="{StaticResource ChromelessButtonStyle}" TargetType="Button" />
+    <Style x:Key="QuickCompareContainerStyle" BasedOn="{StaticResource DefaultThemeGridViewItemStyle}" TargetType="controls:ExtendedGridViewItem" />
 
 
 

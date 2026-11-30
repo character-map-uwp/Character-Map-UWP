@@ -112,6 +112,7 @@ public enum MaterialCornerStyle
 [AttachedProperty<Uri>("FontUri")] // Sets Glyphs.FontUri which cannot be set in XAML
 [AttachedProperty<bool>("CloseOnInvoke")]
 [AttachedProperty<bool>("EnableAutoScaleAnimation")]
+[AttachedProperty<SolidColorBrush>] // Generic property store
 [AttachedProperty<Color>] // Generic property store
 [AttachedProperty<Double>] // Generic property store
 [AttachedProperty<Boolean>] // Generic property store

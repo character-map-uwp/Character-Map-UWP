@@ -2870,7 +2870,7 @@
     <!--  RADIO BUTTONS  -->
 
 
-    <Style x:Key="DefaultThemeRadioButtonStyle" BasedOn="{StaticResource DefaultRadioButtonStyle}" TargetType="controls:UXRadioButton">
+    <Style x:Key="DefaultThemeRadioButtonStyle" BasedOn="{StaticResource DefaultRadioButtonStyle}" TargetType="controls:UXRadioButtonBase">
         <Setter Property="Padding" Value="8,6,3,0" />
         <Setter Property="h:FluentAnimation.PointerDownScale" Value="0.95" />
         <Setter Property="h:FluentAnimation.PointerOver" Value="ContentPresenter" />
@@ -2886,9 +2886,11 @@
         <Setter Property="BorderThickness" Value="1" />
     </Style>
 
-    <Style x:Key="RadioButtonsButtonStyle" BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton">
-        <Setter Property="core:Properties.Color" Value="{ThemeResource TextFillColorPrimary}" />
+    <Style x:Key="RadioButtonsButtonStyle" BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonBase">
+        <Setter Property="PointerOverBrush" Value="{ThemeResource TextFillColorPrimaryBrush}" />
     </Style>
+
+    <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem" />
 
     <Style BasedOn="{StaticResource DefaultRadioButtonsThemeStyle}" TargetType="muxc:RadioButtons" />
 

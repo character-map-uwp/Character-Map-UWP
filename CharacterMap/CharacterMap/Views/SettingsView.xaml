@@ -1,4 +1,4 @@
-﻿<views:ViewBase
+<views:ViewBase
     x:Class="CharacterMap.Views.SettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -34,8 +34,10 @@
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Margin" Value="0 12 0 4" />
         </Style>
+        <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem">
+            <Setter Property="MinWidth" Value="100" />
+        </Style>
 
-        <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton" />
     </UserControl.Resources>
 
     <Grid x:Name="Root">
@@ -402,8 +404,8 @@
                                                 x:Name="FontTypeRadios"
                                                 MaxColumns="2"
                                                 SelectionChanged="FontTypeRadios_SelectionChanged">
-                                                <RadioButton x:Uid="RbUseActualFont" />
-                                                <RadioButton x:Uid="RbUseSystemFont" />
+                                                <controls:UXRadioButtonsItem x:Uid="RbUseActualFont" />
+                                                <controls:UXRadioButtonsItem x:Uid="RbUseSystemFont" />
                                             </controls:UXRadioButtons>
                                         </Grid>
 
@@ -417,9 +419,9 @@
                                             x:Name="FontListFontSizeRadios"
                                             MaxColumns="3"
                                             SelectedIndex="{Binding Settings.FontListFontSizeIndex, Mode=TwoWay}">
-                                            <RadioButton Content="{core:Localizer Key=FontListSizeNormal}" />
-                                            <RadioButton Content="{core:Localizer Key=FontListSizeLarge}" />
-                                            <RadioButton Content="{core:Localizer Key=FontListSizeLarger}" />
+                                            <controls:UXRadioButtonsItem Content="{core:Localizer Key=FontListSizeNormal}" />
+                                            <controls:UXRadioButtonsItem Content="{core:Localizer Key=FontListSizeLarge}" />
+                                            <controls:UXRadioButtonsItem Content="{core:Localizer Key=FontListSizeLarger}" />
                                         </controls:UXRadioButtons>
 
                                         <ListView

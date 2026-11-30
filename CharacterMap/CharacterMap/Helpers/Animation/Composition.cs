@@ -962,6 +962,19 @@ public static class Composition
 
     #region Brushes
 
+    public static CompositionBrush AsCompositionBrush(this Brush brush, Compositor c)
+    {
+        c ??= Compositor;
+
+        if (brush is SolidColorBrush s)
+            return c.CreateColorBrush(s.Color with { A = (byte)((double)s.Color.A * s.Opacity) });
+
+        if (brush is LinearGradientBrush gb)
+            return gb.AsCompositionBrush(c);
+
+        throw new NotImplementedException();
+    }
+
     public static CompositionGradientBrush AsCompositionBrush(this LinearGradientBrush brush, CompositionGradientBrush compBrush = null)
     {
         return AsCompositionBrush(brush, compBrush?.Compositor, compBrush);

@@ -504,22 +504,22 @@
                                 MaxColumns="2"
                                 SelectedIndex="0"
                                 SelectionChanged="RadioButtons_SelectionChanged">
-                                <RadioButton
+                                <controls:UXRadioButtonsItem
                                     x:Uid="LayoutGridToggle"
                                     Width="40"
                                     Height="40"
                                     core:Properties.ToolTipStyleKey="DefaultThemeToolTipStyle"
                                     IsChecked="True">
                                     <FontIcon core:Properties.ThemeIcon="GridView" />
-                                </RadioButton>
+                                </controls:UXRadioButtonsItem>
 
-                                <RadioButton
+                                <controls:UXRadioButtonsItem
                                     x:Uid="LayoutListToggle"
                                     Width="40"
                                     Height="40"
                                     core:Properties.ToolTipStyleKey="DefaultThemeToolTipStyle">
                                     <FontIcon core:Properties.ThemeIcon="ListView" />
-                                </RadioButton>
+                                </controls:UXRadioButtonsItem>
                             </controls:UXRadioButtons>
 
                             <Border
