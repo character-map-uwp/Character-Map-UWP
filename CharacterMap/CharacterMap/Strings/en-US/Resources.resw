@@ -3527,4 +3527,43 @@ Variations cannot be copied as text, but can be exported as PNG or SVG.</value>
     <value>Ink Bounds</value>
     <comment>Typography metric label for glyph ink / draw bounds</comment>
   </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>Show Glyph Metrics</value>
+    <comment>Toggle header to enable displaying glyph metric lines</comment>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>OpenType Substitutions</value>
+    <comment>Title for OpenType Substitutions view mode</comment>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>See the OpenType glyph substitutions supported by this Font Face</value>
+    <comment>Description for OpenType Substitutions view mode</comment>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>Display Options</value>
+    <comment>Title for glyph display / rendering options flyout</comment>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>Adjust font size, glyph metrics, and rendering options.</value>
+    <comment>Description for glyph display / rendering options flyout</comment>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>Fonts</value>
+    <comment>Short navigation bar label for Fonts view</comment>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>Navigation Menu Bar</value>
+    <comment>Setting title for left navigation menu bar</comment>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>Toggle the application left navigation menu bar. If disabled, Compare and Calligraphy can be accessed from the main application menu.</value>
+    <comment>Setting description for left navigation menu bar</comment>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>Change the font size</value>
+    <comment>Description label above font list size selector in settings</comment>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>Font Size</value>
+  </data>
 </root>

@@ -256,7 +256,10 @@
                                     Style="{StaticResource SectionHeaderTextBlockStyle}"
                                     d:Text="{core:Localizer Key=SettingsUIHeader/Text}" />
 
-                                <controls:SettingsPresenter Title="Navigation Menu Bar" Description="Toggle the application left navigation menu bar. Is disabled, Compare and Calligraphy can be accessed from the main application menu.">
+                                <controls:SettingsPresenter
+                                    x:Uid="SettingsNavMenuBar"
+                                    d:Description="{core:Localizer Key=SettingsNavMenuBar/Description}"
+                                    d:Title="{core:Localizer Key=SettingsNavMenuBar/Title}">
                                     <ToggleSwitch MinWidth="0" IsOn="{x:Bind Settings.UseMenuNavigationBar, Mode=TwoWay}" />
                                 </controls:SettingsPresenter>
 
@@ -411,9 +414,9 @@
 
                                         <ContentPresenter
                                             Margin="0 12 0 8"
-                                            Content="Change the font size"
+                                            Content="{core:Localizer Key=SettingsFontListSizeDescription}"
                                             Style="{StaticResource DescriptionContentStyle}"
-                                            d:Content="{core:Localizer Key=SettingsFontImportDescription/Text}" />
+                                            d:Content="{core:Localizer Key=SettingsFontListSizeDescription}" />
 
                                         <controls:UXRadioButtons
                                             x:Name="FontListFontSizeRadios"

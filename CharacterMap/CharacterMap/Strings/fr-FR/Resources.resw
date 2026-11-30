@@ -2564,4 +2564,55 @@ Les variations ne peuvent pas être copiées sous forme de texte, mais peuvent �
   <data name="NoOpenTypeFeatures" xml:space="preserve">
     <value>Cette variante de police ne contient aucune fonctionnalité OpenType reconnue</value>
   </data>
+  <data name="GlyphBoundsAscentLabel" xml:space="preserve">
+    <value>Ascendante</value>
+  </data>
+  <data name="GlyphBoundsCapHeightLabel" xml:space="preserve">
+    <value>Hauteur de capitale</value>
+  </data>
+  <data name="GlyphBoundsXHeightLabel" xml:space="preserve">
+    <value>Hauteur d'x</value>
+  </data>
+  <data name="GlyphBoundsBaselineLabel" xml:space="preserve">
+    <value>Ligne de base</value>
+  </data>
+  <data name="GlyphBoundsDescentLabel" xml:space="preserve">
+    <value>Descendante</value>
+  </data>
+  <data name="GlyphBoundsLayoutBoundsLabel" xml:space="preserve">
+    <value>Limites de mise en page</value>
+  </data>
+  <data name="GlyphBoundsInkBoundsLabel" xml:space="preserve">
+    <value>Limites d'encrage</value>
+  </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>Afficher les métriques de glyphes</value>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>Substitutions OpenType</value>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>Afficher les substitutions de glyphes OpenType prises en charge par ce style de police</value>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>Options d'affichage</value>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>Ajuster la taille de la police, les métriques de glyphes et les options de rendu.</value>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>Polices</value>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>Barre de menu de navigation</value>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>Active ou désactive la barre de menu de navigation à gauche de l'application. Si elle est désactivée, Comparer et Calligraphie restent accessibles depuis le menu principal de l'application.</value>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>Modifier la taille de la police</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>Taille de police</value>
+  </data>
 </root>

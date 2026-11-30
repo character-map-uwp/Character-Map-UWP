@@ -1720,7 +1720,7 @@
                                 x:Name="MapGlyphBoundsToggle"
                                 FontSize="14"
                                 FontWeight="Bold"
-                                Header="Show Glyph Metrics"
+                                Header="{core:Localizer Key=GlyphBoundsShowMetricsLabel}"
                                 IsOn="{Binding Options.IsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />
 
                             <controls:LayoutPanel Margin="0 0 0 12" Visibility="{Binding TemplateSettings.OptionsVisibility, RelativeSource={RelativeSource Mode=TemplatedParent}, FallbackValue=Visible, TargetNullValue=Visible}">

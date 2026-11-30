@@ -2590,4 +2590,55 @@ Web 字體在安裝前將轉換為 OTF 格式。</value>
   <data name="NoOpenTypeFeatures" xml:space="preserve">
     <value>此字型樣式不包含可識別的 OpenType 功能</value>
   </data>
+  <data name="GlyphBoundsAscentLabel" xml:space="preserve">
+    <value>上行高度</value>
+  </data>
+  <data name="GlyphBoundsCapHeightLabel" xml:space="preserve">
+    <value>大寫字母高度</value>
+  </data>
+  <data name="GlyphBoundsXHeightLabel" xml:space="preserve">
+    <value>x 高度</value>
+  </data>
+  <data name="GlyphBoundsBaselineLabel" xml:space="preserve">
+    <value>基線</value>
+  </data>
+  <data name="GlyphBoundsDescentLabel" xml:space="preserve">
+    <value>下行深度</value>
+  </data>
+  <data name="GlyphBoundsLayoutBoundsLabel" xml:space="preserve">
+    <value>版面邊界</value>
+  </data>
+  <data name="GlyphBoundsInkBoundsLabel" xml:space="preserve">
+    <value>墨跡邊界</value>
+  </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>顯示字形度量</value>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>OpenType 替換</value>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>檢視此字體外觀支援的 OpenType 字形替換</value>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>顯示選項</value>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>調整字體大小、字形度量和轉譯選項。</value>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>字體</value>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>導覽選單列</value>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>切換應用程式左側的導覽選單列。如果停用，可從主應用程式選單存取「比較」和「書法」。</value>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>變更字體大小</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>字體大小</value>
+  </data>
 </root>

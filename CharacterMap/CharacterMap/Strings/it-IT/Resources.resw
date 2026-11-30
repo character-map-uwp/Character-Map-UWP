@@ -2578,4 +2578,55 @@ Le variazioni non possono essere copiate come testo, ma possono essere esportate
   <data name="NoOpenTypeFeatures" xml:space="preserve">
     <value>Questo stile di carattere non contiene funzionalità OpenType riconosciute</value>
   </data>
+  <data name="GlyphBoundsAscentLabel" xml:space="preserve">
+    <value>Ascendente</value>
+  </data>
+  <data name="GlyphBoundsCapHeightLabel" xml:space="preserve">
+    <value>Altezza maiuscole</value>
+  </data>
+  <data name="GlyphBoundsXHeightLabel" xml:space="preserve">
+    <value>Altezza x</value>
+  </data>
+  <data name="GlyphBoundsBaselineLabel" xml:space="preserve">
+    <value>Linea di base</value>
+  </data>
+  <data name="GlyphBoundsDescentLabel" xml:space="preserve">
+    <value>Discendente</value>
+  </data>
+  <data name="GlyphBoundsLayoutBoundsLabel" xml:space="preserve">
+    <value>Limiti di layout</value>
+  </data>
+  <data name="GlyphBoundsInkBoundsLabel" xml:space="preserve">
+    <value>Limiti di inchiostro</value>
+  </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>Mostra metriche glifi</value>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>Sostituzioni OpenType</value>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>Visualizza le sostituzioni di glifi OpenType supportate da questo stile carattere</value>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>Opzioni di visualizzazione</value>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>Regola dimensione del carattere, metriche dei glifi e opzioni di rendering.</value>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>Caratteri</value>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>Barra del menu di navigazione</value>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>Attiva o disattiva la barra del menu di navigazione a sinistra dell'applicazione. Se disabilitata, Confronta e Calligrafia sono accessibili dal menu principale dell'app.</value>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>Modifica la dimensione del carattere</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>Dimensione carattere</value>
+  </data>
 </root>

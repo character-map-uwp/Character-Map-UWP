@@ -2578,4 +2578,55 @@ Variationen lassen sich nicht als Text kopieren, aber als PNG oder SVG exportier
   <data name="NoOpenTypeFeatures" xml:space="preserve">
     <value>Dieser Schriftschnitt enthält keine erkannten OpenType-Funktionen</value>
   </data>
+  <data name="GlyphBoundsAscentLabel" xml:space="preserve">
+    <value>Oberlänge</value>
+  </data>
+  <data name="GlyphBoundsCapHeightLabel" xml:space="preserve">
+    <value>Versalhöhe</value>
+  </data>
+  <data name="GlyphBoundsXHeightLabel" xml:space="preserve">
+    <value>x-Höhe</value>
+  </data>
+  <data name="GlyphBoundsBaselineLabel" xml:space="preserve">
+    <value>Grundlinie</value>
+  </data>
+  <data name="GlyphBoundsDescentLabel" xml:space="preserve">
+    <value>Unterlänge</value>
+  </data>
+  <data name="GlyphBoundsLayoutBoundsLabel" xml:space="preserve">
+    <value>Layout-Grenzen</value>
+  </data>
+  <data name="GlyphBoundsInkBoundsLabel" xml:space="preserve">
+    <value>Zeichengrenzen</value>
+  </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>Glyphenmetriken anzeigen</value>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>OpenType-Ersetzungen</value>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>Zeigt die von diesem Schriftschnitt unterstützten OpenType-Glyphenersetzungen an</value>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>Anzeigeoptionen</value>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>Schriftgröße, Glyphenmetriken und Darstellungsoptionen anpassen.</value>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>Schriften</value>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>Navigationsmenüleiste</value>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>Schaltet die linke Navigationsmenüleiste der Anwendung um. Wenn deaktiviert, sind Vergleichen und Kalligraphie über das Hauptmenü zugänglich.</value>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>Schriftgröße ändern</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>Schriftgröße</value>
+  </data>
 </root>

@@ -828,7 +828,7 @@
                             </FontIcon>
                             <FontIcon core:Properties.ThemeIcon="OpenTypeView" FontSize="16">
                                 <FontIcon.Tag>
-                                    <views:TitledDescription Title="OpenType Substitutions" Description="See the OpenType glyph substitutions supported by this Font Face" />
+                                    <views:TitledDescription x:Uid="OpenTypeMapDescription" />
                                 </FontIcon.Tag>
                             </FontIcon>
                             <FontIcon core:Properties.ThemeIcon="TypeRampView" FontSize="16">
@@ -1107,7 +1107,7 @@
                                                 <TextBlock
                                                     FontFamily="{StaticResource ContentControlThemeFontFamily}"
                                                     FontWeight="Bold"
-                                                    Text="Variable Font Axis" />
+                                                    Text="{core:Localizer Key=FaceVariationsDescription/Title}" />
 
                                                 <ItemsControl
                                                     x:Name="VariableAxisPopup"
@@ -1138,7 +1138,7 @@
                             d:Visibility="Visible">
 
                             <controls:PreviewTip.DisplayContent>
-                                <views:TitledDescription Title="Display Options" Description="Render Options" />
+                                <views:TitledDescription x:Uid="DisplayOptionsDescription" />
                             </controls:PreviewTip.DisplayContent>
 
                             <SymbolIcon Margin="0 -2 0 0" Symbol="View" />
@@ -1162,46 +1162,56 @@
                                         Margin="12,4"
                                         ChildrenTransitions="{x:Bind GetRepositionCollection(ViewModel.AllowAnimation), Mode=OneWay}"
                                         Spacing="12">
+                                        <TextBlock
+                                            Margin="0 16 0 0"
+                                            FontFamily="{StaticResource ContentControlThemeFontFamily}"
+                                            FontSize="14"
+                                            FontWeight="Bold"
+                                            Text="{core:Localizer Key='DisplayOptionsDescription/Title'}" />
 
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition />
-                                                <ColumnDefinition />
-                                            </Grid.ColumnDefinitions>
-                                            <Grid.Resources>
-                                                <Style BasedOn="{StaticResource CommandBarFlyoutAppBarButtonStyle}" TargetType="AppBarButton">
-                                                    <Setter Property="Background" Value="Transparent" />
-                                                    <Setter Property="HorizontalAlignment" Value="Stretch" />
-                                                    <Setter Property="VerticalAlignment" Value="Stretch" />
-                                                    <Setter Property="Height" Value="60" />
-                                                    <Setter Property="Width" Value="Auto" />
-                                                    <Setter Property="h:FluentAnimation.PointerOver" Value="ContentViewbox" />
-                                                    <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-3" />
-                                                    <Setter Property="h:FluentAnimation.PointerOverAxis" Value="Vertical" />
-                                                    <Setter Property="h:FluentAnimation.Pressed" Value="ContentViewbox" />
-                                                    <Setter Property="h:FluentAnimation.PointerDownScale" Value="0.95" />
-                                                </Style>
-                                            </Grid.Resources>
+                                        <StackPanel>
+                                            <TextBlock FontWeight="Bold" Text="{core:Localizer Key=FontSizeLabel}" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition />
+                                                    <ColumnDefinition />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.Resources>
+                                                    <Style BasedOn="{StaticResource CommandBarFlyoutAppBarButtonStyle}" TargetType="AppBarButton">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                        <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                                        <Setter Property="VerticalAlignment" Value="Stretch" />
+                                                        <Setter Property="Height" Value="60" />
+                                                        <Setter Property="Width" Value="Auto" />
+                                                        <Setter Property="h:FluentAnimation.PointerOver" Value="ContentViewbox" />
+                                                        <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-3" />
+                                                        <Setter Property="h:FluentAnimation.PointerOverAxis" Value="Vertical" />
+                                                        <Setter Property="h:FluentAnimation.Pressed" Value="ContentViewbox" />
+                                                        <Setter Property="h:FluentAnimation.PointerDownScale" Value="0.95" />
+                                                    </Style>
+                                                </Grid.Resources>
 
-                                            <AppBarButton
-                                                x:Name="IncreaseSizeButton"
-                                                x:Uid="IncreaseSizeButton"
-                                                Grid.Column="0"
-                                                core:Properties.ThemeIcon="IncreaseFontSize"
-                                                Click="{x:Bind ViewModel.IncreaseCharacterSize}"
-                                                Label="{core:Localizer Key=IncreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}"
-                                                LabelPosition="Default"
-                                                d:ToolTipService.ToolTip="{core:Localizer Key=IncreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
-                                            <AppBarButton
-                                                x:Name="DecreaseSizeButton"
-                                                x:Uid="DecreaseSizeButton"
-                                                Grid.Column="1"
-                                                core:Properties.ThemeIcon="DecreaseFontSize"
-                                                Click="{x:Bind ViewModel.DecreaseCharacterSize}"
-                                                Label="{core:Localizer Key=DecreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}"
-                                                LabelPosition="Default"
-                                                d:ToolTipService.ToolTip="{core:Localizer Key=DecreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
-                                        </Grid>
+                                                <AppBarButton
+                                                    x:Name="IncreaseSizeButton"
+                                                    x:Uid="IncreaseSizeButton"
+                                                    Grid.Column="0"
+                                                    core:Properties.ThemeIcon="IncreaseFontSize"
+                                                    Click="{x:Bind ViewModel.IncreaseCharacterSize}"
+                                                    Label="{core:Localizer Key=IncreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}"
+                                                    LabelPosition="Default"
+                                                    d:ToolTipService.ToolTip="{core:Localizer Key=IncreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
+                                                <AppBarButton
+                                                    x:Name="DecreaseSizeButton"
+                                                    x:Uid="DecreaseSizeButton"
+                                                    Grid.Column="1"
+                                                    core:Properties.ThemeIcon="DecreaseFontSize"
+                                                    Click="{x:Bind ViewModel.DecreaseCharacterSize}"
+                                                    Label="{core:Localizer Key=DecreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}"
+                                                    LabelPosition="Default"
+                                                    d:ToolTipService.ToolTip="{core:Localizer Key=DecreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
+                                            </Grid>
+                                        </StackPanel>
+
 
                                         <StackPanel
                                             x:Name="ColorPanel"
@@ -1272,7 +1282,7 @@
                                             ShowsScrollingPlaceholders="False"
                                             SingleSelectionFollowsFocus="True">
                                             <ListView.Header>
-                                                <StackPanel Margin="12,4">
+                                                <StackPanel Margin="12,16,12,4">
                                                     <TextBlock
                                                         x:Uid="TypographyVariantsHeader"
                                                         FontFamily="{StaticResource ContentControlThemeFontFamily}"
@@ -2522,7 +2532,7 @@
                                     VerticalAlignment="Center"
                                     FontSize="12"
                                     Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"
-                                    Text="Display Options"
+                                    Text="{core:Localizer Key=DisplayOptionsDescription/Title}"
                                     TextLineBounds="Tight" />
                             </StackPanel>
 

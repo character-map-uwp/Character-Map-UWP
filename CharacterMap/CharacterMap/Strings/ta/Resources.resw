@@ -2574,4 +2574,55 @@
   <data name="NoOpenTypeFeatures" xml:space="preserve">
     <value>இந்த எழுத்துரு முகத்தில் அங்கீகரிக்கப்பட்ட OpenType அம்சங்கள் இல்லை</value>
   </data>
+  <data name="GlyphBoundsAscentLabel" xml:space="preserve">
+    <value>மேல் உயரம்</value>
+  </data>
+  <data name="GlyphBoundsCapHeightLabel" xml:space="preserve">
+    <value>பெரிய எழுத்து உயரம்</value>
+  </data>
+  <data name="GlyphBoundsXHeightLabel" xml:space="preserve">
+    <value>x-உயரம்</value>
+  </data>
+  <data name="GlyphBoundsBaselineLabel" xml:space="preserve">
+    <value>அடிக்கோடு</value>
+  </data>
+  <data name="GlyphBoundsDescentLabel" xml:space="preserve">
+    <value>கீழ் இறக்கம்</value>
+  </data>
+  <data name="GlyphBoundsLayoutBoundsLabel" xml:space="preserve">
+    <value>அமைப்பு எல்லைகள்</value>
+  </data>
+  <data name="GlyphBoundsInkBoundsLabel" xml:space="preserve">
+    <value>மை எல்லைகள்</value>
+  </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>வரிவடிவ அளவீடுகளைக் காட்டு</value>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>OpenType மாற்றுகள்</value>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>இந்த எழுத்துரு நடையால் ஆதரிக்கப்படும் OpenType வரிவடிவ மாற்றுகளைக் காண்க</value>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>காட்சி விருப்பங்கள்</value>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>எழுத்துரு அளவு, வரிவடிவ அளவீடுகள் மற்றும் வரைதல் விருப்பங்களை சரிசெய்யவும்.</value>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>எழுத்துருக்கள்</value>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>வழிசெலுத்தல் மெனு பட்டி</value>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>பயன்பாட்டின் இடது வழிசெலுத்தல் மெனு பட்டியை மாற்றுகிறது. முடக்கப்பட்டால், ஒப்பிடு மற்றும் அழகெழுத்துக் கலை ஆகியவற்றை முதன்மை பயன்பாட்டு மெனுவிலிருந்து அணுகலாம்.</value>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>எழுத்துரு அளவை மாற்று</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>எழுத்துரு அளவு</value>
+  </data>
 </root>

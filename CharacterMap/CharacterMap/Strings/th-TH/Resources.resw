@@ -2580,4 +2580,55 @@
   <data name="NoOpenTypeFeatures" xml:space="preserve">
     <value>แบบอักษรนี้ไม่มีฟีเจอร์ OpenType ที่รู้จัก</value>
   </data>
+  <data name="GlyphBoundsAscentLabel" xml:space="preserve">
+    <value>ส่วนสูงเหนือเส้นฐาน</value>
+  </data>
+  <data name="GlyphBoundsCapHeightLabel" xml:space="preserve">
+    <value>ความสูงตัวพิมพ์ใหญ่</value>
+  </data>
+  <data name="GlyphBoundsXHeightLabel" xml:space="preserve">
+    <value>ความสูง x</value>
+  </data>
+  <data name="GlyphBoundsBaselineLabel" xml:space="preserve">
+    <value>เส้นฐาน</value>
+  </data>
+  <data name="GlyphBoundsDescentLabel" xml:space="preserve">
+    <value>ส่วนต่ำใต้เส้นฐาน</value>
+  </data>
+  <data name="GlyphBoundsLayoutBoundsLabel" xml:space="preserve">
+    <value>ขอบเขตเลย์เอาต์</value>
+  </data>
+  <data name="GlyphBoundsInkBoundsLabel" xml:space="preserve">
+    <value>ขอบเขตหมึก</value>
+  </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>แสดงเมตริกของกลิฟ</value>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>การแทนที่ OpenType</value>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>ดูการแทนที่กลิฟ OpenType ที่รองรับโดยรูปแบบฟอนต์นี้</value>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>ตัวเลือกการแสดงผล</value>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>ปรับขนาดฟอนต์ เมตริกของกลิฟ และตัวเลือกการเรนเดอร์</value>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>ฟอนต์</value>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>แถบเมนูนำทาง</value>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>เปิดหรือปิดแถบเมนูนำทางด้านซ้ายของแอป หากปิดใช้งาน สามารถเข้าถึงเปรียบเทียบและการประดิษฐ์ตัวอักษรได้จากเมนูหลักของแอป</value>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>เปลี่ยนขนาดฟอนต์</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>ขนาดฟอนต์</value>
+  </data>
 </root>

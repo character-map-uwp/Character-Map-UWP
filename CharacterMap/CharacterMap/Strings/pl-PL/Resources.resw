@@ -2588,4 +2588,55 @@ Wariacje nie mogą być kopiowane jako tekst, ale można je wyeksportować jako 
   <data name="NoOpenTypeFeatures" xml:space="preserve">
     <value>Ten krój czcionki nie zawiera rozpoznanych funkcji OpenType</value>
   </data>
+  <data name="GlyphBoundsAscentLabel" xml:space="preserve">
+    <value>Wydłużenie górne</value>
+  </data>
+  <data name="GlyphBoundsCapHeightLabel" xml:space="preserve">
+    <value>Wysokość wersalików</value>
+  </data>
+  <data name="GlyphBoundsXHeightLabel" xml:space="preserve">
+    <value>Wysokość x</value>
+  </data>
+  <data name="GlyphBoundsBaselineLabel" xml:space="preserve">
+    <value>Linia bazowa</value>
+  </data>
+  <data name="GlyphBoundsDescentLabel" xml:space="preserve">
+    <value>Wydłużenie dolne</value>
+  </data>
+  <data name="GlyphBoundsLayoutBoundsLabel" xml:space="preserve">
+    <value>Granice układu</value>
+  </data>
+  <data name="GlyphBoundsInkBoundsLabel" xml:space="preserve">
+    <value>Granice rysowania</value>
+  </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>Pokaż metryki glifów</value>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>Podstawienia OpenType</value>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>Zobacz podstawienia glifów OpenType obsługiwane przez tę odmianę czcionki</value>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>Opcje wyświetlania</value>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>Dostosuj rozmiar czcionki, metryki glifów i opcje renderowania.</value>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>Czcionki</value>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>Pasek menu nawigacji</value>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>Przełącz lewy pasek menu nawigacji aplikacji. Jeśli jest wyłączony, opcje Porównaj i Kaligrafia są dostępne w menu głównym aplikacji.</value>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>Zmień rozmiar czcionki</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>Rozmiar czcionki</value>
+  </data>
 </root>

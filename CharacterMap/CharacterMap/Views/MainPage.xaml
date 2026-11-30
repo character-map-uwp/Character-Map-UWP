@@ -544,19 +544,19 @@
                 </controls:UXRadioButtons.ItemContainerStyle>
                 <controls:UXRadioButtonsItem IsChecked="True" Tag="MainPage">
                     <m:NamedIcon
-                        DisplayName="Fonts"
+                        DisplayName="{core:Localizer Key=NavFontsLabel}"
                         Icon="CharacterMapView"
                         Id="MainPage" />
                 </controls:UXRadioButtonsItem>
                 <controls:UXRadioButtonsItem Tag="QuickCompareView">
                     <m:NamedIcon
-                        DisplayName="Compare"
+                        DisplayName="{core:Localizer Key=CompareShortLabel}"
                         Icon="CompareFonts"
                         Id="QuickCompareView" />
                 </controls:UXRadioButtonsItem>
                 <controls:UXRadioButtonsItem Tag="CalligraphyView">
                     <m:NamedIcon
-                        DisplayName="Calligraphy"
+                        DisplayName="{core:Localizer Key=CalligraphyLabel/Text}"
                         Icon="Calligraphy"
                         Id="CalligraphyView" />
                 </controls:UXRadioButtonsItem>
@@ -565,7 +565,7 @@
                     x:Load="False"
                     Tag="SettingsView">
                     <m:NamedIcon
-                        DisplayName="Settings"
+                        DisplayName="{core:Localizer Key=SettingsHeader/Text}"
                         Icon="Settings"
                         Id="SettingsView" />
                 </controls:UXRadioButtonsItem>
