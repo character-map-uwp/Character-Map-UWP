@@ -1216,6 +1216,22 @@ Size FontGlyphs::MeasureOverride(Size availableSize)
         fitContentSize = m_contentSize;
     }
 
+    if (HasActiveGlyphBounds())
+    {
+        double minTop = 0.0;
+        double maxBottom = static_cast<double>(m_contentSize.Height);
+        if (m_hasInkBounds && m_designInkHeight > 0 && m_designUnitsPerEm > 0)
+        {
+            double emScale = FontSize / m_designUnitsPerEm;
+            double inkTop = m_designInkTop * emScale;
+            double inkBottom = (m_designInkTop + m_designInkHeight) * emScale;
+            minTop = (std::min)(minTop, inkTop);
+            maxBottom = (std::max)(maxBottom, inkBottom);
+        }
+        double boundsHeight = (maxBottom - minTop) + 2.0;
+        fitContentSize.Height = static_cast<float>((std::max)(static_cast<double>(fitContentSize.Height), boundsHeight));
+    }
+
     m_scale = ComputeScaleFactor(availableSize, fitContentSize);
     if (StretchDirection == Windows::UI::Xaml::Controls::StretchDirection::DownOnly)
     {
@@ -1275,6 +1291,22 @@ Size FontGlyphs::ArrangeOverride(Size finalSize)
     else
     {
         fitContentSize = m_contentSize;
+    }
+
+    if (HasActiveGlyphBounds())
+    {
+        double minTop = 0.0;
+        double maxBottom = static_cast<double>(m_contentSize.Height);
+        if (m_hasInkBounds && m_designInkHeight > 0 && m_designUnitsPerEm > 0)
+        {
+            double emScale = FontSize / m_designUnitsPerEm;
+            double inkTop = m_designInkTop * emScale;
+            double inkBottom = (m_designInkTop + m_designInkHeight) * emScale;
+            minTop = (std::min)(minTop, inkTop);
+            maxBottom = (std::max)(maxBottom, inkBottom);
+        }
+        double boundsHeight = (maxBottom - minTop) + 2.0;
+        fitContentSize.Height = static_cast<float>((std::max)(static_cast<double>(fitContentSize.Height), boundsHeight));
     }
 
     m_scale = ComputeScaleFactor(finalSize, fitContentSize);
@@ -1834,6 +1866,22 @@ namespace
                 ? inkWidth
                 : (std::max)(static_cast<double>(layout.ContentSize.Width), (inkLeft + inkWidth) - (std::min)(0.0, inkLeft));
             fitContentSize = Size(static_cast<float>(visualWidth), static_cast<float>(inkHeight));
+        }
+
+        if (job.HasGlyphBounds)
+        {
+            double minTop = 0.0;
+            double maxBottom = static_cast<double>(layout.ContentSize.Height);
+            if (layout.HasInkBounds && layout.DesignInkHeight > 0 && layout.DesignUnitsPerEm > 0)
+            {
+                double emScale = job.FontSize / layout.DesignUnitsPerEm;
+                double inkTop = layout.DesignInkTop * emScale;
+                double inkBottom = (layout.DesignInkTop + layout.DesignInkHeight) * emScale;
+                minTop = (std::min)(minTop, inkTop);
+                maxBottom = (std::max)(maxBottom, inkBottom);
+            }
+            double boundsHeight = (maxBottom - minTop) + 2.0;
+            fitContentSize.Height = static_cast<float>((std::max)(static_cast<double>(fitContentSize.Height), boundsHeight));
         }
 
         Size scale = ComputeScaleFactorFor(job.Stretch, job.StretchDirection, job.FinalSize, fitContentSize);
