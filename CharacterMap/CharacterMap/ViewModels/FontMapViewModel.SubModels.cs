@@ -389,6 +389,18 @@ public partial class CharacterAnalysisModel : ViewModelBase, IEquatable<Characte
 
     public void UpdateAnalysis(TypographyFeatureInfo typography = null, DWriteFontFace fontFace = null)
     {
+        DWriteTypographyCollection col = null;
+        if (typography is not null)
+        {
+            col = new();
+            if (typography.Feature != DWriteTypographyFeatureName.None)
+                col.AddFeature(typography.Feature, typography.Parameter);
+        }
+        UpdateAnalysis(col, fontFace);
+    }
+
+    public void UpdateAnalysis(DWriteTypographyCollection typography, DWriteFontFace fontFace = null)
+    {
         Analysis = GetCharAnalysis(Char, fontFace ?? _vm?.SelectedFaceAnalysis?.ActiveFace ?? face.Face, typography);
         IsSvgChar = Analysis.GlyphFormats.Has(GlyphImageFormat.Svg);
         UpdateGlyphIndices();
@@ -439,6 +451,18 @@ public partial class CharacterAnalysisModel : ViewModelBase, IEquatable<Characte
 
     public DWriteTextLayoutAnalysis GetCharAnalysis(Character c, DWriteFontFace face, TypographyFeatureInfo typography = null)
     {
+        DWriteTypographyCollection col = null;
+        if (typography is not null)
+        {
+            col = new();
+            if (typography.Feature != DWriteTypographyFeatureName.None)
+                col.AddFeature(typography.Feature, typography.Parameter);
+        }
+        return GetCharAnalysis(c, face, col);
+    }
+
+    public DWriteTextLayoutAnalysis GetCharAnalysis(Character c, DWriteFontFace face, DWriteTypographyCollection typography)
+    {
         if (c is GlyphCharacter gc)
             return _interop.AnalyzeGlyphLayout(face, gc.GlyphIndex);
 
@@ -447,30 +471,13 @@ public partial class CharacterAnalysisModel : ViewModelBase, IEquatable<Characte
             FontFace = face,
             EnableColorFonts = true,
             FontSize = (float)Core.Converters.GetFontSize(Settings.GridSize),
-            //FontFamily = face.Source,
-            //FontStretch = face.DirectWriteProperties.Stretch,
-            //FontWeight = face.DirectWriteProperties.Weight,
-            //FontStyle = face.DirectWriteProperties.Style,
             RequestedHeight = Settings.GridSize,
             RequestedWidth = Settings.GridSize,
             Text = c.Char,
-            Typography = GetEffectiveTypography(typography)
+            Typography = typography ?? _vm?.SelectedCharTypographyCollection ?? _vm?.ActiveTypographyCollection ?? new()
         };
 
         return _interop.AnalyzeCharacterLayout(layoutDef);
-    }
-
-
-    private DWriteTypographyCollection GetEffectiveTypography(TypographyFeatureInfo typography = null)
-    {
-        if (typography == null)
-            typography = _vm.SelectedTypography.Feature;
-
-        DWriteTypographyCollection typo = new();
-        if (typography != null && typography.Feature != DWriteTypographyFeatureName.None)
-            typo.AddFeature(typography.Feature, 1u);
-
-        return typo;
     }
 
     #region Equality Overrides

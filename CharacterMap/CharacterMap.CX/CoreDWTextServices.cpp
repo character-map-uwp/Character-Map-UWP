@@ -456,7 +456,51 @@ HRESULT CoreDWTextServices::CreateLayout(
     }
 
     // 11. Apply OpenType typography features
-    if (params.TypographyInfo != nullptr && params.TypographyInfo->Feature != DWriteTypographyFeatureName::None)
+    // DirectWrite's IDWriteTextLayout::SetTypography disables default-on optional features
+    // (kern, liga, clig, calt) whenever ANY IDWriteTypography is attached unless explicitly included.
+    auto addDefaultOnIfMissing = [](IDWriteTypography* dwriteTypo, const std::vector<DWRITE_FONT_FEATURE>& explicitFeatures)
+    {
+        static const DWRITE_FONT_FEATURE_TAG defaultOnTags[] =
+        {
+            DWRITE_FONT_FEATURE_TAG_KERNING,
+            DWRITE_FONT_FEATURE_TAG_STANDARD_LIGATURES,
+            DWRITE_FONT_FEATURE_TAG_CONTEXTUAL_LIGATURES,
+            DWRITE_FONT_FEATURE_TAG_CONTEXTUAL_ALTERNATES
+        };
+
+        for (DWRITE_FONT_FEATURE_TAG tag : defaultOnTags)
+        {
+            bool overridden = false;
+            for (const auto& ef : explicitFeatures)
+            {
+                if (ef.nameTag == tag)
+                {
+                    overridden = true;
+                    break;
+                }
+            }
+            if (!overridden)
+                dwriteTypo->AddFontFeature(DWRITE_FONT_FEATURE{ tag, 1 });
+        }
+    };
+
+    if (params.TypographyCollection != nullptr)
+    {
+        if (params.TypographyCollection->FeatureCount > 0)
+        {
+            ComPtr<IDWriteTypography> dwriteTypo;
+            if (SUCCEEDED(factory->CreateTypography(&dwriteTypo)))
+            {
+                const auto& features = params.TypographyCollection->GetDWriteFontFeatures();
+                addDefaultOnIfMissing(dwriteTypo.Get(), features);
+                for (const auto& f : features)
+                    dwriteTypo->AddFontFeature(f);
+
+                textLayout->SetTypography(dwriteTypo.Get(), DWRITE_TEXT_RANGE{ 0, textLength });
+            }
+        }
+    }
+    else if (params.TypographyInfo != nullptr && params.TypographyInfo->Feature != DWriteTypographyFeatureName::None)
     {
         ComPtr<IDWriteTypography> dwriteTypo;
         if (SUCCEEDED(factory->CreateTypography(&dwriteTypo)))
@@ -464,18 +508,9 @@ HRESULT CoreDWTextServices::CreateLayout(
             DWRITE_FONT_FEATURE f;
             f.nameTag = static_cast<DWRITE_FONT_FEATURE_TAG>(params.TypographyInfo->Feature);
             f.parameter = 1;
+            std::vector<DWRITE_FONT_FEATURE> single = { f };
+            addDefaultOnIfMissing(dwriteTypo.Get(), single);
             dwriteTypo->AddFontFeature(f);
-            textLayout->SetTypography(dwriteTypo.Get(), DWRITE_TEXT_RANGE{ 0, textLength });
-        }
-    }
-    else if (params.TypographyCollection != nullptr && params.TypographyCollection->FeatureCount > 0)
-    {
-        ComPtr<IDWriteTypography> dwriteTypo;
-        if (SUCCEEDED(factory->CreateTypography(&dwriteTypo)))
-        {
-            for (const auto& f : params.TypographyCollection->GetDWriteFontFeatures())
-                dwriteTypo->AddFontFeature(f);
-
             textLayout->SetTypography(dwriteTypo.Get(), DWRITE_TEXT_RANGE{ 0, textLength });
         }
     }
@@ -1227,12 +1262,14 @@ void CoreDWTextServices::PopulateGlyphBoundsOptions(
     if (options == nullptr)
         return;
 
-    auto extractBrushColor = [](Windows::UI::Xaml::Media::SolidColorBrush^ brush, const D2D1_COLOR_F& fallback) -> D2D1_COLOR_F
+    float lineOpacity = static_cast<float>((std::max)(0.0, (std::min)(1.0, options->Opacity)));
+
+    auto extractBrushColor = [lineOpacity](Windows::UI::Xaml::Media::SolidColorBrush^ brush, const D2D1_COLOR_F& fallback) -> D2D1_COLOR_F
     {
         if (brush == nullptr)
-            return fallback;
+            return D2D1::ColorF(fallback.r, fallback.g, fallback.b, fallback.a * lineOpacity);
         auto c = brush->Color;
-        return D2D1::ColorF(c.R / 255.0f, c.G / 255.0f, c.B / 255.0f, (c.A / 255.0f) * static_cast<float>(brush->Opacity));
+        return D2D1::ColorF(c.R / 255.0f, c.G / 255.0f, c.B / 255.0f, (c.A / 255.0f) * static_cast<float>(brush->Opacity) * lineOpacity);
     };
 
     outData.IsEnabled = options->IsEnabled;

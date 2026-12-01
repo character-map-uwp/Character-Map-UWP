@@ -1,4 +1,4 @@
-﻿using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls;
 
 namespace CharacterMap.Provider;
 
@@ -28,12 +28,14 @@ public abstract class CSharpJupiterDevProviderBase : DevProviderBase
         string fontIcon = $"new FontIcon {{ FontFamily = new {Namespace}.UI.Xaml.Media.FontFamily(\"{v?.XamlFontSource}\"), Glyph = \"\\u{hex}\" }};";
         bool hasTypography = false;
 
-        if (GetTypographyMapping(Options) is { } m)
+        IReadOnlyList<TypographyMapping> mappings = GetTypographyMappings(Options);
+        if (mappings.Count > 0)
         {
-            string csValue = string.Format(m.CodeValue, Namespace);
+            string setters = string.Join("\n", mappings.Select(m =>
+                $"{Namespace}.UI.Xaml.Documents.Typography.Set{m.PropertyName}(f, {string.Format(m.CodeValue, Namespace)});"));
             fontIcon =
                 $"var f = new FontIcon {{ FontFamily = new {Namespace}.UI.Xaml.Media.FontFamily(\"{v?.XamlFontSource}\"), Glyph = \"\\u{hex}\" }};\n" +
-                $"{Namespace}.UI.Xaml.Documents.Typography.Set{m.PropertyName}(f, {csValue});";
+                setters;
             hasTypography = true;
         }
 

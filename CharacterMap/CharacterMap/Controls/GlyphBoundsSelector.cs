@@ -1,14 +1,8 @@
-﻿using CharacterMapCX.Controls;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Runtime.InteropServices.WindowsRuntime;
+using CharacterMapCX.Controls;
 using Windows.UI;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
-using Windows.UI.Xaml.Data;
-using Windows.UI.Xaml.Documents;
-using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Shapes;
 
@@ -16,6 +10,7 @@ namespace CharacterMap.Controls;
 
 [DependencyProperty<bool>("ToggleIsEnabled", true)]
 [DependencyProperty<Visibility>("OptionsVisibility", Visibility.Visible)]
+[DependencyProperty<string>("OpacityText", "\"100%\"")]
 public partial class GlyphBoundsSelectorTemplateSettings : DependencyObject
 {
     public void Update(GlyphBoundsOptions options) 
@@ -28,12 +23,17 @@ public partial class GlyphBoundsSelectorTemplateSettings : DependencyObject
 [DependencyProperty<GlyphBoundsSelectorTemplateSettings>("TemplateSettings", IsReadOnly = true)]
 public partial class GlyphBoundsSelector : ControlBase
 {
+    private readonly Debouncer _opacityDebouncer = new();
+    private bool _isSyncingOpacity;
+    private double _lastAppliedOpacity = 1.0;
+
     private ToggleSwitch _ascentToggle;
     private ToggleSwitch _capHeightToggle;
     private ToggleSwitch _descentToggle;
     private ToggleSwitch _xHeightToggle;
     private ToggleSwitch _advanceBoundsToggle;
     private ToggleSwitch _inkBoundsToggle;
+    private Slider _opacitySlider;
 
     public GlyphBoundsSelector()
     {
@@ -44,13 +44,23 @@ public partial class GlyphBoundsSelector : ControlBase
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
+
+        if (_opacitySlider is not null)
+            _opacitySlider.ValueChanged -= OnOpacitySliderValueChanged;
+
         _ascentToggle = GetTemplateChild("AscentToggle") as ToggleSwitch;
         _capHeightToggle = GetTemplateChild("CapHeightToggle") as ToggleSwitch;
         _descentToggle = GetTemplateChild("DescentToggle") as ToggleSwitch;
         _xHeightToggle = GetTemplateChild("XHeightToggle") as ToggleSwitch;
         _advanceBoundsToggle = GetTemplateChild("AdvanceBoundsToggle") as ToggleSwitch;
         _inkBoundsToggle = GetTemplateChild("InkBoundsToggle") as ToggleSwitch;
+        _opacitySlider = GetTemplateChild("OpacitySlider") as Slider;
+
+        if (_opacitySlider is not null)
+            _opacitySlider.ValueChanged += OnOpacitySliderValueChanged;
+
         UpdateToggleBrushes(Options);
+        SyncOpacitySliderFromOptions(Options, force: true);
     }
 
     protected override void OnLoaded()
@@ -77,6 +87,7 @@ public partial class GlyphBoundsSelector : ControlBase
 
         TemplateSettings?.Update(options);
         UpdateToggleBrushes(options);
+        SyncOpacitySliderFromOptions(options, force: true);
     }
 
     partial void OnOptionsChanged(GlyphBoundsOptions o, GlyphBoundsOptions n)
@@ -93,7 +104,54 @@ public partial class GlyphBoundsSelector : ControlBase
         {
             TemplateSettings?.Update(options);
             UpdateToggleBrushes(options);
+            SyncOpacitySliderFromOptions(options, force: false);
         }
+    }
+
+    private void SyncOpacitySliderFromOptions(GlyphBoundsOptions options, bool force)
+    {
+        double opacity = options is not null ? Math.Clamp(options.Opacity, 0.1, 1.0) : 1.0;
+        if (!force && Math.Abs(opacity - _lastAppliedOpacity) < 0.001)
+            return;
+
+        _lastAppliedOpacity = opacity;
+        double percent = Math.Round(opacity * 100.0);
+
+        if (TemplateSettings is not null)
+            TemplateSettings.OpacityText = $"{(int)percent}%";
+
+        if (_opacitySlider is not null)
+        {
+            _isSyncingOpacity = true;
+            try
+            {
+                _opacitySlider.Value = percent;
+            }
+            finally
+            {
+                _isSyncingOpacity = false;
+            }
+        }
+    }
+
+    private void OnOpacitySliderValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_isSyncingOpacity)
+            return;
+
+        double clampedPercent = Math.Clamp(Math.Round(e.NewValue), 10.0, 100.0);
+        if (TemplateSettings is not null)
+            TemplateSettings.OpacityText = $"{(int)clampedPercent}%";
+
+        double targetOpacity = clampedPercent / 100.0;
+        _opacityDebouncer.Debounce(100, () =>
+        {
+            if (Options is null)
+                return;
+
+            _lastAppliedOpacity = targetOpacity;
+            Options.Opacity = targetOpacity;
+        });
     }
 
     private void UpdateToggleBrushes(GlyphBoundsOptions options)

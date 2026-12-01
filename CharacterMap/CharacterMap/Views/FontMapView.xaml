@@ -167,8 +167,8 @@
                     Grid.Column="1"
                     Maximum="{Binding Maximum, Mode=OneTime}"
                     Minimum="{Binding Minimum, Mode=OneTime}"
-                    SmallChange="0.1"
-                    StepFrequency="0.1"
+                    SmallChange="{Binding StepFrequency, Mode=OneTime}"
+                    StepFrequency="{Binding StepFrequency, Mode=OneTime}"
                     Style="{StaticResource DefaultThemeSliderStyle}"
                     ValueChanged="Slider_ValueChanged"
                     Value="{x:Bind Value, Mode=TwoWay}">
@@ -859,10 +859,9 @@
 
                             <Button.Flyout>
                                 <Flyout
+                                    core:Properties.ResetScrollOnOpen="True"
                                     core:Properties.UseExpandContractAnimation="True"
-                                    win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
-                                    Opened="InfoFlyout_Opened"
-                                    Opening="InfoFlyout_Opening">
+                                    win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}">
                                     <ScrollViewer x:Name="InfoScroller">
                                         <Border MinWidth="300" MaxWidth="400">
                                             <StackPanel Padding="12 24" Spacing="12">
@@ -1094,10 +1093,9 @@
 
                                 <Button.Flyout>
                                     <Flyout
+                                        core:Properties.ResetScrollOnOpen="True"
                                         core:Properties.UseExpandContractAnimation="True"
                                         win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
-                                        Opened="InfoFlyout_Opened"
-                                        Opening="InfoFlyout_Opening"
                                         Placement="Bottom">
                                         <ScrollViewer
                                             x:Name="VariationScrollerPopup"
@@ -1150,6 +1148,7 @@
                                 Style="{StaticResource ThemeFontIconStyle}" />-->
                             <Button.Flyout>
                                 <Flyout
+                                    core:Properties.ResetScrollOnOpen="True"
                                     core:Properties.UseExpandContractAnimation="True"
                                     Placement="Bottom"
                                     ShouldConstrainToRootBounds="False">
@@ -1244,6 +1243,7 @@
                             x:Name="FontOptionsButton"
                             VerticalAlignment="Stretch"
                             h:FluentAnimation.PointerOver="DropDownGlyph"
+                            IsActive="{x:Bind ViewModel.HasActiveTypographyCustomizations, Mode=OneWay}"
                             Style="{ThemeResource MapInfoButtonStyle}"
                             Visibility="Collapsed"
                             d:Label="{core:Localizer Key=FontOptionsButton/Label}"
@@ -1260,48 +1260,17 @@
                                 Style="{StaticResource ThemeFontIconStyle}" />
                             <Button.Flyout>
                                 <Flyout
+                                    core:Properties.ResetScrollOnOpen="True"
                                     core:Properties.UseExpandContractAnimation="True"
                                     win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
                                     Placement="Bottom"
                                     ShouldConstrainToRootBounds="False">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-
-                                        <controls:ExtendedListView
-                                            x:Name="OptionsList"
-                                            Grid.Row="1"
-                                            Width="300"
-                                            Padding="0"
-                                            ItemContainerTransitions="{x:Bind GetRepositionCollection(ViewModel.AllowAnimation), Mode=OneWay}"
-                                            ItemsSource="{x:Bind ViewModel.TypographyFeatures, Mode=OneWay}"
-                                            SelectedItem="{Binding SelectedTypography, Mode=TwoWay}"
-                                            SelectionMode="Single"
-                                            ShowsScrollingPlaceholders="False"
-                                            SingleSelectionFollowsFocus="True">
-                                            <ListView.Header>
-                                                <StackPanel Margin="12,16,12,4">
-                                                    <TextBlock
-                                                        x:Uid="TypographyVariantsHeader"
-                                                        FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                                        FontSize="14"
-                                                        FontWeight="Bold"
-                                                        Visibility="{x:Bind ViewModel.SelectedFace.HasXamlTypographyFeatures, Mode=OneWay}"
-                                                        d:Text="{core:Localizer Key=TypographyVariantsHeader/Text}" />
-                                                </StackPanel>
-                                            </ListView.Header>
-                                            <ListView.ItemTemplate>
-                                                <DataTemplate x:DataType="viewmodels:TypographyVariation">
-                                                    <TextBlock
-                                                        x:Name="TemplateContent"
-                                                        Margin="12 0"
-                                                        Text="{x:Bind DisplayName}" />
-                                                </DataTemplate>
-                                            </ListView.ItemTemplate>
-                                        </controls:ExtendedListView>
-                                    </Grid>
+                                    <ScrollViewer Width="280" VerticalScrollBarVisibility="Auto">
+                                        <controls:OpenTypeFeatureSelector
+                                            x:Name="OpenTypeOptionsSelector"
+                                            Margin="16 14 16 16"
+                                            FeatureSet="{x:Bind ViewModel.TypographySet, Mode=OneWay}" />
+                                    </ScrollViewer>
                                 </Flyout>
                             </Button.Flyout>
                         </controls:UXButton>
@@ -1326,6 +1295,7 @@
                             <Button.Flyout>
                                 <Flyout
                                     x:Name="CatFlyout"
+                                    core:Properties.ResetScrollOnOpen="True"
                                     core:Properties.UseExpandContractAnimation="True"
                                     FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
                                     Opened="{x:Bind CatFlyoutContent.OnOpening}">
@@ -1447,7 +1417,7 @@
                     ItemFaceAnalysis="{x:Bind ViewModel.SelectedFaceAnalysis, Mode=OneWay, FallbackValue={x:Null}}"
                     ItemFontFace="{x:Bind ViewModel.SelectedFaceAnalysis.ActiveFace, Mode=OneWay, FallbackValue={x:Null}}"
                     ItemFontFamily="{x:Bind ViewModel.SelectedFaceAnalysis.FontFamily, Mode=OneWay, FallbackValue={x:Null}}"
-                    ItemTypography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                    ItemTypographyCollection="{x:Bind ViewModel.ActiveTypographyCollection, Mode=OneWay}"
                     ItemsSource="{x:Bind ViewModel.GroupedChars, Mode=OneWay}"
                     SelectedItem="{x:Bind GetChar(ViewModel.SelectedChar), BindBack=ToModel, Mode=TwoWay}"
                     SelectionMode="Single"
@@ -1624,7 +1594,7 @@
                             IsColorFontEnabled="{x:Bind ViewModel.ShowColorGlyphs, Mode=OneWay}"
                             StyleSimulations="{x:Bind ViewModel.SelectedFace.DirectWriteProperties.Simulations, Mode=OneWay}"
                             Text="{x:Bind ViewModel.Sequence, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Typography="{x:Bind ViewModel.RenderingOptions.TypographyCollection, Mode=OneWay}" />
+                            Typography="{x:Bind ViewModel.ActiveTypographyCollection, Mode=OneWay}" />
 
                         <!--<RichEditBox
                             x:Name="CopySequenceText"
@@ -2640,6 +2610,7 @@
                                 Text="{Binding SelectedChar.Char}"
                                 TrimLeadingLineGap="True"
                                 Typography="{Binding SelectedCharTypography}"
+                                TypographyCollection="{Binding SelectedCharTypographyCollection}"
                                 d:Text="a">
                                 <cxc:DirectText.GlyphBoundsOptions>
                                     <cxc:GlyphBoundsOptions
@@ -3118,7 +3089,10 @@
                                                         Visibility="{x:Bind ViewModel.SelectedChar.Analysis.HasColorGlyphs, Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=ColoredGlyphLabel/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.GlyphColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.GlyphColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -3129,7 +3103,10 @@
                                                         Visibility="{x:Bind core:Converters.FalseToVis(ViewModel.SelectedChar.Analysis.ContainsBitmapGlyphs), Mode=OneWay, FallbackValue=Collapsed}"
                                                         d:Text="{core:Localizer Key=BlackFill/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.BlackColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.BlackColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -3140,7 +3117,10 @@
                                                         Visibility="{x:Bind core:Converters.FalseToVis(ViewModel.SelectedChar.Analysis.ContainsBitmapGlyphs), Mode=OneWay, FallbackValue=Collapsed}"
                                                         d:Text="{core:Localizer Key=WhiteFill/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.WhiteColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.WhiteColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
 
@@ -3158,7 +3138,10 @@
                                                         Visibility="{x:Bind ViewModel.SelectedChar.IsSvgChar, Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=ExportSVGGlyphLabel/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.GlyphColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.GlyphColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -3169,7 +3152,10 @@
                                                         Visibility="{x:Bind core:Converters.TrueAndTrueAndFalseToVis(ViewModel.SelectedChar.Analysis.HasColorGlyphs, ViewModel.SelectedChar.Analysis.IsFullVectorBased, ViewModel.SelectedChar.IsSvgChar), Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=ColoredGlyphLabel/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.GlyphColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.GlyphColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -3180,7 +3166,10 @@
                                                         Visibility="{x:Bind core:Converters.TrueAndFalseToVis(ViewModel.SelectedChar.Analysis.IsFullVectorBased, ViewModel.SelectedChar.IsSvgChar), Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=BlackFill/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.BlackColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.BlackColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -3191,7 +3180,10 @@
                                                         Visibility="{x:Bind core:Converters.TrueAndFalseToVis(ViewModel.SelectedChar.Analysis.IsFullVectorBased, ViewModel.SelectedChar.IsSvgChar), Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=WhiteFill/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.WhiteColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.WhiteColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                 </MenuFlyout>
@@ -3800,7 +3792,7 @@
             <VisualStateGroup x:Name="OptionsStates">
                 <VisualState x:Name="HasOptionsState">
                     <VisualState.StateTriggers>
-                        <StateTrigger IsActive="{x:Bind core:Converters.TrueFalseFalseFalse(ViewModel.SelectedFaceAnalysis.HasFontOptions, ViewModel.SelectedFont.IsGlyphMap, ViewModel.SelectedFont.IsLigatures, ViewModel.SelectedFont.IsOpenType), FallbackValue=False, Mode=OneWay}" />
+                        <StateTrigger IsActive="{x:Bind core:Converters.TrueFalseFalseFalse(ViewModel.HasTypographyOptions, ViewModel.SelectedFont.IsGlyphMap, ViewModel.SelectedFont.IsLigatures, ViewModel.SelectedFont.IsOpenType), FallbackValue=False, Mode=OneWay}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="FontOptionsButton.Visibility" Value="Visible" />
@@ -3838,7 +3830,6 @@
                 <VisualState x:Name="ZuneThemeState">
                     <VisualState.Setters>
                         <Setter Target="InfoHeader.RequestedTheme" Value="Light" />
-                        <Setter Target="OptionsList.FontWeight" Value="SemiBold" />
                         <Setter Target="SelectorLabel.IsHitTestVisible" Value="False" />
                         <Setter Target="SelectorLabel.FontSize" Value="11" />
                         <Setter Target="SelectorLabel.FontWeight" Value="SemiBold" />

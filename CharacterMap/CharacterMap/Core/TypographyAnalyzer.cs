@@ -7,12 +7,15 @@ public static class TypographyAnalyzer
 {
     public static List<TypographyFeatureInfo> GetSupportedTypographyFeatures(CMFontFace variant)
     {
-        List<uint> features = DirectWrite.GetSupportedTypography(variant.Face)?.Values?.ToList();
+        IReadOnlyDictionary<uint, uint> features = DirectWrite.GetSupportedTypography(variant.Face);
 
-        if (features is null)
+        if (features is null || features.Count == 0)
             return [];
 
-        List<TypographyFeatureInfo> list = features.Select(f => new TypographyFeatureInfo((DWriteTypographyFeatureName)f)).OrderBy(f => f.DisplayName).ToList();
+        List<TypographyFeatureInfo> list = features
+            .Select(kvp => new TypographyFeatureInfo((DWriteTypographyFeatureName)kvp.Key, maxParameter: kvp.Value))
+            .OrderBy(f => f.DisplayName)
+            .ToList();
         return list;
     }
 

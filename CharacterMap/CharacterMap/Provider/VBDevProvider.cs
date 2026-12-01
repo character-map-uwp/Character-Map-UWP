@@ -1,4 +1,4 @@
-﻿using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls;
 
 namespace CharacterMap.Provider;
 
@@ -28,14 +28,21 @@ public class VBDevProvider : DevProviderBase
         string fontIcon = $"New FontIcon With {{ .FontFamily = New Windows.UI.Xaml.Media.FontFamily(\"{v?.XamlFontSource}\"), .Glyph = {glyph} }}";
         bool hasTypography = false;
 
-        if (GetTypographyMapping(Options) is { } m)
+        IReadOnlyList<TypographyMapping> mappings = GetTypographyMappings(Options);
+        if (mappings.Count > 0)
         {
-            string vbValue = m.CodeValue.Contains("{0}")
-                ? string.Format(m.CodeValue, "Windows")
-                : (m.CodeValue.Equals("true", StringComparison.OrdinalIgnoreCase) ? "True" : m.CodeValue);
+            string setters = string.Join("\n", mappings.Select(m =>
+            {
+                string vbValue = m.CodeValue.Contains("{0}")
+                    ? string.Format(m.CodeValue, "Windows")
+                    : m.CodeValue.Equals("true", StringComparison.OrdinalIgnoreCase) ? "True"
+                    : m.CodeValue.Equals("false", StringComparison.OrdinalIgnoreCase) ? "False"
+                    : m.CodeValue;
+                return $"Windows.UI.Xaml.Documents.Typography.Set{m.PropertyName}(f, {vbValue})";
+            }));
             fontIcon =
                 $"Dim f As New FontIcon With {{ .FontFamily = New Windows.UI.Xaml.Media.FontFamily(\"{v?.XamlFontSource}\"), .Glyph = {glyph} }}\n" +
-                $"Windows.UI.Xaml.Documents.Typography.Set{m.PropertyName}(f, {vbValue})";
+                setters;
             hasTypography = true;
         }
 

@@ -1,4 +1,4 @@
-﻿using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls;
 
 namespace CharacterMap.Provider
 {
@@ -23,8 +23,9 @@ namespace CharacterMap.Provider
 
             string pathIconData = GetOutlineGeometry(c, Options);
 
-            string typographyAttributes = GetTypographyMapping(Options) is { } m
-                ? $" Typography.{m.PropertyName}=\"{m.XamlValue}\""
+            IReadOnlyList<TypographyMapping> mappings = GetTypographyMappings(Options);
+            string typographyAttributes = mappings.Count > 0
+                ? string.Concat(mappings.Select(m => $" Typography.{m.PropertyName}=\"{m.XamlValue}\""))
                 : string.Empty;
 
             var ops = new List<DevOption>()

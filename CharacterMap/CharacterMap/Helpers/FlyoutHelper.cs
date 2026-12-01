@@ -63,10 +63,14 @@ public record class FlyoutContextArg
     public ExportParameters CreateExportParameters()
     {
         TypographyFeatureInfo t = ParentView.ViewModel.SelectedTypography.Feature;
+        DWriteTypographyCollection col = ParentView.ViewModel.ActiveTypographyCollection;
         if (Ligature is not null)
+        {
             t = new(Ligature.Feature);
+            col = new(Ligature.Feature, 1u);
+        }
 
-        return new() { Style = ExportStyle, Typography = t, Character = Character, PreferredColorStyle = PreferredExportType };
+        return new() { Style = ExportStyle, Typography = t, TypographyCollection = col, Character = Character, PreferredColorStyle = PreferredExportType };
     }
 }
 
@@ -935,7 +939,7 @@ public static class FlyoutHelper
                 }
 
                 // 5.1. Get providers for the grid character
-                var options = viewmodel.RenderingOptions with { Typography = viewmodel.TypographyFeatures.Select(f => f.Feature).ToList(), Axis = viewmodel.SelectedFaceAnalysis.VariationAxis.Copy() };
+                CharacterRenderingOptions options = viewmodel.RenderingOptions with { Typography = viewmodel.GetEffectiveFeatureInfos(), Axis = viewmodel.SelectedFaceAnalysis.VariationAxis.Copy() };
                 var providers = DevProviderBase.GetProviders(options, c);
 
                 // 5.2. Create child items.

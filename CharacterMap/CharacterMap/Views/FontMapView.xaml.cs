@@ -48,6 +48,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
     private XamlDirect _xamlDirect { get; }
 
     private long _previewColumnToken = long.MinValue;
+    private bool _isUpdatingPreviewTypographySelector = false;
 
     private bool _isCompactOverlay = false;
 
@@ -276,8 +277,8 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         if (OpenTypeRoot != null)
             OpenTypeRoot.Children.Clear();
 
-        if (OptionsList != null)
-            OptionsList.ItemsSource = null;
+        if (OpenTypeOptionsSelector != null)
+            OpenTypeOptionsSelector.FeatureSet = null;
 
         if (LayoutRoot != null)
             LayoutRoot.Children.Clear();
@@ -351,6 +352,9 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                     }
                         
                 });
+                break;
+            case nameof(ViewModel.ActiveTypographyCollection):
+                UpdateCopySequenceTypography(ViewModel.ActiveTypographyCollection);
                 break;
             case nameof(ViewModel.SelectedTypography):
                 UpdateTypography(ViewModel.SelectedTypography);
@@ -1057,17 +1061,6 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
             SearchBox.Focus(FocusState.Keyboard);
     }
 
-    private void InfoFlyout_Opened(object sender, object e)
-    {
-        if (sender is Flyout f)
-        {
-#pragma warning disable CS0618 // Type or member is obsolete
-            if (f.Content.GetFirstAncestorOfType<ScrollViewer>() is ScrollViewer sv)
-                sv.ScrollToVerticalOffset(0);
-#pragma warning restore CS0618
-        }
-    }
-
     private void MenuFlyout_Opening(object sender, object e)
     {
         if (ViewModel.RenderingOptions is null)
@@ -1337,25 +1330,20 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
     private void PreviewTypographySelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_isUpdatingPreviewTypographySelector)
+            return;
+
         if (PreviewTypographySelector.SelectedItem is TypographyVariation tv)
         {
             CompositionFactory.SetWithoutReposition(TxtPreview, _resizerBouncer, () =>
             {
-                UpdateTypography(tv, true);
+                ViewModel.SetPreviewTypographyOverride(tv);
             });
         }
         else if (PreviewTypographySelector.SelectedItem is TypographyFeatureInfo info)
         {
             Debugger.Break();
         }
-    }
-
-    private void InfoFlyout_Opening(object sender, object e)
-    {
-#pragma warning disable CS0618 // ChangeView doesn't actually work
-        // Reset flyout scroll position
-        InfoScroller.ScrollToVerticalOffset(0);
-#pragma warning restore CS0618
     }
 
     private void TypeRampFlowButton_Click(object sender, RoutedEventArgs e)
@@ -1619,26 +1607,19 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         });
     }
 
+    void UpdateCopySequenceTypography(DWriteTypographyCollection col)
+    {
+        if (CopySequenceText is not null)
+            CopySequenceText.Typography = col;
+    }
+
     void UpdateTypography(TypographyVariation info, bool previewOnly = false)
     {
         if (ViewModel.IsLoadingCharacters || ViewModel.Chars == null)
             return;
 
-        if (ViewModel.SelectedCharTypography == info.Feature)
-            return;
-
-        if (CharGrid.ItemsSource != null && CharGrid.ItemsPanelRoot != null)
-        {
-            ViewModel.SelectedCharTypography = info.Feature;
-            //IXamlDirectObject p = _xamlDirect.GetXamlDirectObject(TxtPreview);
-            //CharacterGridView.UpdateTypography(_xamlDirect, p, info.Feature);
-        }
-
         if (CopySequenceText != null && !previewOnly)
-        {
-            IXamlDirectObject p = _xamlDirect.GetXamlDirectObject(CopySequenceText);
-            CharacterGridView.UpdateTypography(_xamlDirect, p, info.Feature);
-        }
+            UpdateCopySequenceTypography(ViewModel.ActiveTypographyCollection);
     }
 
     Visibility GetAlternatesVis(TypographyVariation global, List<TypographyVariation> info)
@@ -1649,12 +1630,20 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         {
             if (ViewModel.SelectedChar?.Variations is { } vars)
             {
-                // The character might not support the current ViewModel typography, so make sure we fallback
-                // too an appropriate selection
-                if (vars.FirstOrDefault(v => v.Feature == global.Feature) is { } match)
-                    PreviewTypographySelector.SelectedItem = match;
-                else
-                    PreviewTypographySelector.SelectedItem = vars.FirstOrDefault();
+                _isUpdatingPreviewTypographySelector = true;
+                try
+                {
+                    // The character might not support the current ViewModel typography, so make sure we fallback
+                    // to an appropriate selection without triggering a manual override
+                    if (vars.FirstOrDefault(v => v.Feature == global.Feature) is { } match)
+                        PreviewTypographySelector.SelectedItem = match;
+                    else
+                        PreviewTypographySelector.SelectedItem = vars.FirstOrDefault();
+                }
+                finally
+                {
+                    _isUpdatingPreviewTypographySelector = false;
+                }
             }
         }
 
@@ -1845,8 +1834,8 @@ public partial class FontMapView
             // Attempt to apply any custom rendering options from the source view
             if (options != null && options.Face != null && font.RealFaces.Contains(options.Face))
             {
-                if (options.DefaultTypography != null)
-                    map.ViewModel.SelectedTypography = new(options.DefaultTypography);
+                if (options.Typography is { Count: > 0 })
+                    map.ViewModel.TypographySet?.ApplyFrom(options.Typography);
             }
 
             return map;

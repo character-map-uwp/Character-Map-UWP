@@ -54,6 +54,7 @@ DependencyProperty^ GlyphBoundsOptions::_DescentBrushProperty = nullptr;
 DependencyProperty^ GlyphBoundsOptions::_AdvanceBoundsBrushProperty = nullptr;
 DependencyProperty^ GlyphBoundsOptions::_InkBoundsBrushProperty = nullptr;
 DependencyProperty^ GlyphBoundsOptions::_LineThicknessProperty = nullptr;
+DependencyProperty^ GlyphBoundsOptions::_OpacityProperty = nullptr;
 DependencyProperty^ GlyphBoundsOptions::_DrawLinesOverGlyphProperty = nullptr;
 DependencyProperty^ GlyphBoundsOptions::_AscentLabelProperty = nullptr;
 DependencyProperty^ GlyphBoundsOptions::_CapHeightLabelProperty = nullptr;
@@ -96,6 +97,7 @@ void GlyphBoundsOptions::RegisterDependencyProperties()
     _InkBoundsBrushProperty = DependencyProperty::Register("InkBoundsBrush", SolidColorBrush::typeid, GlyphBoundsOptions::typeid, ref new PropertyMetadata(nullptr, cb));
 
     _LineThicknessProperty = DependencyProperty::Register("LineThickness", double::typeid, GlyphBoundsOptions::typeid, ref new PropertyMetadata(1.5, cb));
+    _OpacityProperty = DependencyProperty::Register("Opacity", double::typeid, GlyphBoundsOptions::typeid, ref new PropertyMetadata(1.0, cb));
     _DrawLinesOverGlyphProperty = DependencyProperty::Register("DrawLinesOverGlyph", bool::typeid, GlyphBoundsOptions::typeid, ref new PropertyMetadata(true, cb));
 
     _AscentLabelProperty = DependencyProperty::Register("AscentLabel", Platform::String::typeid, GlyphBoundsOptions::typeid, ref new PropertyMetadata(ref new Platform::String(L"Ascent"), cb));
@@ -117,6 +119,7 @@ DependencyProperty^ DirectText::_GlyphIndexProperty = nullptr;
 DependencyProperty^ DirectText::_TextProperty = nullptr;
 DependencyProperty^ DirectText::_FontFaceProperty = nullptr;
 DependencyProperty^ DirectText::_TypographyProperty = nullptr;
+DependencyProperty^ DirectText::_TypographyCollectionProperty = nullptr;
 DependencyProperty^ DirectText::_IsTextWrappingEnabledProperty = nullptr;
 DependencyProperty^ DirectText::_IsCharacterFitEnabledProperty = nullptr;
 DependencyProperty^ DirectText::_StyleSimulationsProperty = nullptr;
@@ -137,6 +140,9 @@ struct CharacterMapCX::Controls::DeferredLayoutCache
     Platform::String^ Text = nullptr;
     DWriteFontFace^ FontFace = nullptr;
     ITypographyInfo^ TypographyInfo = nullptr;
+    DWriteTypographyCollection^ TypographyCollection = nullptr;
+    uint32 TypographyCollectionKey = 0;
+    uint32 TypographyCollectionCount = 0;
     DWriteFallbackFont^ FallbackFont = nullptr;
     Windows::UI::Xaml::FlowDirection FlowDirection = Windows::UI::Xaml::FlowDirection::LeftToRight;
     bool WordWrapping = false;
@@ -238,6 +244,10 @@ void CharacterMapCX::Controls::DirectText::ClearLayoutCache()
     m_drawFontFace = nullptr;
     m_lastFontFace = nullptr;
     m_lastTypography = nullptr;
+    m_lastTypographyCollection = nullptr;
+    m_lastTypographyCollectionKey = 0;
+    m_lastTypographyCollectionCount = 0;
+    m_typographyDirty = true;
     m_lastFallbackFont = nullptr;
     m_lastText = nullptr;
     m_lastFamilyName = nullptr;
@@ -678,7 +688,7 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
 
     // Fast path: reuse existing IDWriteTextLayout when only FontSize, MaxWidth/MaxHeight, or variable font Axis changed.
     // Never mutate m_textLayout in-place while a background draw is still reading it (IDWriteTextLayout is not thread-safe).
-    if (needsRebuild && GlyphIndex < 0 && m_textLayout != nullptr && FontFace != nullptr && m_activeBackgroundDraws.load() == 0)
+    if (needsRebuild && !m_typographyDirty && GlyphIndex < 0 && m_textLayout != nullptr && FontFace != nullptr && m_activeBackgroundDraws.load() == 0)
     {
         auto fontFace = FontFace;
         auto fontSize = 8.0 > FontSize ? 8.0 : FontSize;
@@ -701,6 +711,12 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
              wcscmp(m_lastFaceName->Data(), currentFaceName->Data()) == 0);
         bool sameFontFace = (m_lastFontFace == fontFace);
         bool sameTypography = (m_lastTypography == Typography);
+        auto currentTypoCol = TypographyCollection;
+        uint32 currentTypoColKey = currentTypoCol != nullptr ? currentTypoCol->GetKey() : 0;
+        uint32 currentTypoColCount = currentTypoCol != nullptr ? currentTypoCol->FeatureCount : 0;
+        bool sameTypographyCol = (m_lastTypographyCollection == currentTypoCol &&
+            m_lastTypographyCollectionKey == currentTypoColKey &&
+            m_lastTypographyCollectionCount == currentTypoColCount);
         bool sameFallback = (m_lastFallbackFont == FallbackFont);
         bool sameFlow = (m_lastFlowDirection == this->FlowDirection);
         bool sameWrap = (m_lastWordWrapping == IsTextWrappingEnabled);
@@ -713,7 +729,7 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
         bool sameStretch = (m_lastFontStretch == FontStretch);
         bool sameSimulations = (m_lastSimulations == simulations);
 
-        if (sameFontFace && sameTypography && sameFallback && sameFlow && sameWrap && sameFit &&
+        if (sameFontFace && sameTypography && sameTypographyCol && sameFallback && sameFlow && sameWrap && sameFit &&
             sameFamily && sameFaceName && sameText && sameWeight && sameStyle && sameStretch && sameSimulations)
         {
             std::vector<DWRITE_FONT_AXIS_VALUE> newAxisValues;
@@ -767,8 +783,7 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
 
                 if (SUCCEEDED(CoreDWTextServices::MeasureLayoutBounds(m_textLayout.Get(), &layoutBounds)))
                 {
-                    bool skipOutlineOnUI = IsBackgroundRenderEnabled && !fitToBounds && !renderBounds;
-                    if (!skipOutlineOnUI && (fitToBounds || renderBounds || IsOverwriteCompensationEnabled))
+                    if (fitToBounds || renderBounds || IsOverwriteCompensationEnabled)
                     {
                         if (FAILED(CoreDWTextServices::MeasureInkBounds(m_textLayout.Get(), m_drawFontFace.Get(), &drawBounds)))
                             drawBounds = layoutBounds;
@@ -798,6 +813,9 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
             m_lastFaceName = nullptr;
             m_lastFontFace = nullptr;
             m_lastTypography = nullptr;
+            m_lastTypographyCollection = nullptr;
+            m_lastTypographyCollectionKey = 0;
+            m_lastTypographyCollectionCount = 0;
             m_lastFallbackFont = nullptr;
             m_lastText = nullptr;
             m_lastAxisValues.clear();
@@ -852,6 +870,7 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
             params.Simulations = simulations;
             params.Axis = Axis;
             params.TypographyInfo = Typography;
+            params.TypographyCollection = TypographyCollection;
             params.FallbackFont = FallbackFont;
             params.FlowDirection = this->FlowDirection;
             params.WordWrapping = IsTextWrappingEnabled;
@@ -877,8 +896,7 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
             }
 
             // Calculate DrawBounds
-            bool skipOutlineOnUI = IsBackgroundRenderEnabled && !fitToBounds && !renderBounds;
-            if (!skipOutlineOnUI && (fitToBounds || renderBounds || IsOverwriteCompensationEnabled))
+            if (fitToBounds || renderBounds || IsOverwriteCompensationEnabled)
             {
                 hr = CoreDWTextServices::MeasureInkBounds(textLayout.Get(), m_drawFontFace.Get(), &drawBounds);
                 if (FAILED(hr))
@@ -897,6 +915,10 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
             m_lastFaceName = fontFace->Properties != nullptr ? fontFace->Properties->FaceName : nullptr;
             m_lastFontFace = fontFace;
             m_lastTypography = Typography;
+            m_lastTypographyCollection = TypographyCollection;
+            m_lastTypographyCollectionKey = m_lastTypographyCollection != nullptr ? m_lastTypographyCollection->GetKey() : 0;
+            m_lastTypographyCollectionCount = m_lastTypographyCollection != nullptr ? m_lastTypographyCollection->FeatureCount : 0;
+            m_typographyDirty = false;
             m_lastFallbackFont = FallbackFont;
             m_lastFlowDirection = this->FlowDirection;
             m_lastWordWrapping = IsTextWrappingEnabled;
@@ -1343,9 +1365,14 @@ namespace
                 auto& c = *snap.LayoutCache;
                 bool sameText = (c.Text == p.Text) ||
                     (c.Text != nullptr && p.Text != nullptr && wcscmp(c.Text->Data(), p.Text->Data()) == 0);
+                uint32 pTypoKey = p.TypographyCollection != nullptr ? p.TypographyCollection->GetKey() : 0;
+                uint32 pTypoCount = p.TypographyCollection != nullptr ? p.TypographyCollection->FeatureCount : 0;
                 if (sameText &&
                     c.FontFace == p.FontFace &&
                     c.TypographyInfo == p.TypographyInfo &&
+                    c.TypographyCollection == p.TypographyCollection &&
+                    c.TypographyCollectionKey == pTypoKey &&
+                    c.TypographyCollectionCount == pTypoCount &&
                     c.FallbackFont == p.FallbackFont &&
                     c.FlowDirection == p.FlowDirection &&
                     c.WordWrapping == p.WordWrapping &&
@@ -1407,6 +1434,9 @@ namespace
                     c.Text = p.Text;
                     c.FontFace = p.FontFace;
                     c.TypographyInfo = p.TypographyInfo;
+                    c.TypographyCollection = p.TypographyCollection;
+                    c.TypographyCollectionKey = p.TypographyCollection != nullptr ? p.TypographyCollection->GetKey() : 0;
+                    c.TypographyCollectionCount = p.TypographyCollection != nullptr ? p.TypographyCollection->FeatureCount : 0;
                     c.FallbackFont = p.FallbackFont;
                     c.FlowDirection = p.FlowDirection;
                     c.WordWrapping = p.WordWrapping;
@@ -1964,6 +1994,7 @@ void DirectText::RenderToSurface(Windows::Foundation::Size finalSize)
         snapshot.LayoutParams.FontStretch = FontStretch;
         snapshot.LayoutParams.Simulations = CoreDWTextServices::ResolveSimulations(StyleSimulations, fontFace);
         snapshot.LayoutParams.TypographyInfo = Typography;
+        snapshot.LayoutParams.TypographyCollection = TypographyCollection;
         snapshot.LayoutParams.FallbackFont = FallbackFont;
         snapshot.LayoutParams.FlowDirection = this->FlowDirection;
         snapshot.LayoutParams.WordWrapping = IsTextWrappingEnabled;

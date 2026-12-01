@@ -5,6 +5,7 @@
 
 #pragma once
 #include "ITypographyInfo.h"
+#include "DWriteTypographyCollection.h"
 #include <DWriteFontAxis.h>
 #include "DWriteFallbackFont.h"
 #include "DWriteFontFace.h"
@@ -59,6 +60,7 @@ namespace CharacterMapCX
 			static property DependencyProperty^ InkBoundsBrushProperty { DependencyProperty^ get() { return _InkBoundsBrushProperty; } }
 
 			static property DependencyProperty^ LineThicknessProperty { DependencyProperty^ get() { return _LineThicknessProperty; } }
+			static property DependencyProperty^ OpacityProperty { DependencyProperty^ get() { return _OpacityProperty; } }
 			static property DependencyProperty^ DrawLinesOverGlyphProperty { DependencyProperty^ get() { return _DrawLinesOverGlyphProperty; } }
 
 			static property DependencyProperty^ AscentLabelProperty { DependencyProperty^ get() { return _AscentLabelProperty; } }
@@ -165,6 +167,12 @@ namespace CharacterMapCX
 				void set(double value) { SetValue(LineThicknessProperty, value); }
 			}
 
+			property double Opacity
+			{
+				double get() { return (double)GetValue(OpacityProperty); }
+				void set(double value) { SetValue(OpacityProperty, value); }
+			}
+
 			property bool DrawLinesOverGlyph
 			{
 				bool get() { return (bool)GetValue(DrawLinesOverGlyphProperty); }
@@ -232,6 +240,7 @@ namespace CharacterMapCX
 			static DependencyProperty^ _InkBoundsBrushProperty;
 
 			static DependencyProperty^ _LineThicknessProperty;
+			static DependencyProperty^ _OpacityProperty;
 			static DependencyProperty^ _DrawLinesOverGlyphProperty;
 
 			static DependencyProperty^ _AscentLabelProperty;
@@ -385,6 +394,11 @@ namespace CharacterMapCX
 				DependencyProperty^ get() { return _TypographyProperty; }
 			}
 
+			static property DependencyProperty^ TypographyCollectionProperty
+			{
+				DependencyProperty^ get() { return _TypographyCollectionProperty; }
+			}
+
 			static property DependencyProperty^ IsTextWrappingEnabledProperty
 			{
 				DependencyProperty^ get() { return _IsTextWrappingEnabledProperty; }
@@ -522,6 +536,12 @@ namespace CharacterMapCX
 				void set(ITypographyInfo^ value) { SetValue(TypographyProperty, value); }
 			}
 
+			property DWriteTypographyCollection^ TypographyCollection
+			{
+				DWriteTypographyCollection^ get() { return (DWriteTypographyCollection^)GetValue(TypographyCollectionProperty); }
+				void set(DWriteTypographyCollection^ value) { SetValue(TypographyCollectionProperty, value); }
+			}
+
 			property bool IsTextWrappingEnabled
 			{
 				bool get() { return (bool)GetValue(IsTextWrappingEnabledProperty); }
@@ -541,6 +561,7 @@ namespace CharacterMapCX
 			static DependencyProperty^ _AxisProperty;
 			static DependencyProperty^ _FontFaceProperty;
 			static DependencyProperty^ _TypographyProperty;
+			static DependencyProperty^ _TypographyCollectionProperty;
 			static DependencyProperty^ _IsTextWrappingEnabledProperty;
 			static DependencyProperty^ _IsCharacterFitEnabledProperty;
 			static DependencyProperty^ _StyleSimulationsProperty;
@@ -628,6 +649,10 @@ namespace CharacterMapCX
 			std::vector<DWRITE_FONT_AXIS_VALUE> m_lastAxisValues;
 			DWriteFontFace^ m_lastFontFace;
 			ITypographyInfo^ m_lastTypography;
+			DWriteTypographyCollection^ m_lastTypographyCollection;
+			uint32 m_lastTypographyCollectionKey = 0;
+			uint32 m_lastTypographyCollectionCount = 0;
+			bool m_typographyDirty = true;
 			DWriteFallbackFont^ m_lastFallbackFont;
 			Platform::String^ m_lastFamilyName;  // nullptr = no cached layout
 			Platform::String^ m_lastFaceName;
@@ -660,6 +685,15 @@ namespace CharacterMapCX
 			static void OnRenderPropertyChanged(DependencyObject^ d, DependencyPropertyChangedEventArgs^ e)
 			{
 				DirectText^ c = (DirectText^)d;
+
+				if (!c->BlockUpdates)
+					c->Update();
+			}
+
+			static void OnTypographyPropertyChanged(DependencyObject^ d, DependencyPropertyChangedEventArgs^ e)
+			{
+				DirectText^ c = (DirectText^)d;
+				c->m_typographyDirty = true;
 
 				if (!c->BlockUpdates)
 					c->Update();
@@ -754,10 +788,18 @@ namespace CharacterMapCX
 					"FontFace", DWriteFontFace::typeid, DirectText::typeid, meta);
 			}
 
+			auto typoMeta = ref new PropertyMetadata(nullptr, ref new PropertyChangedCallback(&DirectText::OnTypographyPropertyChanged));
+
 			if (_TypographyProperty == nullptr)
 			{
 				_TypographyProperty = DependencyProperty::Register(
-					"Typography", ITypographyInfo::typeid, DirectText::typeid, meta);
+					"Typography", ITypographyInfo::typeid, DirectText::typeid, typoMeta);
+			}
+
+			if (_TypographyCollectionProperty == nullptr)
+			{
+				_TypographyCollectionProperty = DependencyProperty::Register(
+					"TypographyCollection", DWriteTypographyCollection::typeid, DirectText::typeid, typoMeta);
 			}
 
 			if (_IsTextWrappingEnabledProperty == nullptr)

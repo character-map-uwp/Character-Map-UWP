@@ -774,6 +774,7 @@
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
         <Setter Property="PointerOverBrush" Value="White" />
         <Setter Property="FontSize" Value="12.666" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -790,7 +791,7 @@
                         Background="Transparent"
                         Content="{TemplateBinding Content}"
                         CornerRadius="{TemplateBinding CornerRadius}"
-                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                        Foreground="{TemplateBinding Foreground}"
                         TextLineBounds="Tight"
                         VisualStateManager.CustomVisualStateManager="{StaticResource VSM}">
                         <VisualStateManager.VisualStateGroups>
@@ -799,29 +800,9 @@
                                 <VisualState x:Name="PointerOver" />
                             </VisualStateGroup>
                             <VisualStateGroup>
-                                <VisualState x:Name="Checked">
-                                    <VisualState.Setters>
-                                        <Setter Target="Presenter.(ContentPresenter.Foreground).(SolidColorBrush.Color)" Value="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=PointerOverBrush.(SolidColorBrush.Color)}" />
-                                    </VisualState.Setters>
-                                </VisualState>
-                                <VisualState x:Name="Unchecked">
-                                    <VisualState.Setters>
-                                        <Setter Target="Presenter.(ContentPresenter.Foreground).(SolidColorBrush.Color)" Value="{ThemeResource TextFillColorPrimary}" />
-                                    </VisualState.Setters>
-                                </VisualState>
+                                <VisualState x:Name="Checked" />
+                                <VisualState x:Name="Unchecked" />
                                 <VisualState x:Name="Indeterminate" />
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition
-                                        GeneratedDuration="0:0:0.2"
-                                        GeneratedEasingFunction="{StaticResource RbEase}"
-                                        From="*"
-                                        To="Unchecked" />
-                                    <VisualTransition
-                                        GeneratedDuration="0:0:0.2"
-                                        GeneratedEasingFunction="{StaticResource RbEase}"
-                                        From="*"
-                                        To="Checked" />
-                                </VisualStateGroup.Transitions>
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                     </ContentPresenter>

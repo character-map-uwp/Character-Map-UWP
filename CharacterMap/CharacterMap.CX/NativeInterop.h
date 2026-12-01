@@ -13,6 +13,7 @@
 #include "PathData.h"
 #include "GlyphImageFormat.h"
 #include "DWriteFallbackFont.h"
+#include "DWriteTypographyCollection.h"
 
 using namespace Microsoft::WRL;
 using namespace Windows::Foundation;
@@ -38,14 +39,18 @@ namespace CharacterMapCX
 
 		DWriteTextLayoutAnalysis^ AnalyzeCharacterLayout(DWriteTextLayoutDefinition^ layoutDef);
 		DWriteTextLayoutAnalysis^ AnalyzeGlyphLayout(DWriteFontFace^ fontFace, UINT16 glyphIndex);
+		[Windows::Foundation::Metadata::DefaultOverload]
 		DWriteTextLayoutAnalysis^ AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyFeatureName feature);
+		DWriteTextLayoutAnalysis^ AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyCollection^ typography);
 
 		IVectorView<PathData^>^ GetPathDatas(DWriteFontFace^ fontFace, const Platform::Array<UINT16>^ glyphIndicies);
 
 		Platform::String^ GetPathData(DWriteFontFace^ fontFace, UINT16 glyphIndicie);
 
 		PathData^ GetGlyphPath(DWriteFontFace^ fontFace, UINT16 glyphIndex, float fontSize);
+		[Windows::Foundation::Metadata::DefaultOverload]
 		PathData^ GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyFeatureName feature);
+		PathData^ GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyCollection^ typography);
 
 		DWriteFontSet^ GetSystemFonts();
 
@@ -64,10 +69,16 @@ namespace CharacterMapCX
 
 		IVectorView<DWriteFontSet^>^ GetFonts(IVectorView<Uri^>^ uris);
 
+		[Windows::Foundation::Metadata::DefaultOverload]
 		INT32 GetTypographicGlyph(
 			DWriteFontFace^ fontFace,
 			Platform::String^ text,
 			DWriteTypographyFeatureName feature);
+
+		INT32 GetTypographicGlyph(
+			DWriteFontFace^ fontFace,
+			Platform::String^ text,
+			DWriteTypographyCollection^ typography);
 
 	internal:
 

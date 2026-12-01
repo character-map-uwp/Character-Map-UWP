@@ -35,13 +35,13 @@ internal class CharacterGridViewTemplateSettings
                 _typography = value;
                 DWriteTypographyCollection col = new();
                 if (value is not null && value.Feature != DWriteTypographyFeatureName.None)
-                    col.AddFeature(value.Feature);
+                    col.AddFeature(value.Feature, value.Parameter);
                 TypographyCollection = col;
             }
         }
     }
 
-    public DWriteTypographyCollection TypographyCollection { get; private set; } = new();
+    public DWriteTypographyCollection TypographyCollection { get; set; } = new();
 
     public FontFamily FontFamily { get; set; }
     public DWriteFontFace FontFace { get; set; }
@@ -59,6 +59,7 @@ internal class CharacterGridViewTemplateSettings
 [DependencyProperty<FontFamily>("ItemFontFamily")]
 [DependencyProperty<DWriteFontFace>("ItemFontFace")]
 [DependencyProperty<TypographyFeatureInfo>("ItemTypography")]
+[DependencyProperty<DWriteTypographyCollection>("ItemTypographyCollection")]
 [DependencyProperty<FaceAnalysisModel>("ItemFaceAnalysis")]
 [DependencyProperty<GlyphAnnotation>("ItemAnnotation")]
 [AttachedProperty<ItemTooltipData>("ToolTipData")]
@@ -96,6 +97,12 @@ public partial class CharacterGridView : GridView
     partial void OnItemTypographyChanged(TypographyFeatureInfo oldValue, TypographyFeatureInfo n)
     {
         _templateSettings.Typography = n;
+        UpdateTypographies(_templateSettings.TypographyCollection);
+    }
+
+    partial void OnItemTypographyCollectionChanged(DWriteTypographyCollection oldValue, DWriteTypographyCollection n)
+    {
+        _templateSettings.TypographyCollection = n ?? new();
         UpdateTypographies(_templateSettings.TypographyCollection);
     }
 
@@ -650,7 +657,7 @@ public partial class CharacterGridView : GridView
              .SetBoolean(XamlPropertyIndex.TextBlock_IsColorFontEnabled, templateSettings.ShowColorGlyphs)
              .SetString(XamlPropertyIndex.TextBlock_Text, c.Char);
 
-            UpdateTypography(o.X, o.Object, templateSettings.Typography);
+            UpdateTypography(o.X, o.Object, templateSettings.TypographyCollection);
         }
     }
 
@@ -667,6 +674,7 @@ public partial class CharacterGridView : GridView
         o.IsColorFontEnabled = templateSettings.ShowColorGlyphs;
         o.FontSize = templateSettings.Size / 2d;
         o.Typography = templateSettings.Typography;
+        o.TypographyCollection = templateSettings.TypographyCollection;
 
         o.Text = c.Char;
     }
@@ -683,8 +691,16 @@ public partial class CharacterGridView : GridView
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void UpdateTypography(XamlDirect xamlDirect, IXamlDirectObject o, TypographyFeatureInfo info)
     {
-        DWriteTypographyFeatureName f = info == null ? DWriteTypographyFeatureName.None : info.Feature;
-        TypographySetter.SetTypography(o, f, xamlDirect);
+        if (info is null || info.Feature == DWriteTypographyFeatureName.None)
+            TypographySetter.SetTypography(o, DWriteTypographyFeatureName.None, xamlDirect);
+        else
+            TypographySetter.SetTypography(o, [info], xamlDirect);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void UpdateTypography(XamlDirect xamlDirect, IXamlDirectObject o, DWriteTypographyCollection info)
+    {
+        TypographySetter.SetTypography(o, info, xamlDirect);
     }
 
     private void UpdateForeground(Brush brush)
@@ -760,7 +776,7 @@ public partial class CharacterGridView : GridView
                         g.InvalidateLayoutAndRender();
                     }
                     else
-                        UpdateTypography(_xamlDirect, o.Object, _templateSettings.Typography);
+                        UpdateTypography(_xamlDirect, o.Object, info);
                 }
             }
 #endif

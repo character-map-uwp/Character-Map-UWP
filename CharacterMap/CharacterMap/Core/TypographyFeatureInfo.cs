@@ -1,4 +1,4 @@
-﻿
+
 namespace CharacterMap.Core;
 
 public class TypographyFeatureInfo : ITypographyInfo, IEquatable<TypographyFeatureInfo>
@@ -10,11 +10,17 @@ public class TypographyFeatureInfo : ITypographyInfo, IEquatable<TypographyFeatu
 
     public DWriteTypographyFeatureName Feature { get; }
 
+    public uint Parameter { get; }
+
+    public uint MaxParameter { get; }
+
     public string DisplayName { get; }
 
-    public TypographyFeatureInfo(DWriteTypographyFeatureName n, string displayName = null)
+    public TypographyFeatureInfo(DWriteTypographyFeatureName n, string displayName = null, uint parameter = 1, uint maxParameter = 1)
     {
         Feature = n;
+        Parameter = n == DWriteTypographyFeatureName.None ? 0u : parameter;
+        MaxParameter = maxParameter > 0 ? maxParameter : 1u;
 
         if (displayName != null)
         {
@@ -31,7 +37,15 @@ public class TypographyFeatureInfo : ITypographyInfo, IEquatable<TypographyFeatu
             // using the feature name.
             //
             uint id = (uint)(Feature);
-            DisplayName = DirectWrite.GetTagName(id);
+            DisplayName = OpenTypeFeatureMetadata.GetFriendlyDisplayName(Feature, DirectWrite.GetTagName(id));
+        }
+
+        if (displayName == null && Feature != DWriteTypographyFeatureName.None)
+        {
+            if (Parameter == 0)
+                DisplayName = $"{DisplayName} (Off)";
+            else if (Parameter > 1)
+                DisplayName = $"{DisplayName} ({Parameter})";
         }
     }
 
@@ -62,12 +76,15 @@ public class TypographyFeatureInfo : ITypographyInfo, IEquatable<TypographyFeatu
     public bool Equals(TypographyFeatureInfo other)
     {
         return other != null &&
-               Feature == other.Feature;
+               Feature == other.Feature &&
+               Parameter == other.Parameter;
     }
 
     public override int GetHashCode()
     {
-        return 1334695525 + Feature.GetHashCode();
+        int hash = 1334695525 + Feature.GetHashCode();
+        hash = (hash * -1521134295) + Parameter.GetHashCode();
+        return hash;
     }
 
     public static bool operator ==(TypographyFeatureInfo left, TypographyFeatureInfo right)

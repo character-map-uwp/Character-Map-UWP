@@ -11,6 +11,7 @@
 
 #include "DWriteLigature.h"
 #include "DWriteOpenType.h"
+#include "DWriteTypographyCollection.h"
 #include "GlyphOutline.h"
 
 using namespace Microsoft::WRL;
@@ -57,7 +58,9 @@ namespace CharacterMapCX
 		static IBuffer^ GetGlyphImageDataBuffer(DWriteFontFace^ fontFace, UINT32 pixelsPerEm, UINT16 glyphIndex, GlyphImageFormat format);
 		[Windows::Foundation::Metadata::DefaultOverload]
 		static IRandomAccessStream^ GetGlyphPNGStream(DWriteFontFace^ fontFace, UINT16 glyphIndex, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat);
+		[Windows::Foundation::Metadata::DefaultOverload]
 		static IRandomAccessStream^ GetCharacterPNGStream(DWriteFontFace^ fontFace, Platform::String^ text, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat, Windows::Foundation::Collections::IVectorView<UINT32>^ typographyFeatures);
+		static IRandomAccessStream^ GetCharacterPNGStream(DWriteFontFace^ fontFace, Platform::String^ text, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat, DWriteTypographyCollection^ typography);
 		[Windows::Foundation::Metadata::DefaultOverload]
 		static Windows::UI::Xaml::Media::Imaging::WriteableBitmap^ GetGlyphImage(DWriteFontFace^ fontFace, UINT16 glyphIndex, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat);
 		static Windows::UI::Xaml::Media::Imaging::WriteableBitmap^ GetCharacterImage(DWriteFontFace^ fontFace, Platform::String^ text, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat, Windows::Foundation::Collections::IVectorView<UINT32>^ typographyFeatures);

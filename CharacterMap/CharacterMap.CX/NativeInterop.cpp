@@ -266,13 +266,22 @@ PathData^ NativeInterop::GetGlyphPath(DWriteFontFace^ fontFace, UINT16 glyphInde
 
 PathData^ NativeInterop::GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyFeatureName feature)
 {
+	if (feature == DWriteTypographyFeatureName::None)
+		return GetTextPath(fontFace, text, fontSize, static_cast<DWriteTypographyCollection^>(nullptr));
+
+	auto col = ref new DWriteTypographyCollection(feature, 1);
+	return GetTextPath(fontFace, text, fontSize, col);
+}
+
+PathData^ NativeInterop::GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0)
 		return ref new PathData(ref new String(), Rect::Empty);
 
 	INT32 glyphIdx = -1;
-	if (feature != DWriteTypographyFeatureName::None)
+	if (typography != nullptr && typography->FeatureCount > 0)
 	{
-		glyphIdx = GetTypographicGlyph(fontFace, text, feature);
+		glyphIdx = GetTypographicGlyph(fontFace, text, typography);
 	}
 
 	if (glyphIdx <= 0)
@@ -463,6 +472,15 @@ DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeGlyphLayout(DWriteFontFace^ font
 
 DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyFeatureName feature)
 {
+	if (feature == DWriteTypographyFeatureName::None)
+		return AnalyzeCharacter(fontFace, text, static_cast<DWriteTypographyCollection^>(nullptr));
+
+	auto col = ref new DWriteTypographyCollection(feature, 1);
+	return AnalyzeCharacter(fontFace, text, col);
+}
+
+DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0)
 		return nullptr;
 
@@ -484,17 +502,11 @@ DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacter(DWriteFontFace^ fontFa
 	if (FAILED(hr))
 		return nullptr;
 
-	if (feature != DWriteTypographyFeatureName::None)
+	if (typography != nullptr && typography->FeatureCount > 0)
 	{
-		ComPtr<IDWriteTypography> typography;
-		if (SUCCEEDED(m_dwriteFactory->CreateTypography(&typography)))
-		{
-			DWRITE_FONT_FEATURE f;
-			f.nameTag = static_cast<DWRITE_FONT_FEATURE_TAG>(feature);
-			f.parameter = 1;
-			typography->AddFontFeature(f);
-			textLayout->SetTypography(typography.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
-		}
+		ComPtr<IDWriteTypography> dwriteTypo = typography->GetDWriteTypography();
+		if (dwriteTypo != nullptr)
+			textLayout->SetTypography(dwriteTypo.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
 	}
 
 	ComPtr<ColorTextAnalyzer> ana = new (std::nothrow) ColorTextAnalyzer(m_d2dFactory, m_dwriteFactory, m_d2dContext);
@@ -618,6 +630,18 @@ INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
 	Platform::String^ text,
 	DWriteTypographyFeatureName feature)
 {
+	if (feature == DWriteTypographyFeatureName::None)
+		return GetTypographicGlyph(fontFace, text, static_cast<DWriteTypographyCollection^>(nullptr));
+
+	auto col = ref new DWriteTypographyCollection(feature, 1);
+	return GetTypographicGlyph(fontFace, text, col);
+}
+
+INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
+	DWriteFontFace^ fontFace,
+	Platform::String^ text,
+	DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0)
 		return -1;
 
@@ -639,17 +663,11 @@ INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
 	if (FAILED(hr))
 		return -1;
 
-	if (feature != DWriteTypographyFeatureName::None)
+	if (typography != nullptr && typography->FeatureCount > 0)
 	{
-		ComPtr<IDWriteTypography> typography;
-		if (SUCCEEDED(m_dwriteFactory->CreateTypography(&typography)))
-		{
-			DWRITE_FONT_FEATURE f;
-			f.nameTag = static_cast<DWRITE_FONT_FEATURE_TAG>(feature);
-			f.parameter = 1;
-			typography->AddFontFeature(f);
-			textLayout->SetTypography(typography.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
-		}
+		ComPtr<IDWriteTypography> dwriteTypo = typography->GetDWriteTypography();
+		if (dwriteTypo != nullptr)
+			textLayout->SetTypography(dwriteTypo.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
 	}
 
 	auto collector = Make<GlyphCollector>();
