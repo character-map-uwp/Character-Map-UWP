@@ -57,10 +57,32 @@ public partial class FaceAnalysisModel : ViewModelBase, IFaceSearchSource
 
     public StyleSimulations StyleSimulation { get; }
 
-    public bool ShouldUseDWriteRendering => 
-        (Analysis.COLRVersion == 1 && Utils.SupportsColrV1) 
+    public bool ShouldUseDWriteRendering(DWriteTypographyCollection typography = null) =>
+        (Analysis.COLRVersion == 1 && Utils.SupportsColrV1)
         || Analysis.HasVariationAxis
-        || Face.DirectWriteProperties.HasBrokenItalics;
+        || Face.DirectWriteProperties.HasBrokenItalics
+        || HasNonXamlTypography(typography);
+
+    public static bool HasNonXamlTypography(DWriteTypographyCollection typography)
+    {
+        if (typography is null || typography.FeatureCount == 0)
+            return false;
+
+        foreach (DWriteTypographyFeature f in typography.Features)
+        {
+            if (f.Name == DWriteTypographyFeatureName.None)
+                continue;
+
+            OpenTypeFeatureDescriptor desc = OpenTypeFeatureMetadata.Get(f.Name);
+            if (!desc.IsXamlSupported)
+                return true;
+
+            if (f.Parameter > 1 && !TypographySetter.IsXamlIndexedFeature(f.Name))
+                return true;
+        }
+
+        return false;
+    }
 
     private Task<Uri> _loadingTask = null;
 

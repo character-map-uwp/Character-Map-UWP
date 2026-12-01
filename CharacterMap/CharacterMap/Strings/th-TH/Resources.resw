@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -2680,7 +2680,7 @@
     <value>จัดการโดยอัตโนมัติโดยเอนจินจัดรูปข้อความ ไม่ได้มีไว้สำหรับผู้ใช้ทั่วไปควบคุม แต่สามารถสลับเปิดปิดได้ที่นี่เพื่อสำรวจ</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>ความทึบ</value>
+    <value>ความทึบของเส้น</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>ปรับช่องไฟระหว่างคู่กลีฟเฉพาะเพื่อความสมดุลของตัวอักษร</value>

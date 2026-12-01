@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -2688,7 +2688,7 @@ Wariacje nie mogą być kopiowane jako tekst, ale można je wyeksportować jako 
     <value>Zarządzane automatycznie przez silnik kształtowania tekstu. Nie są przeznaczone do kontroli przez użytkownika, ale można je tu przełączać w celach poznawczych.</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>Krycie</value>
+    <value>Nieprzezroczystość linii</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>Dostosowuje odstępy między określonymi parami glifów dla zrównoważonej typografii.</value>

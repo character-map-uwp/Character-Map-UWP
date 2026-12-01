@@ -215,6 +215,18 @@ public partial class FontMapViewModel : ViewModelBase
         Register<RampOptionsUpdatedMessage>(m => UpdateTextOptions());
     }
 
+    public void Activated()
+    {
+        if (TypographySet is not null)
+        {
+            TypographySet.Changed -= TypographySet_Changed;
+            TypographySet.Changed += TypographySet_Changed;
+        }
+
+        Messenger.Unregister<RampOptionsUpdatedMessage>(this);
+        Register<RampOptionsUpdatedMessage>(m => UpdateTextOptions());
+    }
+
     public void Deactivated()
     {
         if (TypographySet is not null)

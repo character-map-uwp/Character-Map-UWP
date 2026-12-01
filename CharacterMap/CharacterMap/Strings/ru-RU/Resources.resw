@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -2684,7 +2684,7 @@
     <value>Управляются автоматически движком формирования текста. Не предназначены для управления пользователем, но их можно переключать здесь для изучения.</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>Непрозрачность</value>
+    <value>Непрозрачность линий</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>Настраивает интервал между определёнными парами глифов для сбалансированного набора.</value>

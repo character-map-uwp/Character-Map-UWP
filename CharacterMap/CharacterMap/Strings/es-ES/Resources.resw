@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -3599,7 +3599,7 @@ Las variaciones no se pueden copiar como texto, pero se pueden exportar como PNG
     <value>Administradas automáticamente por el motor de conformación de texto. No están pensadas para el usuario final, pero se pueden alternar aquí para explorarlas.</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>Opacidad</value>
+    <value>Opacidad de línea</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>Ajusta el espaciado entre pares específicos de glifos para una tipografía equilibrada.</value>

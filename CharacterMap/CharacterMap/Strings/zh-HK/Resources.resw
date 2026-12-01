@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -2690,7 +2690,7 @@ Web 字體在安裝前將轉換為 OTF 格式。</value>
     <value>由文字塑形引擎自動管理。並非為一般用戶控制而設，但可在此切換以供探索。</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>不透明度</value>
+    <value>線條不透明度</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>調整特定字形對之間的間距，使排版更均衡。</value>

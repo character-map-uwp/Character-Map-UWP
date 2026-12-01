@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -2690,7 +2690,7 @@
     <value>由文本塑形引擎自动管理。并非面向最终用户控制，但可在此切换以供探索。</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>不透明度</value>
+    <value>线条不透明度</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>调整特定字形对之间的间距，使排版更均衡。</value>

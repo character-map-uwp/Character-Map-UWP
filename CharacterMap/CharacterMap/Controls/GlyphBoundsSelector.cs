@@ -61,6 +61,7 @@ public partial class GlyphBoundsSelector : ControlBase
 
         UpdateToggleBrushes(Options);
         SyncOpacitySliderFromOptions(Options, force: true);
+        UpdateVisualStates(Options, useTransitions: false);
     }
 
     protected override void OnLoaded()
@@ -88,6 +89,7 @@ public partial class GlyphBoundsSelector : ControlBase
         TemplateSettings?.Update(options);
         UpdateToggleBrushes(options);
         SyncOpacitySliderFromOptions(options, force: true);
+        UpdateVisualStates(options, useTransitions: false);
     }
 
     partial void OnOptionsChanged(GlyphBoundsOptions o, GlyphBoundsOptions n)
@@ -105,7 +107,14 @@ public partial class GlyphBoundsSelector : ControlBase
             TemplateSettings?.Update(options);
             UpdateToggleBrushes(options);
             SyncOpacitySliderFromOptions(options, force: false);
+            UpdateVisualStates(options, useTransitions: true);
         }
+    }
+
+    private void UpdateVisualStates(GlyphBoundsOptions options, bool useTransitions)
+    {
+        string state = options is { IsEnabled: true } ? "MetricsEnabled" : "MetricsDisabled";
+        VisualStateManager.GoToState(this, state, useTransitions);
     }
 
     private void SyncOpacitySliderFromOptions(GlyphBoundsOptions options, bool force)

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -159,5 +159,8 @@
   </data>
   <data name="NoOpenTypeFeatures" xml:space="preserve">
     <value>This font face contains no recognised OpenType features</value>
+  </data>
+  <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
+    <value>Line Opacity</value>
   </data>
 </root>

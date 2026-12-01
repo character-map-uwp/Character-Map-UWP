@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -2674,7 +2674,7 @@
     <value>உரை வடிவமைப்பு இயந்திரத்தால் தானாக நிர்வகிக்கப்படுகிறது. பயனர் கட்டுப்பாட்டிற்காக அல்ல, ஆனால் ஆராய்வதற்காக இங்கே மாற்றலாம்.</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>ஒளிபுகாநிலை</value>
+    <value>கோட்டின் ஒளிபுகாநிலை</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>சீரான எழுத்து வடிவமைப்பிற்காக குறிப்பிட்ட எழுத்து ஜோடிகளுக்கு இடையிலான இடைவெளியை சரிசெய்கிறது.</value>

@@ -191,6 +191,12 @@ public partial class CharacterGridView : GridView
         }
     }
 
+    bool NeedsFontGlyphs(FaceAnalysisModel analysis, bool force = false) =>
+        force
+        || GlyphBoundsOptions is { IsEnabled: true }
+        || (analysis?.ShouldUseDWriteRendering(_templateSettings.TypographyCollection)
+            ?? FaceAnalysisModel.HasNonXamlTypography(_templateSettings.TypographyCollection));
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void RealizeGlyphTarget(SelectorItem itemContainer, FaceAnalysisModel analysis, bool force = false)
     {
@@ -203,12 +209,14 @@ public partial class CharacterGridView : GridView
             // We need to use FontGlyphs if the font face:
             //   - uses ColrV1 glyphs
             //   - has variable axis
+            //   - has glyph bounds enabled
+            //   - uses OpenType typography features not supported by XAML TextBlock
             //
-            // XAML TextBlock supports neither of these currently, and FontGlyphs has better
+            // XAML TextBlock supports none of these currently, and FontGlyphs has better
             // variable axis support than the DirectText control for some reason, even though
             // they're built on the same axis creation techniques.
 
-            bool needsGlyphs = force || analysis is { ShouldUseDWriteRendering: true } || GlyphBoundsOptions is { IsEnabled: true };
+            bool needsGlyphs = NeedsFontGlyphs(analysis, force);
 
             // 1. Unload existing presenter if necessary
             if (!force && g.Children[0] is FrameworkElement f)
@@ -747,6 +755,8 @@ public partial class CharacterGridView : GridView
         if (ItemsSource == null || ItemsPanelRoot == null)
             return;
 
+        bool needsGlyphs = NeedsFontGlyphs(ItemFaceAnalysis, ForceFontGlyphs);
+
         foreach (GridViewItem item in this.GetActiveContainers<GridViewItem>())
         {
 #if DX
@@ -759,24 +769,34 @@ public partial class CharacterGridView : GridView
 }
 #else
             {
-                //if (_xamlDirect.GetXamlDirectObject(item.ContentTemplateRoot) is IXamlDirectObject root)
-                //{
-                //    var childs = _xamlDirect.GetXamlDirectObjectProperty(root, XamlPropertyIndex.Panel_Children);
-                //    IXamlDirectObject tb = _xamlDirect.GetXamlDirectObjectFromCollectionAt(childs, 0);
-                //    UpdateTypography(_xamlDirect, tb, info);
-                //}
-
                 if (item.ContentTemplateRoot is Panel p)
                 {
-                    XamlDirectWrapper o = _xamlDirect.GetWrapperForChild(p, 0);
-
-                    if (o.Source is FontGlyphs g)
+                    bool isFontGlyphs = p.Children.Count > 0 && p.Children[0] is FontGlyphs;
+                    if (isFontGlyphs != needsGlyphs && (item.DataContext ?? p.Tag) is Character ch)
                     {
-                        g.Typography = info;
-                        g.InvalidateLayoutAndRender();
+                        RealizeGlyphTarget(item, ItemFaceAnalysis, ForceFontGlyphs);
+                        UpdateContainer(p, ch);
                     }
                     else
-                        UpdateTypography(_xamlDirect, o.Object, info);
+                    {
+                        XamlDirectWrapper o = _xamlDirect.GetWrapperForChild(p, 0);
+
+                        if (o.Source is FontGlyphs g)
+                        {
+                            g.Typography = info;
+                            g.InvalidateLayoutAndRender();
+                        }
+                        else
+                        {
+                            UpdateTypography(_xamlDirect, o.Object, info);
+                            if (o.Source is TextBlock tb)
+                            {
+                                Properties.ClearDefaultOnTypographyIfUnset(tb, info);
+                                Properties.RefreshTextBlockShaping(tb);
+                                tb.InvalidateMeasure();
+                            }
+                        }
+                    }
                 }
             }
 #endif

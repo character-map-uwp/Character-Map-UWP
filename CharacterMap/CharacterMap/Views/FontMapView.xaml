@@ -722,6 +722,16 @@
                         ChildrenTransitions="{x:Bind GetRepositionCollection(ViewModel.AllowAnimation), Mode=OneWay}"
                         Orientation="Horizontal">
 
+                        <Panel.Resources>
+                            <Style x:Key="TitleStyle" BasedOn="{StaticResource BaseTextStyle}" TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
+                                <Setter Property="FontSize" Value="14" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                                <Setter Property="TextWrapping" Value="Wrap" />
+                                <Setter Property="VerticalAlignment" Value="Top" />
+                            </Style>
+                        </Panel.Resources>
+
                         <controls:UXComboBox
                             x:Name="WeightSelector"
                             Height="40"
@@ -866,11 +876,9 @@
                                         <Border MinWidth="300" MaxWidth="400">
                                             <StackPanel Padding="12 24" Spacing="12">
                                                 <Panel.Resources>
-                                                    <Style BasedOn="{StaticResource BaseTextStyle}" TargetType="TextBlock">
-                                                        <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
+                                                    <Style BasedOn="{StaticResource TitleStyle}" TargetType="TextBlock">
                                                         <Setter Property="Opacity" Value="0.5" />
-                                                        <Setter Property="TextWrapping" Value="Wrap" />
-                                                        <Setter Property="VerticalAlignment" Value="Top" />
+                                                        <Setter Property="FontWeight" Value="Normal" />
                                                     </Style>
                                                     <Style x:Key="Value" BasedOn="{StaticResource BaseTextStyle}" TargetType="TextBlock">
                                                         <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
@@ -883,10 +891,7 @@
                                                 </Panel.Resources>
                                                 <TextBlock
                                                     x:Uid="FontPropTitle"
-                                                    FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                                    FontSize="14"
-                                                    FontWeight="Bold"
-                                                    Opacity="1"
+                                                    Style="{StaticResource TitleStyle}"
                                                     d:Text="{core:Localizer Key=FontPropTitle/Text}" />
                                                 <controls:AutoGrid RowSpacing="8">
                                                     <Grid.ColumnDefinitions>
@@ -1102,10 +1107,7 @@
                                             MinWidth="400"
                                             MaxWidth="440">
                                             <StackPanel Padding="8 16 8 8" Spacing="12">
-                                                <TextBlock
-                                                    FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                                    FontWeight="Bold"
-                                                    Text="{core:Localizer Key=FaceVariationsDescription/Title}" />
+                                                <TextBlock Style="{StaticResource TitleStyle}" Text="{core:Localizer Key=FaceVariationsDescription/Title}" />
 
                                                 <ItemsControl
                                                     x:Name="VariableAxisPopup"
@@ -1163,9 +1165,7 @@
                                         Spacing="12">
                                         <TextBlock
                                             Margin="0 16 0 0"
-                                            FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                            FontSize="14"
-                                            FontWeight="Bold"
+                                            Style="{StaticResource TitleStyle}"
                                             Text="{core:Localizer Key='DisplayOptionsDescription/Title'}" />
 
                                         <StackPanel>

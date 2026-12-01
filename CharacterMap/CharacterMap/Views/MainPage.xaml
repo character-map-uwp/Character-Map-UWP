@@ -520,8 +520,7 @@
                                                 core:Properties.ThemeIcon="{Binding Icon}"
                                                 helpers:ElementVisual.RelativeCenterPoint="0.5 0.5"
                                                 helpers:ElementVisual.ScaleTransition="{StaticResource StandardTransition}"
-                                                FontSize="20"
-                                                Foreground="{Binding ElementName=Label, Path=Foreground}">
+                                                FontSize="20">
                                                 <helpers:ElementVisual.Helper>
                                                     <helpers:ElementVisualHelper x:Name="Helper" />
                                                 </helpers:ElementVisual.Helper>

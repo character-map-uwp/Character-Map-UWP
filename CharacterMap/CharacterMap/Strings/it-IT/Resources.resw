@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -2678,7 +2678,7 @@ Le variazioni non possono essere copiate come testo, ma possono essere esportate
     <value>Gestite automaticamente dal motore di composizione del testo. Non destinate al controllo dell'utente finale, ma possono essere attivate o disattivate qui per esplorazione.</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>Opacità</value>
+    <value>Opacità linee</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>Regola la spaziatura tra coppie specifiche di glifi per una tipografia equilibrata.</value>

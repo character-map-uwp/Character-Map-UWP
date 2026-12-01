@@ -1417,6 +1417,7 @@ namespace
         uint64_t Generation = 0;
 
         DWriteFontFace^ FontFace = nullptr;
+        Microsoft::WRL::ComPtr<IDWriteFontFace3> RawFontFace;
         FLOAT FontSize = 24.0f;
         Platform::String^ Indices = nullptr;
         Platform::String^ UnicodeString = nullptr;
@@ -1540,10 +1541,10 @@ namespace
         out.DesignInkHeight = 0.0;
         out.DesignUnitsPerEm = 0.0;
 
-        if (job.FontFace == nullptr)
+        if (job.FontFace == nullptr && job.RawFontFace == nullptr)
             return false;
 
-        auto rawFace = job.FontFace->GetFontFace();
+        auto rawFace = job.RawFontFace != nullptr ? job.RawFontFace : job.FontFace->GetFontFace();
         if (rawFace == nullptr)
             return false;
 
@@ -1941,7 +1942,7 @@ namespace
             }
         }
 
-        auto rawFace = job.FontFace->GetFontFace();
+        auto rawFace = job.RawFontFace != nullptr ? job.RawFontFace : job.FontFace->GetFontFace();
         if (rawFace == nullptr)
             return;
 
@@ -2246,6 +2247,7 @@ void FontGlyphs::RenderGlyphsBackground(Size finalSize)
     job.WeakThis = Platform::WeakReference(this);
     job.Generation = gen;
     job.FontFace = FontFace;
+    job.RawFontFace = FontFace->TryGetExistingFontFace();
     job.FontSize = static_cast<FLOAT>(FontSize);
     job.Indices = Indices;
     job.UnicodeString = UnicodeString;

@@ -191,8 +191,10 @@
                                             AutomationProperties.AccessibilityView="Raw"
                                             Content="{TemplateBinding Header}"
                                             ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                            FontSize="12.666"
                                             Foreground="{ThemeResource ToggleSwitchHeaderForeground}"
                                             IsHitTestVisible="False"
+                                            Opacity="0.7"
                                             TextWrapping="Wrap" />
                                         <Grid
                                             x:Name="SwitchRoot"

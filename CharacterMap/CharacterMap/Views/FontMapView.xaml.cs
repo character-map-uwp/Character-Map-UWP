@@ -108,6 +108,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
     protected override void OnLoaded(object sender, RoutedEventArgs e)
     {
+        ViewModel?.Activated();
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
@@ -1139,8 +1140,10 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         if (sender is FrameworkElement { DataContext: DWriteFontAxis axis })
             axis.Value = (float)e.NewValue;
 
-        CompositionFactory.SetWithoutReposition(TxtPreview, _resizerBouncer, ViewModel.UpdateVariations);
-        MarkStale();
+        ViewModel.UpdateVariations();
+        //CompositionFactory.SetWithoutReposition(TxtPreview, _resizerBouncer, ViewModel.UpdateVariations);
+        //MarkStale();
+        m_stale = true; HandleStale();
     }
 
     private void AxisReset_Click(object sender, RoutedEventArgs e)

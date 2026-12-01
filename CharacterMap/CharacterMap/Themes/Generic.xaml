@@ -1702,10 +1702,23 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="controls:GlyphBoundsSelector">
-                    <Border
+                    <Grid
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="MetricsEnabledStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="0:0:0.15" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="MetricsEnabled" />
+                                <VisualState x:Name="MetricsDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpacityPanel.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
                         <StackPanel>
                             <StackPanel.Resources>
                                 <Style BasedOn="{StaticResource LongToggleSwitchStyle}" TargetType="ToggleSwitch" />
@@ -1818,7 +1831,10 @@
                                 </ToggleSwitch>
                             </controls:LayoutPanel>
 
-                            <StackPanel Margin="0 0 0 8" Visibility="{Binding TemplateSettings.OptionsVisibility, RelativeSource={RelativeSource Mode=TemplatedParent}, FallbackValue=Visible, TargetNullValue=Visible}">
+                            <StackPanel
+                                x:Name="OpacityPanel"
+                                Margin="0 0 0 8"
+                                Visibility="{Binding TemplateSettings.OptionsVisibility, RelativeSource={RelativeSource Mode=TemplatedParent}, FallbackValue=Visible, TargetNullValue=Visible}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -1853,7 +1869,7 @@
                                 IsOn="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />-->
 
                         </StackPanel>
-                    </Border>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -1937,7 +1953,8 @@
                                         Spacing="6">-->
                                     <TextBlock
                                         VerticalAlignment="Center"
-                                        FontSize="13"
+                                        FontSize="12.666"
+                                        Opacity="0.7"
                                         Text="{Binding DisplayName}"
                                         TextTrimming="CharacterEllipsis" />
                                     <!--<TextBlock

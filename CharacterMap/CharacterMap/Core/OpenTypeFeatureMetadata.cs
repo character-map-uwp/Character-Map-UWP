@@ -13,8 +13,8 @@ public enum TypographyFeatureGroupKind
     EastAsianLanguage,
     EastAsianWidth,
     EastAsianOther,
-    VerticalPosition,
     Other,
+    VerticalPosition,
     Internal
 }
 

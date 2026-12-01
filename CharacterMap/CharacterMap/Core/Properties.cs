@@ -192,7 +192,7 @@ public partial class Properties : DependencyObject
         }
     }
 
-    private static void ClearDefaultOnTypographyIfUnset(TextBlock t, DWriteTypographyCollection col)
+    internal static void ClearDefaultOnTypographyIfUnset(TextBlock t, DWriteTypographyCollection col)
     {
         bool hasStandardLigatures = false;
         bool hasContextualLigatures = false;
@@ -231,7 +231,7 @@ public partial class Properties : DependencyObject
             t.ClearValue(Typography.KerningProperty);
     }
 
-    private static void RefreshTextBlockShaping(TextBlock t)
+    internal static void RefreshTextBlockShaping(TextBlock t)
     {
         if (t.GetBindingExpression(TextBlock.TextProperty) is { ParentBinding: Binding b } be)
         {

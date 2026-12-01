@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -3629,7 +3629,7 @@ Variations cannot be copied as text, but can be exported as PNG or SVG.</value>
     <value>Managed automatically by the text shaping engine. Not intended for end-user control, but can be toggled here for exploration.</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>Opacity</value>
+    <value>Line Opacity</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>Adjusts spacing between specific glyph pairs for balanced typography.</value>

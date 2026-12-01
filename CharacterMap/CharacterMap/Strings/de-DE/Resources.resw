@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -2678,7 +2678,7 @@ Variationen lassen sich nicht als Text kopieren, aber als PNG oder SVG exportier
     <value>Wird automatisch von der Text-Shaping-Engine verwaltet. Nicht für die Endbenutzersteuerung vorgesehen, kann hier aber zum Erkunden umgeschaltet werden.</value>
   </data>
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>Deckkraft</value>
+    <value>Liniendeckkraft</value>
   </data>
   <data name="OpenTypeDesc_kern" xml:space="preserve">
     <value>Passt den Abstand zwischen bestimmten Glyphenpaaren für ein ausgewogenes Schriftbild an.</value>
