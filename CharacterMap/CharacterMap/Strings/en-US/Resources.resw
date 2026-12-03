@@ -3587,7 +3587,7 @@ Variations cannot be copied as text, but can be exported as PNG or SVG.</value>
     <comment>OpenType feature group header</comment>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>Vertical Position</value>
+    <value>Numeral Vertical Position</value>
     <comment>OpenType feature group header</comment>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
@@ -3831,5 +3831,11 @@ Variations cannot be copied as text, but can be exported as PNG or SVG.</value>
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>Replaces default glyphs with stylistic set {0} variants.</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>Increase</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>Decrease</value>
   </data>
 </root>

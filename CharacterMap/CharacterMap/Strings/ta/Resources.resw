@@ -2641,7 +2641,7 @@
     <value>பின்னங்கள்</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>செங்குத்து நிலை</value>
+    <value>எண்களின் செங்குத்து நிலை</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>இணைப்பெழுத்துகள்</value>
@@ -2876,5 +2876,11 @@
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>இயல்புநிலை கிளிப்களை பாணி தொகுப்பு {0} மாறுபாடுகளால் மாற்றுகிறது.</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>பெரிதாக்கு</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>சிறிதாக்கு</value>
   </data>
 </root>

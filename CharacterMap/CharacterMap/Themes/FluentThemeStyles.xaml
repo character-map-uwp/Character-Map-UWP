@@ -1343,7 +1343,8 @@
         <Setter Property="core:Properties.PointerPressedAnimation" Value="ContentPresenter|Scale" />
         <Setter Property="core:Properties.ClickAnimation" Value="ContentPresenter|Scale" />
         <Setter Property="core:Properties.ClickAnimationOffset" Value="0.93" />
-        <Setter Property="Padding" Value="8,5,4,0" />
+        <Setter Property="Padding" Value="8,2,4,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
         <!--<Setter Property="h:FluentAnimation.PointerOver" Value="ContentPresenter" />
         <Setter Property="h:FluentAnimation.Pressed" Value="ContentPresenter" />
         <Setter Property="h:FluentAnimation.PointerDownScale" Value="0.93" />-->
@@ -1381,6 +1382,20 @@
         <Setter Property="h:FluentAnimation.PointerOver" Value="DropDownGlyph" />
         <Setter Property="h:FluentAnimation.Pressed" Value="ContentPresenter" />
         <Setter Property="h:FluentAnimation.PointerDownScale" Value="0.95" />
+        <Setter Property="HeaderTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <ContentPresenter
+                        Content="{Binding}"
+                        FontFamily="{StaticResource ContentControlThemeFontFamily}"
+                        FontSize="12.666"
+                        FontWeight="SemiBold"
+                        Opacity="0.75"
+                        TextWrapping="Wrap"
+                        Typography.Capitals="AllSmallCaps" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style BasedOn="{StaticResource DefaultThemeComboBoxStyle}" TargetType="controls:UXComboBox" />

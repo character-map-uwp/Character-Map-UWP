@@ -1025,7 +1025,7 @@
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}">
-                        <TextBlock x:Uid="GlyphNameToggleHeader" Style="{StaticResource HeaderStyle}" />
+                        <TextBlock x:Uid="GlyphNameToggleHeader" Style="{StaticResource SubHeaderStyle}" />
 
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
@@ -1525,6 +1525,7 @@
                         x:Name="RootButton"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        h:FluentAnimation.PointerOver="Glyph"
                         Style="{StaticResource DefaultThemeButtonStyle}">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
@@ -1536,6 +1537,7 @@
                                 Text="{TemplateBinding DisplayText}"
                                 TextTrimming="CharacterEllipsis" />
                             <FontIcon
+                                x:Name="Glyph"
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
                                 core:Properties.ThemeIcon="ChevronDown"
@@ -1555,12 +1557,14 @@
                         <controls:UXButton.Flyout>
                             <Flyout
                                 x:Name="OptionsFlyout"
+                                core:Properties.ResetScrollOnOpen="True"
                                 core:Properties.UseExpandContractAnimation="True"
                                 FlyoutPresenterStyle="{StaticResource FontOptionsFlyoutStyle}"
                                 Placement="BottomEdgeAlignedLeft"
                                 ShouldConstrainToRootBounds="False">
                                 <ContentControl
                                     x:Name="FlyoutHost"
+                                    MaxWidth="400"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Stretch"
                                     VerticalContentAlignment="Stretch">
@@ -1597,6 +1601,7 @@
                                                 <StackPanel Spacing="12">
                                                     <controls:UXComboBox
                                                         x:Name="FamilyComboBox"
+                                                        MaxWidth="400"
                                                         HorizontalAlignment="Stretch"
                                                         Header="{core:Localizer Key=FontOptionsFamilyHeader}">
                                                         <controls:UXComboBox.Resources>
@@ -1721,7 +1726,11 @@
                         </VisualStateManager.VisualStateGroups>
                         <StackPanel>
                             <StackPanel.Resources>
-                                <Style BasedOn="{StaticResource LongToggleSwitchStyle}" TargetType="ToggleSwitch" />
+                                <Style BasedOn="{StaticResource LongToggleSwitchStyle}" TargetType="ToggleSwitch">
+                                    <Setter Property="h:FluentAnimation.PointerOver" Value="HeaderContentPresenter" />
+                                    <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
+                                    <Setter Property="h:FluentAnimation.UsePointerOver" Value="True" />
+                                </Style>
                             </StackPanel.Resources>
 
                             <ToggleSwitch
@@ -1887,12 +1896,7 @@
                         BorderThickness="{TemplateBinding BorderThickness}">
                         <Border.Resources>
                             <DataTemplate x:Key="ToggleHeaderTemplate">
-                                <TextBlock
-                                    FontSize="12"
-                                    FontWeight="SemiBold"
-                                    Opacity="0.75"
-                                    Text="{Binding}"
-                                    Typography.Capitals="AllSmallCaps" />
+                                <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{Binding}" />
                             </DataTemplate>
 
                             <DataTemplate x:Key="ToggleOptionTemplate">
@@ -2020,12 +2024,7 @@
                                         Fill="{ThemeResource ApplicationForegroundThemeBrush}"
                                         Opacity="0.12"
                                         Visibility="{Binding DescriptionVisibility}" />
-                                    <TextBlock
-                                        FontSize="12"
-                                        FontWeight="SemiBold"
-                                        Opacity="0.75"
-                                        Text="{Binding Title}"
-                                        Typography.Capitals="AllSmallCaps" />
+                                    <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{Binding Title}" />
                                     <TextBlock
                                         Margin="0 2 0 6"
                                         FontSize="11"
@@ -2059,9 +2058,7 @@
                                     x:Uid="TypographyVariantsHeader"
                                     Margin="0 4"
                                     VerticalAlignment="Center"
-                                    FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                    FontSize="14"
-                                    FontWeight="Bold"
+                                    Style="{StaticResource TitleStyle}"
                                     Text="{core:Localizer Key=TypographyVariantsHeader/Text}" />
                                 <Button
                                     x:Uid="BtnReset"

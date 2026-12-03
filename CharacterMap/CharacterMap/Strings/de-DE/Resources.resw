@@ -2645,7 +2645,7 @@ Variationen lassen sich nicht als Text kopieren, aber als PNG oder SVG exportier
     <value>Brüche</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>Vertikale Position</value>
+    <value>Vertikale Ziffernposition</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>Ligaturen</value>
@@ -2880,5 +2880,11 @@ Variationen lassen sich nicht als Text kopieren, aber als PNG oder SVG exportier
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>Ersetzt Standardglyphen durch Stilset {0}.</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>Vergrößern</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>Verkleinern</value>
   </data>
 </root>

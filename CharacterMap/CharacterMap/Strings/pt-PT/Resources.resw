@@ -2651,7 +2651,7 @@ As variações não podem ser copiadas como texto, mas podem ser exportadas como
     <value>Frações</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>Posição vertical</value>
+    <value>Posição vertical dos algarismos</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>Ligaduras</value>
@@ -2886,5 +2886,11 @@ As variações não podem ser copiadas como texto, mas podem ser exportadas como
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>Substitui glifos predefinidos pelas variantes do conjunto estilístico {0}.</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>Aumentar</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>Diminuir</value>
   </data>
 </root>

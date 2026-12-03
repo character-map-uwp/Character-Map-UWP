@@ -750,6 +750,9 @@ public partial class CharacterGridView : GridView
         }
     }
 
+    public void RefreshTypographies()
+        => UpdateTypographies(_templateSettings.TypographyCollection);
+
     void UpdateTypographies(DWriteTypographyCollection info)
     {
         if (ItemsSource == null || ItemsPanelRoot == null)

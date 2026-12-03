@@ -2651,7 +2651,7 @@
     <value>Дроби</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>Вертикальное положение</value>
+    <value>Вертикальное положение цифр</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>Лигатуры</value>
@@ -2886,5 +2886,11 @@
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>Заменяет глифы по умолчанию вариантами стилистического набора {0}.</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>Увеличить</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>Уменьшить</value>
   </data>
 </root>

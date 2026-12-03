@@ -49,6 +49,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
     private long _previewColumnToken = long.MinValue;
     private bool _isUpdatingPreviewTypographySelector = false;
+    private bool _isSyncingAxisSliders = false;
 
     private bool _isCompactOverlay = false;
 
@@ -111,6 +112,19 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         ViewModel?.Activated();
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
+
+        LayoutRoot.KeyDown -= LayoutRoot_KeyDown;
+        LayoutRoot.KeyDown += LayoutRoot_KeyDown;
+
+        if (OpenTypeOptionsSelector is not null)
+            OpenTypeOptionsSelector.FeatureSet = ViewModel.TypographySet;
+
+        UpdateCopySequenceTypography(ViewModel.ActiveTypographyCollection);
+        SyncAxisSliders(VariableAxis);
+        SyncAxisSliders(VariableAxisPopup);
+
+        m_stale = true;
+        m_typographyStale = true;
 
         Register<AppNotificationMessage>(OnNotificationMessage);
         Register<AppSettingsChangedMessage>(OnAppSettingsChanged);
@@ -354,8 +368,14 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                         
                 });
                 break;
+            case nameof(ViewModel.TypographySet):
+                if (OpenTypeOptionsSelector is not null)
+                    OpenTypeOptionsSelector.FeatureSet = ViewModel.TypographySet;
+                break;
             case nameof(ViewModel.ActiveTypographyCollection):
                 UpdateCopySequenceTypography(ViewModel.ActiveTypographyCollection);
+                if (ViewModel.DisplayMode != FontDisplayMode.CharacterMapState)
+                    m_typographyStale = true;
                 break;
             case nameof(ViewModel.SelectedTypography):
                 UpdateTypography(ViewModel.SelectedTypography);
@@ -683,12 +703,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
             // Changes made in variation flyout on other views need to be manually updated as 
             // the axis value doesn't send propertychanged notifications to automatically
             // sync the bindings.
-            if (VariableAxis is not null)
-            {
-                foreach (Slider s in VariableAxis.GetFirstLevelDescendantsOfType<Slider>())
-                    if (s.DataContext is DWriteFontAxis axis && (float)s.Value != axis.Value)
-                        s.Value = axis.Value;
-            }
+            SyncAxisSliders(VariableAxis);
         }
         
         // Make sure this stays in sync with programmatic changes
@@ -1133,8 +1148,50 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         }, CoreDispatcherPriority.Low);
     }
 
+    private void SyncAxisSliders(ItemsControl control)
+    {
+        if (control is null)
+            return;
+
+        _isSyncingAxisSliders = true;
+        try
+        {
+            foreach (Slider s in control.GetFirstLevelDescendantsOfType<Slider>())
+            {
+                if (s.DataContext is DWriteFontAxis axis && (float)s.Value != axis.Value)
+                    s.Value = axis.Value;
+            }
+        }
+        finally
+        {
+            _isSyncingAxisSliders = false;
+        }
+    }
+
+    private void VariableAxisFlyout_Opening(object sender, object e)
+    {
+        if (VariableAxisPopup is null)
+            return;
+
+        IReadOnlyList<DWriteFontAxis> axes = ViewModel?.SelectedFaceAnalysis?.Analysis?.VariableAxis;
+        if (!ReferenceEquals(VariableAxisPopup.ItemsSource, axes))
+            VariableAxisPopup.ItemsSource = axes;
+
+        SyncAxisSliders(VariableAxisPopup);
+    }
+
+    private void OpenTypeFlyout_Opening(object sender, object e)
+    {
+        ViewModel?.Activated();
+        if (OpenTypeOptionsSelector is not null)
+            OpenTypeOptionsSelector.FeatureSet = ViewModel?.TypographySet;
+    }
+
     private void Slider_ValueChanged(object sender, Windows.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
+        if (_isSyncingAxisSliders)
+            return;
+
         // ValueChanged fires BEFORE the x:Bind TwoWay setter itself (it is called by ValueChanged AFTER this handler)
         // so we need to manually push the new value to the source axis for UpdateVariations to work correctly.
         if (sender is FrameworkElement { DataContext: DWriteFontAxis axis })
@@ -1483,10 +1540,11 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
     Character GetChar(CharacterAnalysisModel c) => c?.Char;
 
 
-    // Is variable axis rendering stale?
+    // Is variable axis or typography rendering stale?
     // We don't want to bother updating CharMap if it's not the active view, 
-    // so we mark the rendering as stale and handle it we it's active again.
+    // so we mark the rendering as stale and handle it when it's active again.
     bool m_stale = false;
+    bool m_typographyStale = false;
 
     Debouncer _staleDeboucner = new(16);
 
@@ -1503,13 +1561,25 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
     {
         _staleDeboucner.Cancel();
 
-        if (m_stale && (state ?? MapDisplayStates.CurrentState) == CharacterMapState)
+        bool isCharMap = state == CharacterMapState
+            || (state is null && (MapDisplayStates.CurrentState == CharacterMapState || ViewModel?.DisplayMode == FontDisplayMode.CharacterMapState));
+
+        if (!isCharMap)
+            return;
+
+        if (m_stale)
         {
             CharGrid.ItemFontFace = ViewModel?.SelectedFaceAnalysis?.ActiveFace;
             CharGrid.UpdateFontFace();
             m_stale = false;
         }
 
+        if (m_typographyStale)
+        {
+            CharGrid.ItemTypographyCollection = ViewModel?.ActiveTypographyCollection;
+            CharGrid.RefreshTypographies();
+            m_typographyStale = false;
+        }
     }
 
     void ToModel(object c)

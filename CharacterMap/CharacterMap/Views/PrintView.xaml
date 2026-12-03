@@ -116,7 +116,7 @@
                             <controls:ContentGroup x:Uid="PrintViewLayoutHeader" d:Text="{core:Localizer Key=PrintViewLayoutHeader/Text}">
                                 <TextBlock
                                     x:Uid="PrintViewCharSize"
-                                    Style="{StaticResource HeaderStyle}"
+                                    Style="{StaticResource SubHeaderStyle}"
                                     d:Text="{core:Localizer Key=PrintViewCharSize/Text}" />
                                 <Slider
                                     HorizontalAlignment="Stretch"
@@ -179,7 +179,7 @@
                             <controls:ContentGroup x:Uid="PrintViewPageSetupHeader" d:Text="{core:Localizer Key=PrintViewPageSetupHeader/Text}">
                                 <TextBlock
                                     x:Uid="PrintViewPageRange"
-                                    Style="{StaticResource HeaderStyle}"
+                                    Style="{StaticResource SubHeaderStyle}"
                                     d:Text="{core:Localizer Key=PrintViewPageRange/Text}" />
                                 <TextBlock
                                     x:Uid="PrintViewPageRangeDesc"
@@ -231,7 +231,7 @@
                                 <TextBlock
                                     x:Uid="PrintViewHorizontalMarginHeader"
                                     Margin="{StaticResource HeaderMargin}"
-                                    Style="{StaticResource HeaderStyle}"
+                                    Style="{StaticResource SubHeaderStyle}"
                                     d:Text="{core:Localizer Key=PrintViewHorizontalMarginHeader/Text}" />
                                 <Slider
                                     HorizontalAlignment="Stretch"
@@ -250,7 +250,7 @@
                                 <TextBlock
                                     x:Uid="PrintViewVerticalMarginHeader"
                                     Margin="{StaticResource HeaderMargin}"
-                                    Style="{StaticResource HeaderStyle}"
+                                    Style="{StaticResource SubHeaderStyle}"
                                     d:Text="{core:Localizer Key=PrintViewVerticalMarginHeader/Text}" />
                                 <Slider
                                     HorizontalAlignment="Stretch"

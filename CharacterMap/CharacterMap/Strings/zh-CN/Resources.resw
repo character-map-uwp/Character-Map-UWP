@@ -2657,7 +2657,7 @@
     <value>分数</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>垂直位置</value>
+    <value>数字垂直位置</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>连字</value>
@@ -2892,5 +2892,11 @@
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>将默认字形替换为样式集 {0} 变体。</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>增大</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>减小</value>
   </data>
 </root>

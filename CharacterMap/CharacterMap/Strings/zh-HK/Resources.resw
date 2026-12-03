@@ -2657,7 +2657,7 @@ Web 字體在安裝前將轉換為 OTF 格式。</value>
     <value>分數</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>垂直位置</value>
+    <value>數字垂直位置</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>連字</value>
@@ -2892,5 +2892,11 @@ Web 字體在安裝前將轉換為 OTF 格式。</value>
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>將預設字形替換為樣式集 {0} 變體。</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>增大</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>減小</value>
   </data>
 </root>

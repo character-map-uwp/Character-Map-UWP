@@ -126,6 +126,23 @@
                         <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
                     </Style>
 
+                    <Style x:Key="TitleStyle" BasedOn="{StaticResource BaseTextStyle}" TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
+                        <Setter Property="FontSize" Value="14" />
+                        <Setter Property="FontWeight" Value="Bold" />
+                        <Setter Property="TextWrapping" Value="Wrap" />
+                        <Setter Property="VerticalAlignment" Value="Top" />
+                    </Style>
+
+                    <Style x:Key="SubHeaderStyle" TargetType="TextBlock">
+                        <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
+                        <Setter Property="FontSize" Value="12.666" />
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                        <Setter Property="Opacity" Value="0.75" />
+                        <Setter Property="TextWrapping" Value="Wrap" />
+                        <Setter Property="Typography.Capitals" Value="AllSmallCaps" />
+                    </Style>
+
                     <Style x:Key="SpacerStyle" TargetType="Border">
                         <Setter Property="Height" Value="1" />
                         <Setter Property="Background" Value="{ThemeResource AppBarItemForegroundThemeBrush}" />

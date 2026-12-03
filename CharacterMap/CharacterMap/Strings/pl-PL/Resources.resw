@@ -2655,7 +2655,7 @@ Wariacje nie mogą być kopiowane jako tekst, ale można je wyeksportować jako 
     <value>Ułamki</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>Pozycja pionowa</value>
+    <value>Pozycja pionowa cyfr</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>Ligatury</value>
@@ -2890,5 +2890,11 @@ Wariacje nie mogą być kopiowane jako tekst, ale można je wyeksportować jako 
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>Zastępuje domyślne glify wariantami zestawu stylistycznego {0}.</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>Powiększ</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>Pomniejsz</value>
   </data>
 </root>

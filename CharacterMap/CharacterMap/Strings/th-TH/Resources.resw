@@ -2647,7 +2647,7 @@
     <value>เศษส่วน</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>ตำแหน่งแนวตั้ง</value>
+    <value>ตำแหน่งแนวตั้งของตัวเลข</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>อักษรควบ</value>
@@ -2882,5 +2882,11 @@
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>แทนที่กลีฟเริ่มต้นด้วยรูปแบบชุดสไตล์ {0}</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>เพิ่มขนาด</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>ลดขนาด</value>
   </data>
 </root>

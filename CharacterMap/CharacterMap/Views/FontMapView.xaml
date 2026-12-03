@@ -721,14 +721,11 @@
                         Background="Transparent"
                         ChildrenTransitions="{x:Bind GetRepositionCollection(ViewModel.AllowAnimation), Mode=OneWay}"
                         Orientation="Horizontal">
-
                         <Panel.Resources>
-                            <Style x:Key="TitleStyle" BasedOn="{StaticResource BaseTextStyle}" TargetType="TextBlock">
-                                <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
-                                <Setter Property="FontSize" Value="14" />
-                                <Setter Property="FontWeight" Value="Bold" />
-                                <Setter Property="TextWrapping" Value="Wrap" />
-                                <Setter Property="VerticalAlignment" Value="Top" />
+                            <Style x:Key="KeyButton" BasedOn="{StaticResource MapInfoButtonStyle}" TargetType="controls:UXButton">
+                                <Setter Property="h:FluentAnimation.PointerOver" Value="FluentContentPresenter" />
+                                <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
+                                <Setter Property="VerticalAlignment" Value="Stretch" />
                             </Style>
                         </Panel.Resources>
 
@@ -852,8 +849,7 @@
 
                         <controls:UXButton
                             x:Name="FontPropertiesButton"
-                            VerticalAlignment="Stretch"
-                            Style="{ThemeResource MapInfoButtonStyle}"
+                            Style="{ThemeResource KeyButton}"
                             ToolTipService.ToolTip="{x:Null}"
                             d:Label="Info"
                             d:ToolTipService.ToolTip="{core:Localizer Key=FontPropertiesButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
@@ -1101,6 +1097,7 @@
                                         core:Properties.ResetScrollOnOpen="True"
                                         core:Properties.UseExpandContractAnimation="True"
                                         win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
+                                        Opening="VariableAxisFlyout_Opening"
                                         Placement="Bottom">
                                         <ScrollViewer
                                             x:Name="VariationScrollerPopup"
@@ -1130,9 +1127,7 @@
 
                         <controls:UXButton
                             x:Name="DisplayOptionsButton"
-                            VerticalAlignment="Stretch"
-                            h:FluentAnimation.PointerOver="DropDownGlyph"
-                            Style="{ThemeResource MapInfoButtonStyle}"
+                            Style="{ThemeResource KeyButton}"
                             Visibility="Visible"
                             d:Label="{core:Localizer Key=FontOptionsButton/Label}"
                             d:Visibility="Visible">
@@ -1162,52 +1157,62 @@
                                     <StackPanel
                                         Margin="12,4"
                                         ChildrenTransitions="{x:Bind GetRepositionCollection(ViewModel.AllowAnimation), Mode=OneWay}"
-                                        Spacing="12">
+                                        Spacing="4">
                                         <TextBlock
                                             Margin="0 16 0 0"
                                             Style="{StaticResource TitleStyle}"
                                             Text="{core:Localizer Key='DisplayOptionsDescription/Title'}" />
 
                                         <StackPanel>
-                                            <TextBlock FontWeight="Bold" Text="{core:Localizer Key=FontSizeLabel}" />
+                                            <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{core:Localizer Key=FontSizeLabel}" />
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition />
                                                     <ColumnDefinition />
                                                 </Grid.ColumnDefinitions>
                                                 <Grid.Resources>
-                                                    <Style BasedOn="{StaticResource CommandBarFlyoutAppBarButtonStyle}" TargetType="AppBarButton">
+                                                    <Style BasedOn="{StaticResource MapInfoButtonStyle}" TargetType="controls:UXButton">
                                                         <Setter Property="Background" Value="Transparent" />
                                                         <Setter Property="HorizontalAlignment" Value="Stretch" />
                                                         <Setter Property="VerticalAlignment" Value="Stretch" />
+                                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                        <Setter Property="IsLabelVisible" Value="True" />
                                                         <Setter Property="Height" Value="60" />
-                                                        <Setter Property="Width" Value="Auto" />
-                                                        <Setter Property="h:FluentAnimation.PointerOver" Value="ContentViewbox" />
-                                                        <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-3" />
-                                                        <Setter Property="h:FluentAnimation.PointerOverAxis" Value="Vertical" />
-                                                        <Setter Property="h:FluentAnimation.Pressed" Value="ContentViewbox" />
-                                                        <Setter Property="h:FluentAnimation.PointerDownScale" Value="0.95" />
+                                                        <Setter Property="Foreground" Value="{ThemeResource ContentDialogContentForegroundBrush}" />
+                                                        <Setter Property="h:FluentAnimation.PointerOver" Value="FluentContentPresenter" />
+                                                        <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
+                                                        <Setter Property="h:FluentAnimation.UsePointerOver" Value="True" />
                                                     </Style>
                                                 </Grid.Resources>
 
-                                                <AppBarButton
+                                                <controls:UXButton
                                                     x:Name="IncreaseSizeButton"
                                                     x:Uid="IncreaseSizeButton"
                                                     Grid.Column="0"
-                                                    core:Properties.ThemeIcon="IncreaseFontSize"
                                                     Click="{x:Bind ViewModel.IncreaseCharacterSize}"
-                                                    Label="{core:Localizer Key=IncreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}"
-                                                    LabelPosition="Default"
-                                                    d:ToolTipService.ToolTip="{core:Localizer Key=IncreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
-                                                <AppBarButton
+                                                    FontSize="12"
+                                                    Label="{core:Localizer Key=IncreaseSizeButton/Label}"
+                                                    d:ToolTipService.ToolTip="{core:Localizer Key=IncreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
+                                                    <FontIcon
+                                                        core:Properties.ThemeIcon="IncreaseFontSize"
+                                                        h:ElementVisual.TranslationXY="0 6"
+                                                        FontSize="18" />
+                                                </controls:UXButton>
+                                                <controls:UXButton
                                                     x:Name="DecreaseSizeButton"
                                                     x:Uid="DecreaseSizeButton"
                                                     Grid.Column="1"
                                                     core:Properties.ThemeIcon="DecreaseFontSize"
                                                     Click="{x:Bind ViewModel.DecreaseCharacterSize}"
-                                                    Label="{core:Localizer Key=DecreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}"
-                                                    LabelPosition="Default"
-                                                    d:ToolTipService.ToolTip="{core:Localizer Key=DecreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
+                                                    Label="{core:Localizer Key=DecreaseSizeButton/Label}"
+                                                    d:ToolTipService.ToolTip="{core:Localizer Key=DecreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <FontIcon
+                                                            core:Properties.ThemeIcon="DecreaseFontSize"
+                                                            h:ElementVisual.TranslationXY="0 6"
+                                                            FontSize="18" />
+                                                    </StackPanel>
+                                                </controls:UXButton>
                                             </Grid>
                                         </StackPanel>
 
@@ -1241,10 +1246,8 @@
 
                         <controls:UXButton
                             x:Name="FontOptionsButton"
-                            VerticalAlignment="Stretch"
-                            h:FluentAnimation.PointerOver="DropDownGlyph"
                             IsActive="{x:Bind ViewModel.HasActiveTypographyCustomizations, Mode=OneWay}"
-                            Style="{ThemeResource MapInfoButtonStyle}"
+                            Style="{ThemeResource KeyButton}"
                             Visibility="Collapsed"
                             d:Label="{core:Localizer Key=FontOptionsButton/Label}"
                             d:Visibility="Visible">
@@ -1263,6 +1266,7 @@
                                     core:Properties.ResetScrollOnOpen="True"
                                     core:Properties.UseExpandContractAnimation="True"
                                     win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
+                                    Opening="OpenTypeFlyout_Opening"
                                     Placement="Bottom"
                                     ShouldConstrainToRootBounds="False">
                                     <ScrollViewer Width="280" VerticalScrollBarVisibility="Auto">
@@ -1275,13 +1279,10 @@
                             </Button.Flyout>
                         </controls:UXButton>
 
-
-
                         <controls:UXButton
                             x:Name="CharacterFilterButton"
-                            VerticalAlignment="Stretch"
                             IsActive="{x:Bind ViewModel.IsFiltered, Mode=OneWay}"
-                            Style="{ThemeResource MapInfoButtonStyle}"
+                            Style="{ThemeResource KeyButton}"
                             d:Label="{core:Localizer Key=CharacterFilterButton/Label}"
                             d:ToolTipService.ToolTip="{core:Localizer Key=CharacterFilterButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
                             <controls:PreviewTip.DisplayContent>

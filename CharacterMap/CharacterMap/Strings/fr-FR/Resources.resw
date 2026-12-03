@@ -2631,7 +2631,7 @@ Les variations ne peuvent pas être copiées sous forme de texte, mais peuvent �
     <value>Fractions</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>Position verticale</value>
+    <value>Position verticale des chiffres</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>Ligatures</value>
@@ -2866,5 +2866,11 @@ Les variations ne peuvent pas être copiées sous forme de texte, mais peuvent �
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>Remplace les glyphes par défaut par les variantes du jeu stylistique {0}.</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>Agrandir</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>Réduire</value>
   </data>
 </root>

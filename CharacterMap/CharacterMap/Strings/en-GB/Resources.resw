@@ -163,4 +163,13 @@
   <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
     <value>Line Opacity</value>
   </data>
+  <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
+    <value>Numeral Vertical Position</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>Increase</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>Decrease</value>
+  </data>
 </root>

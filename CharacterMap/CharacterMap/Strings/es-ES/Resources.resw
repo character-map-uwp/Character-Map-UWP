@@ -3566,7 +3566,7 @@ Las variaciones no se pueden copiar como texto, pero se pueden exportar como PNG
     <value>Fracciones</value>
   </data>
   <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>Posición vertical</value>
+    <value>Posición vertical de cifras</value>
   </data>
   <data name="OpenTypeGroupLigatures" xml:space="preserve">
     <value>Ligaduras</value>
@@ -3801,5 +3801,11 @@ Las variaciones no se pueden copiar como texto, pero se pueden exportar como PNG
   </data>
   <data name="OpenTypeDesc_ss" xml:space="preserve">
     <value>Reemplaza glifos predeterminados por variantes del conjunto estilístico {0}.</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>Aumentar</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>Reducir</value>
   </data>
 </root>
