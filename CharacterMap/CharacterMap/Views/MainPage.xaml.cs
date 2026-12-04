@@ -706,7 +706,7 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
             FlyoutHelper.CreateMenu(
                 menu,
                 item.Font,
-                CharacterRenderingOptions.CreateDefault(item.Selected),
+                CharacterRenderingOptions.CreateDefault(item.Selected, item.Font),
                 this.Tag as FrameworkElement,
                 new()
                 {
@@ -1252,6 +1252,12 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
 public partial class MainPage
 {
+    internal void RestoreTitleBar()
+    {
+        TitleBar.IsDragTarget = true;
+        TitleBarHelper.SetTitleBar(TitleBar);
+    }
+
     public static Task CreateWindowAsync(MainViewModelArgs args)
     {
         static FrameworkElement CreateView(MainViewModelArgs a) 
@@ -1293,15 +1299,15 @@ public partial class MainPresenter : ContentControl
         if (newValue == nameof(MainPage))
         {
             Content = _mainContent;
-            TitleBarHelper.RestoreDefaultTitleBar();
+            MainPage?.RestoreTitleBar();
             CompositionFactory.PlayEntrance([_mainContent], 0, 200);
 
-            // Re-assert default titlebar after layout & old view unload complete so UWP
+            // Re-assert MainPage's titlebar after layout & old view unload complete so UWP
             // reliably re-registers the drag region.
             this.Enqueue(() =>
             {
                 if (Target == nameof(MainPage))
-                    TitleBarHelper.RestoreDefaultTitleBar();
+                    MainPage?.RestoreTitleBar();
             }, CoreDispatcherPriority.Low);
         }
         else if (newValue == nameof(QuickCompareView))

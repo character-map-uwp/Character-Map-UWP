@@ -515,7 +515,7 @@ public static class FlyoutHelper
 
             factory.Clear();
             MenuFlyoutSubItem coll;
-            MenuFlyoutFactory.CreateArgs arg = new() { Tag = options.Family, PropertyTag = options };
+            MenuFlyoutFactory.CreateArgs arg = new() { Tag = options?.Family ?? font, PropertyTag = options };
             bool qc = args.IsFolderView is false && isExternalFile is false;
             factory.AddHeaderObject(headerContent, out _);
 

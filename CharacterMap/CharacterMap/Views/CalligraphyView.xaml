@@ -257,7 +257,7 @@
             x:Name="Presenter"
             Title="{core:Localizer Key=CalligraphyLabel/Text}"
             CloseButtonVisibility="Collapsed"
-            IsWindowRoot="True">
+            IsWindowRoot="{x:Bind IsStandalone, Mode=OneWay}">
             <controls:ModalPagePresenter.TitleBarContent>
                 <controls:XamlTitleBar VerticalAlignment="Top" IsDragTarget="False" />
             </controls:ModalPagePresenter.TitleBarContent>
