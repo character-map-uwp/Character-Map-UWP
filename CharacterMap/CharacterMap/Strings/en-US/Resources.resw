@@ -1598,7 +1598,7 @@ Requires a restart to take effect.</value>
     <comment>Feature description listing supported font formats</comment>
   </data>
   <data name="SettingsPointerOverAnimation.Description" xml:space="preserve">
-    <value>Enables subtle bounce animations when the mouse pointer goes over certains buttons.</value>
+    <value>Enables subtle bounce animations when the mouse pointer goes over certain buttons.</value>
   </data>
   <data name="SettingsPointerOverAnimation.Title" xml:space="preserve">
     <value>Enable pointer over animations</value>
@@ -3320,7 +3320,7 @@ Requires a restart to take effect.</value>
     <comment>View showing internal font glyphs by index rather than character code</comment>
   </data>
   <data name="GlyphMapDescription.Description" xml:space="preserve">
-    <value>View the internal glyphs used by the Font Face to form the characters. These are not usually accessbile in other applications.</value>
+    <value>View the internal glyphs used by the Font Face to form the characters. These are not usually accessible in other applications.</value>
   </data>
   <data name="TypeRampDescription.Title" xml:space="preserve">
     <value>Type Ramp</value>
@@ -3342,7 +3342,7 @@ For Font Families that do not provide Bold or Oblique Faces, Windows will provid
     <value>View common Font metadata for this Font Face.</value>
   </data>
   <data name="FaceOpenTypeFeaturesDescription.Description" xml:space="preserve">
-    <value>Toggle OpenType font features and colour glyphs.</value>
+    <value>Toggle OpenType font features and color glyphs.</value>
   </data>
   <data name="CharacterFilterDescription.Description" xml:space="preserve">
     <value>Filter displayed characters by Unicode Category.</value>
@@ -3532,11 +3532,11 @@ Variations cannot be copied as text, but can be exported as PNG or SVG.</value>
     <comment>Toggle header to enable displaying glyph metric lines</comment>
   </data>
   <data name="OpenTypeMapDescription.Title" xml:space="preserve">
-    <value>OpenType Substitutions</value>
+    <value>OpenType Substitutions Map</value>
     <comment>Title for OpenType Substitutions view mode</comment>
   </data>
   <data name="OpenTypeMapDescription.Description" xml:space="preserve">
-    <value>See the OpenType glyph substitutions supported by this Font Face</value>
+    <value>View the OpenType glyph substitutions supported by this Font Face</value>
     <comment>Description for OpenType Substitutions view mode</comment>
   </data>
   <data name="DisplayOptionsDescription.Title" xml:space="preserve">

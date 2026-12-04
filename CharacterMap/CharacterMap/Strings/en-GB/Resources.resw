@@ -123,10 +123,6 @@
   <data name="ColorGlyphToggle.OnContent" xml:space="preserve">
     <value>Colour Glyphs</value>
   </data>
-  <assembly alias="System.Windows.Forms" name="System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
-  <data name="NoticeLabel.Text" type="System.Resources.ResXNullRef, System.Windows.Forms">
-    <value />
-  </data>
   <data name="OptionColorFonts.Text" xml:space="preserve">
     <value>Colour Fonts</value>
   </data>
@@ -148,28 +144,13 @@
   <data name="AllColorTitle.Text" xml:space="preserve">
     <value>All Colour Fonts</value>
   </data>
-  <data name="FontOptionsSelectFont" type="System.Resources.ResXNullRef, System.Windows.Forms">
-    <value />
-  </data>
-  <data name="FontOptionsVariationAxesHeader" type="System.Resources.ResXNullRef, System.Windows.Forms">
-    <value />
+  <data name="FaceOpenTypeFeaturesDescription.Description" xml:space="preserve">
+    <value>Toggle OpenType font features and colour glyphs.</value>
   </data>
   <data name="FontOptionsColorDisplayHeader" xml:space="preserve">
     <value>Colour Display</value>
   </data>
   <data name="NoOpenTypeFeatures" xml:space="preserve">
     <value>This font face contains no recognised OpenType features</value>
-  </data>
-  <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
-    <value>Line Opacity</value>
-  </data>
-  <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
-    <value>Numeral Vertical Position</value>
-  </data>
-  <data name="IncreaseSizeButton.Label" xml:space="preserve">
-    <value>Increase</value>
-  </data>
-  <data name="DecreaseSizeButton.Label" xml:space="preserve">
-    <value>Decrease</value>
   </data>
 </root>

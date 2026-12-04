@@ -132,6 +132,7 @@ public partial class SettingsViewModel : ViewModelBase
                 - Added option to display glyph bounds in maps and character preview
                 - Added optional Navigation Menu bar in Settings, allowing extended single window use
                 - Added font selector to Calligraphy view
+                - OpenType typography features now supports applying multiple features at once, and supports feature parameters
                 """),
             new("2026.8.0.0 (October 2026)", // October 2026
                 """
