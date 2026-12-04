@@ -847,6 +847,7 @@
 
                         <AppBarSeparator controls:PreviewTip.Ignore="True" />
 
+                        <!--  Font Face Properties  -->
                         <controls:UXButton
                             x:Name="FontPropertiesButton"
                             Style="{ThemeResource KeyButton}"
@@ -1069,6 +1070,7 @@
                             </Button.Flyout>
                         </controls:UXButton>
 
+                        <!--  Variation Sliders  -->
                         <Border x:Name="VariationsButtonContainer" controls:PreviewTip.ContentTarget="Child">
                             <controls:UXButton
                                 x:Name="VariationsButton"
@@ -1119,6 +1121,7 @@
                             </controls:UXButton>
                         </Border>
 
+                        <!--  Display Options / Font Size / Glyph Bounds  -->
                         <controls:UXButton
                             x:Name="DisplayOptionsButton"
                             Style="{ThemeResource KeyButton}"
@@ -1190,7 +1193,8 @@
                                                     <FontIcon
                                                         core:Properties.ThemeIcon="IncreaseFontSize"
                                                         h:ElementVisual.TranslationXY="0 6"
-                                                        FontSize="18" />
+                                                        FontSize="18"
+                                                        Foreground="{ThemeResource ButtonForegroundThemeBrush}" />
                                                 </controls:UXButton>
                                                 <controls:UXButton
                                                     x:Name="DecreaseSizeButton"
@@ -1204,7 +1208,8 @@
                                                         <FontIcon
                                                             core:Properties.ThemeIcon="DecreaseFontSize"
                                                             h:ElementVisual.TranslationXY="0 6"
-                                                            FontSize="18" />
+                                                            FontSize="18"
+                                                            Foreground="{ThemeResource ButtonForegroundThemeBrush}" />
                                                     </StackPanel>
                                                 </controls:UXButton>
                                             </Grid>
@@ -1238,6 +1243,7 @@
                             </Button.Flyout>
                         </controls:UXButton>
 
+                        <!--  OpenType Features  -->
                         <controls:UXButton
                             x:Name="FontOptionsButton"
                             IsActive="{x:Bind ViewModel.HasActiveTypographyCustomizations, Mode=OneWay}"
@@ -1273,6 +1279,7 @@
                             </Button.Flyout>
                         </controls:UXButton>
 
+                        <!--  Filter  -->
                         <controls:UXButton
                             x:Name="CharacterFilterButton"
                             IsActive="{x:Bind ViewModel.IsFiltered, Mode=OneWay}"

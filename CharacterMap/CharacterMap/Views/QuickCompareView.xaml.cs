@@ -515,10 +515,23 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
 
     private void ItemContextRequested(UIElement sender, Windows.UI.Xaml.Input.ContextRequestedEventArgs args)
     {
-        if (ViewModel.IsQuickCompare && sender is Button b)
+        if (ViewModel.IsQuickCompare)
         {
-            ContextFlyout.SetItemsDataContext(b.Content);
-            ContextFlyout.ShowAt(b);
+            if (sender is Button b)
+            {
+                ContextFlyout.SetItemsDataContext(b.Content);
+                ContextFlyout.ShowAt(b);
+                args.Handled = true;
+            }
+            else if (sender is SelectorItem container && container.Tag is CharacterRenderingOptions opts)
+            {
+                ContextFlyout.SetItemsDataContext(opts);
+                if (args.TryGetPosition(container, out Point pos))
+                    ContextFlyout.ShowAt(container, pos);
+                else
+                    ContextFlyout.ShowAt(container);
+                args.Handled = true;
+            }
         }
         else if (sender is SelectorItem bu && bu.Tag is CMFontFamily font)
         {
@@ -526,11 +539,14 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
             while (MainContextFlyout.Items.Count > 2)
                 MainContextFlyout.Items.Remove(MainContextFlyout.Items[^1]);
 
-            // 2. Rebuild with the correct collection information
-            MainContextFlyout.AddSeparator();
-            FlyoutHelper.AddCollectionItems(MainContextFlyout, font, null);
-            FlyoutHelper.TryAddRemoveFromCollection(
-                MainContextFlyout, font, ViewModel.SelectedCollection, ViewModel.FontListFilter);
+            if (ViewModel.IsFolderMode is false)
+            {
+                // 2. Rebuild with the correct collection information
+                MainContextFlyout.AddSeparator();
+                FlyoutHelper.AddCollectionItems(MainContextFlyout, font, null);
+                FlyoutHelper.TryAddRemoveFromCollection(
+                    MainContextFlyout, font, ViewModel.SelectedCollection, ViewModel.FontListFilter);
+            }
 
             // 3. Show Flyout
             MainContextFlyout.SetItemsDataContext(font);
@@ -545,10 +561,17 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
     {
         if (sender is MenuFlyoutItem item)
         {
-            if (item.DataContext is CharacterRenderingOptions o
-                && FontFinder.Fonts.FirstOrDefault(f => f.RealFaces.Contains(o.Face)) is CMFontFamily font)
+            if (item.DataContext is CharacterRenderingOptions o)
             {
-                _ = FontMapView.CreateNewViewForFontAsync(font, null, o);
+                CMFontFamily font = o.Family
+                    ?? FontFinder.Fonts.FirstOrDefault(f => f.Name == o.Face?.FamilyName)
+                    ?? FontFinder.Fonts.FirstOrDefault(f => f.RealFaces.Contains(o.Face));
+
+                if (font == null && o.Face != null)
+                    font = new(o.Face.FamilyName, o.Face.Face, o.Face.FileName);
+
+                if (font != null)
+                    _ = FontMapView.CreateNewViewForFontAsync(font, null, o);
             }
             else if (item.DataContext is CMFontFamily f)
             {
