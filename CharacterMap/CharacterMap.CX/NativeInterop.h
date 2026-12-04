@@ -80,6 +80,8 @@ namespace CharacterMapCX
 			Platform::String^ text,
 			DWriteTypographyCollection^ typography);
 
+		static void PrepareCoreWindowForClose(Windows::UI::Core::CoreWindow^ coreWindow);
+
 	internal:
 
 		ComPtr<IDWriteTextFormat3> CreateIDWriteTextFormat(
