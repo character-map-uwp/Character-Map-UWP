@@ -872,9 +872,9 @@
                                         <Border MinWidth="300" MaxWidth="400">
                                             <StackPanel Padding="12 24" Spacing="12">
                                                 <Panel.Resources>
-                                                    <Style BasedOn="{StaticResource TitleStyle}" TargetType="TextBlock">
-                                                        <Setter Property="Opacity" Value="0.5" />
-                                                        <Setter Property="FontWeight" Value="Normal" />
+                                                    <Style BasedOn="{StaticResource SubHeaderStyle}" TargetType="TextBlock">
+                                                        <!--<Setter Property="Opacity" Value="0.5" />
+                                                        <Setter Property="FontWeight" Value="Normal" />-->
                                                     </Style>
                                                     <Style x:Key="Value" BasedOn="{StaticResource BaseTextStyle}" TargetType="TextBlock">
                                                         <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
@@ -913,8 +913,8 @@
                                                     <!--<TextBlock Text="Ligature Count" />
                                                     <TextBlock Style="{StaticResource Value}" Text="{x:Bind ViewModel.SelectedFace.CharacterLigatureCount, Mode=OneWay}" />-->
 
-                                                    <TextBlock x:Uid="FontPropType" d:Text="{core:Localizer Key=FontPropType/Text}" />
-                                                    <TextBlock Style="{StaticResource Value}" Text="{Binding SelectedFace.Face.FileFormatType}" />
+                                                    <!--<TextBlock x:Uid="FontPropType" d:Text="{core:Localizer Key=FontPropType/Text}" />
+                                                    <TextBlock Style="{StaticResource Value}" Text="{Binding SelectedFace.Face.FileFormatType}" />-->
 
                                                     <TextBlock x:Uid="FontPropSymbol" d:Text="{core:Localizer Key=FontPropSymbol/Text}" />
                                                     <TextBlock Style="{StaticResource Value}" Text="{Binding SelectedFace.DirectWriteProperties.IsSymbolFont}" />
@@ -1023,10 +1023,7 @@
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <StackPanel>
-                                                                <TextBlock
-                                                                    Opacity="0.5"
-                                                                    Style="{StaticResource BaseTextStyle}"
-                                                                    Text="{Binding Key}" />
+                                                                <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{Binding Key}" />
                                                                 <TextBlock
                                                                     IsTextSelectionEnabled="True"
                                                                     Style="{StaticResource Value}"
@@ -1055,10 +1052,7 @@
                                                                     <ColumnDefinition Width="*" />
                                                                     <ColumnDefinition Width="*" />
                                                                 </Grid.ColumnDefinitions>
-                                                                <TextBlock
-                                                                    Opacity="0.5"
-                                                                    Style="{StaticResource BaseTextStyle}"
-                                                                    Text="{Binding Key}" />
+                                                                <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{Binding Key}" />
                                                                 <TextBlock
                                                                     IsTextSelectionEnabled="True"
                                                                     Style="{StaticResource Value}"

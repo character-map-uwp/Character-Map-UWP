@@ -421,7 +421,10 @@
             Tag="{x:Null}" />
 
         <!--  Main Content  -->
-        <Grid Grid.Row="1" Grid.ColumnSpan="3">
+        <Grid
+            x:Name="MainRoot"
+            Grid.Row="1"
+            Grid.ColumnSpan="3">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -531,10 +534,10 @@
                                             x:Name="Label"
                                             Grid.Row="1"
                                             HorizontalAlignment="Stretch"
-                                            TextAlignment="Center"
                                             VerticalAlignment="Bottom"
                                             FontSize="10.333"
-                                            Text="{Binding DisplayName}" />
+                                            Text="{Binding DisplayName}"
+                                            TextAlignment="Center" />
                                     </Grid>
                                 </DataTemplate>
                             </Setter.Value>
@@ -1628,6 +1631,7 @@
             <VisualStateGroup x:Name="LoadingStates">
                 <VisualState x:Name="FontsLoadingState">
                     <VisualState.Setters>
+                        <Setter Target="MainRoot.Opacity" Value="0" />
                         <Setter Target="SplitViewShim.Opacity" Value="0" />
                         <Setter Target="SplitViewShim.IsEnabled" Value="False" />
                         <Setter Target="TitleButtonsPanel.Visibility" Value="Collapsed" />

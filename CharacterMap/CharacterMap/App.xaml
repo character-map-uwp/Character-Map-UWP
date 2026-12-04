@@ -1,4 +1,4 @@
-﻿<Application
+<Application
     x:Class="CharacterMap.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -297,7 +297,6 @@
                                                     HorizontalAlignment="Center"
                                                     Background="{ThemeResource ToggleSwitchKnobFillOn}"
                                                     BackgroundSizing="OuterBorderEdge"
-                                                    BorderBrush="{ThemeResource ToggleSwitchKnobStrokeOn}"
                                                     CornerRadius="7"
                                                     Opacity="0"
                                                     RenderTransformOrigin="0.5, 0.5">

@@ -113,9 +113,10 @@ public sealed partial class SettingsView : ViewBase
         UpdateAnimation();
         _navHelper.Deactivate();
 
-        Presenter.RestoreTitleBar();
         IsOpen = false;
         this.Visibility = Visibility.Collapsed;
+        Presenter.ClearTitleBar();
+        Presenter.RestoreTitleBar();
         ViewMessenger.Send(new ModalClosedMessage());
         Closed?.Invoke(this, EventArgs.Empty);
     }

@@ -21,7 +21,7 @@ public class TitleBarHelper : DependencyObject
     public static readonly DependencyProperty DefaultTitleBarProperty =
         DependencyProperty.RegisterAttached("DefaultTitleBar", typeof(UIElement), typeof(TitleBarHelper), new PropertyMetadata(null));
 
-    private static UIElement GetCurrentTitleBar(DependencyObject obj) => (UIElement)obj.GetValue(CurrentTitleBarProperty);
+    private static UIElement GetCurrentTitleBar(DependencyObject obj) => (UIElement)obj?.GetValue(CurrentTitleBarProperty);
 
     private static void SetCurrentTitleBar(DependencyObject obj, UIElement value) => obj.SetValue(CurrentTitleBarProperty, value);
 
@@ -47,7 +47,13 @@ public class TitleBarHelper : DependencyObject
         SetCurrentTitleBar(Window.Current.Content, e);
 
         if (e is XamlTitleBar bar)
-            Window.Current.SetTitleBar(bar.GetDragElement());
+        {
+            UIElement dragElement = bar.GetDragElement();
+            if (dragElement is not null)
+                dragElement.IsHitTestVisible = true;
+            Window.Current.SetTitleBar(null);
+            Window.Current.SetTitleBar(dragElement);
+        }
         else
             Window.Current.SetTitleBar(e);
     }
@@ -67,7 +73,11 @@ public class TitleBarHelper : DependencyObject
             return;
 
         if (GetDefaultTitleBar(Window.Current.Content) is XamlTitleBar bar)
+        {
             bar.IsDragTarget = true;
+            if (bar.GetDragElement() is UIElement dragElement)
+                dragElement.IsHitTestVisible = true;
+        }
 
         SetTitleBar(GetDefaultTitleBar(Window.Current.Content));
     }

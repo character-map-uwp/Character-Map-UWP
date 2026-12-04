@@ -22,6 +22,7 @@ namespace CharacterMap.Controls;
 public partial class SmoothBorder : ContentControl
 {
     private Border _borderPresenter;
+    private Border _backgroundPresenter;
     private ContentPresenter _presenter;
 
     private ContainerVisual _rootVisual;
@@ -30,6 +31,7 @@ public partial class SmoothBorder : ContentControl
     private ShapeVisual _shapeVisual;
 
     private SpriteVisual _bgVisual;
+    private Visual _backgroundPresenterVisual;
 
     private CompositionSpriteShape _borderShape;
     private CompositionPathGeometry _outerPathGeometry;
@@ -40,6 +42,8 @@ public partial class SmoothBorder : ContentControl
     private Visual _presenterVisual;
     private CompositionRoundedRectangleGeometry _clipGeometry;
     private CompositionGeometricClip _geometricClip;
+    private CompositionGeometricClip _bgClip;
+    private CompositionGeometricClip _backgroundPresenterClip;
     private CompositionPropertySet _props;
 
     private CompositionBrush _fillBrush;
@@ -62,6 +66,7 @@ public partial class SmoothBorder : ContentControl
         base.OnApplyTemplate();
 
         _borderPresenter = GetTemplateChild("BorderPresenter") as Border;
+        _backgroundPresenter = GetTemplateChild("BackgroundPresenter") as Border;
         _presenter = GetTemplateChild("Presenter") as ContentPresenter;
 
         InitializeComposition();
@@ -149,22 +154,31 @@ public partial class SmoothBorder : ContentControl
 
         _borderPresenter.SetChildVisual(_rootVisual);
 
-        // 4. Presenter Content Clip with GPU ExpressionAnimation
+        // 4. Shared GPU-animated rounded-rect clip geometry
+        _clipGeometry = c.CreateRoundedRectangleGeometry();
+        _clipGeometry.CornerRadius = new Vector2(radius, radius);
+
+        _clipGeometry.StartAnimation(nameof(CompositionRoundedRectangleGeometry.Size),
+            c.CreateExpressionAnimation("Vector2(Max(0.0f, Visual.Size.X - props.Left - props.Right), Max(0.0f, Visual.Size.Y - props.Top - props.Bottom + props.HeightExtra))")
+                .SetParameter("Visual", _shapeVisual)
+                .SetParameter("props", _props));
+
+        _clipGeometry.StartAnimation(nameof(CompositionRoundedRectangleGeometry.Offset),
+            c.CreateExpressionAnimation("Vector2(props.Left, props.Top + props.TopOffset)")
+                .SetParameter("props", _props));
+
+        _bgClip = c.CreateGeometricClip(_clipGeometry);
+
+        if (_backgroundPresenter is not null)
+        {
+            _backgroundPresenterVisual = ElementCompositionPreview.GetElementVisual(_backgroundPresenter);
+            _backgroundPresenterClip = c.CreateGeometricClip(_clipGeometry);
+            _backgroundPresenterVisual.Clip = _backgroundPresenterClip;
+        }
+
         if (_presenter is not null)
         {
             _presenterVisual = ElementCompositionPreview.GetElementVisual(_presenter);
-            _clipGeometry = c.CreateRoundedRectangleGeometry();
-            _clipGeometry.CornerRadius = new Vector2(radius, radius);
-
-            _clipGeometry.StartAnimation(nameof(CompositionRoundedRectangleGeometry.Size),
-                c.CreateExpressionAnimation("Vector2(Max(0.0f, Visual.Size.X - props.Left - props.Right), Max(0.0f, Visual.Size.Y - props.Top - props.Bottom + props.HeightExtra))")
-                    .SetParameter("Visual", _shapeVisual)
-                    .SetParameter("props", _props));
-
-            _clipGeometry.StartAnimation(nameof(CompositionRoundedRectangleGeometry.Offset),
-                c.CreateExpressionAnimation("Vector2(props.Left, props.Top + props.TopOffset)")
-                    .SetParameter("props", _props));
-
             _geometricClip = c.CreateGeometricClip(_clipGeometry);
             _presenterVisual.Clip = _geometricClip;
         }
@@ -300,7 +314,7 @@ public partial class SmoothBorder : ContentControl
             Math.Max(0, newSize.X - bt.Left - bt.Right),
             Math.Max(0, newSize.Y - bt.Top - bt.Bottom));
 
-        using D2DPathGeometry outerGeomNew = D2DPathGeometry.CreateRoundedRectangle(outerRectNew, cr);
+        using D2DPathGeometry outerGeomNew = D2DPathGeometry.CreateRoundedRectangleRing(outerRectNew, cr, innerRectNew, innerCr);
         using D2DPathGeometry innerGeomNew = D2DPathGeometry.CreateRoundedRectangle(innerRectNew, innerCr);
 
         CompositionPath outerPathNew = outerGeomNew.ToCompositionPath();
@@ -374,9 +388,10 @@ public partial class SmoothBorder : ContentControl
 
         if (Background is IXamlCompositionBrush xaml)
         {
+            ClearBackgroundPresenter();
             _bgShape.FillBrush = null;
             _bgVisual.Brush = xaml.GetCompositionBrush();
-            _bgVisual.Clip = _geometricClip;
+            _bgVisual.Clip = _bgClip;
             _bgVisual.IsVisible = true;
             _fillBrush = null;
             return;
@@ -388,8 +403,35 @@ public partial class SmoothBorder : ContentControl
             _bgVisual.IsVisible = false;
         }
 
-        _fillBrush = CreateOrUpdateBrush(Background, _fillBrush, c);
-        _bgShape.FillBrush = _fillBrush;
+        if (Background is SolidColorBrush or LinearGradientBrush)
+        {
+            ClearBackgroundPresenter();
+            _fillBrush = CreateOrUpdateBrush(Background, _fillBrush, c);
+            _bgShape.FillBrush = _fillBrush;
+            return;
+        }
+
+        _fillBrush = null;
+        _bgShape.FillBrush = null;
+
+        if (Background is not null && _backgroundPresenter is not null)
+        {
+            // Render XAML-managed brushes (such as AcrylicBrush, ImageBrush, RadialGradientBrush)
+            // on the clipped XAML Border so they keep full XAML lifecycle, backdrop, tint, and fallback behavior.
+            _backgroundPresenter.Background = Background;
+            _backgroundPresenter.Visibility = Visibility.Visible;
+        }
+        else
+            ClearBackgroundPresenter();
+    }
+
+    private void ClearBackgroundPresenter()
+    {
+        if (_backgroundPresenter is not null)
+        {
+            _backgroundPresenter.Background = null;
+            _backgroundPresenter.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void UpdateBorderBrush()

@@ -1502,6 +1502,10 @@
                 <ControlTemplate TargetType="controls:SmoothBorder">
                     <Grid>
                         <Border x:Name="BorderPresenter" />
+                        <Border
+                            x:Name="BackgroundPresenter"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
                         <ContentPresenter
                             x:Name="Presenter"
                             Padding="{TemplateBinding Padding}"
@@ -1526,7 +1530,9 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
                         h:FluentAnimation.PointerOver="Glyph"
-                        Style="{StaticResource DefaultThemeButtonStyle}">
+                        Control.IsTemplateFocusTarget="True"
+                        Style="{StaticResource DefaultThemeButtonStyle}"
+                        Tag="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=TemplateSettings}">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -1547,10 +1553,11 @@
 
                         <controls:UXButton.Resources>
                             <Style x:Key="FontOptionsFlyoutStyle" BasedOn="{StaticResource ThemeFlyoutStyle}" TargetType="FlyoutPresenter">
-                                <Setter Property="Padding" Value="16" />
+                                <Setter Property="Padding" Value="0" />
                                 <Setter Property="MinWidth" Value="300" />
-                                <Setter Property="MaxWidth" Value="360" />
-                                <Setter Property="IsDefaultShadowEnabled" Value="True" />
+                                <Setter Property="MaxWidth" Value="400" />
+                                <Setter Property="Margin" Value="0" />
+                                <Setter Property="RenderTransformOrigin" Value="0 0" />
                             </Style>
                         </controls:UXButton.Resources>
 
@@ -1564,13 +1571,12 @@
                                 ShouldConstrainToRootBounds="False">
                                 <ContentControl
                                     x:Name="FlyoutHost"
-                                    MaxWidth="400"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Stretch"
                                     VerticalContentAlignment="Stretch">
                                     <ContentControl.Template>
                                         <ControlTemplate TargetType="ContentControl">
-                                            <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
+                                            <ScrollViewer DataContext="{Binding ElementName=RootButton, Path=Tag}" VerticalScrollBarVisibility="Auto">
                                                 <VisualStateManager.VisualStateGroups>
                                                     <VisualStateGroup x:Name="AxisStates">
                                                         <VisualState x:Name="NoAxesState" />
@@ -1598,7 +1604,7 @@
                                                     </VisualStateGroup>
                                                 </VisualStateManager.VisualStateGroups>
 
-                                                <StackPanel Spacing="12">
+                                                <StackPanel Margin="16" Spacing="12">
                                                     <controls:UXComboBox
                                                         x:Name="FamilyComboBox"
                                                         MaxWidth="400"
@@ -1621,10 +1627,13 @@
                                                         x:Name="FaceComboBox"
                                                         HorizontalAlignment="Stretch"
                                                         DisplayMemberPath="PreferredName"
-                                                        Header="{core:Localizer Key=FontFaceLabel/Text}" />
+                                                        Header="{core:Localizer Key=FontFaceLabel/Text}"
+                                                        IsEnabled="{Binding IsFaceSelectorEnabled}"
+                                                        ItemsSource="{Binding FaceItemsSource}" />
 
                                                     <StackPanel
                                                         x:Name="AxisPanel"
+                                                        x:Load="False"
                                                         Spacing="6"
                                                         Visibility="Collapsed">
                                                         <TextBlock
@@ -1632,7 +1641,7 @@
                                                             FontWeight="SemiBold"
                                                             Opacity="0.75"
                                                             Text="{core:Localizer Key=FontOptionsVariationAxesHeader}" />
-                                                        <ItemsControl x:Name="AxisItemsControl">
+                                                        <ItemsControl x:Name="AxisItemsControl" ItemsSource="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=TemplateSettings.AxisItems}">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate>
                                                                     <Grid Margin="0 0 0 2">
@@ -1687,7 +1696,11 @@
                                                         d:OffContent="{core:Localizer Key=ColorGlyphToggle/OffContent}"
                                                         d:OnContent="{core:Localizer Key=ColorGlyphToggle/OnContent}" />
 
-                                                    <controls:OpenTypeFeatureSelector x:Name="TypographySelector" Visibility="Collapsed" />
+                                                    <controls:OpenTypeFeatureSelector
+                                                        x:Name="TypographySelector"
+                                                        x:Load="False"
+                                                        FeatureSet="{Binding TypographySet}"
+                                                        Visibility="Collapsed" />
                                                 </StackPanel>
                                             </ScrollViewer>
                                         </ControlTemplate>

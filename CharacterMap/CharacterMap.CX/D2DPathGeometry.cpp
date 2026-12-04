@@ -205,69 +205,92 @@ Platform::String^ D2DPathGeometry::ToSVGPath()
     return sink->GetPathData();
 }
 
+namespace
+{
+    void AppendRoundedRectangleFigure(D2DPathGeometry^ geom, Rect rc, CornerRadius cr)
+    {
+        float left = static_cast<float>(rc.Left);
+        float top = static_cast<float>(rc.Top);
+        float right = static_cast<float>(rc.Right);
+        float bottom = static_cast<float>(rc.Bottom);
+        float width = (std::max)(0.001f, static_cast<float>(rc.Width));
+        float height = (std::max)(0.001f, static_cast<float>(rc.Height));
+
+        float tl = (std::max)(0.0f, static_cast<float>(cr.TopLeft));
+        float tr = (std::max)(0.0f, static_cast<float>(cr.TopRight));
+        float br = (std::max)(0.0f, static_cast<float>(cr.BottomRight));
+        float bl = (std::max)(0.0f, static_cast<float>(cr.BottomLeft));
+
+        float factor = 1.0f;
+        if (tl + tr > width)
+            factor = (std::min)(factor, width / (tl + tr));
+        if (bl + br > width)
+            factor = (std::min)(factor, width / (bl + br));
+        if (tl + bl > height)
+            factor = (std::min)(factor, height / (tl + bl));
+        if (tr + br > height)
+            factor = (std::min)(factor, height / (tr + br));
+
+        if (factor < 1.0f)
+        {
+            tl *= factor;
+            tr *= factor;
+            br *= factor;
+            bl *= factor;
+        }
+
+        geom->BeginFigure(float2(right - tr, top));
+
+        if (tr > 0.0f)
+            geom->AddArc(float2(right, top + tr), tr, tr, 0.0f, true, false);
+        else
+            geom->AddLine(float2(right, top));
+
+        geom->AddLine(float2(right, bottom - br));
+
+        if (br > 0.0f)
+            geom->AddArc(float2(right - br, bottom), br, br, 0.0f, true, false);
+        else
+            geom->AddLine(float2(right, bottom));
+
+        geom->AddLine(float2(left + bl, bottom));
+
+        if (bl > 0.0f)
+            geom->AddArc(float2(left, bottom - bl), bl, bl, 0.0f, true, false);
+        else
+            geom->AddLine(float2(left, bottom));
+
+        geom->AddLine(float2(left, top + tl));
+
+        if (tl > 0.0f)
+            geom->AddArc(float2(left + tl, top), tl, tl, 0.0f, true, false);
+        else
+            geom->AddLine(float2(left, top));
+
+        geom->AddLine(float2(right - tr, top));
+        geom->EndFigure(true);
+    }
+}
+
 D2DPathGeometry^ D2DPathGeometry::CreateRoundedRectangle(Rect rc, CornerRadius cr)
 {
-    float left = static_cast<float>(rc.Left);
-    float top = static_cast<float>(rc.Top);
-    float right = static_cast<float>(rc.Right);
-    float bottom = static_cast<float>(rc.Bottom);
-    float width = (std::max)(0.001f, static_cast<float>(rc.Width));
-    float height = (std::max)(0.001f, static_cast<float>(rc.Height));
-
-    float tl = (std::max)(0.0f, static_cast<float>(cr.TopLeft));
-    float tr = (std::max)(0.0f, static_cast<float>(cr.TopRight));
-    float br = (std::max)(0.0f, static_cast<float>(cr.BottomRight));
-    float bl = (std::max)(0.0f, static_cast<float>(cr.BottomLeft));
-
-    float factor = 1.0f;
-    if (tl + tr > width)
-        factor = (std::min)(factor, width / (tl + tr));
-    if (bl + br > width)
-        factor = (std::min)(factor, width / (bl + br));
-    if (tl + bl > height)
-        factor = (std::min)(factor, height / (tl + bl));
-    if (tr + br > height)
-        factor = (std::min)(factor, height / (tr + br));
-
-    if (factor < 1.0f)
-    {
-        tl *= factor;
-        tr *= factor;
-        br *= factor;
-        bl *= factor;
-    }
-
     D2DPathGeometry^ geom = ref new D2DPathGeometry();
-    geom->BeginFigure(float2(right - tr, top));
+    AppendRoundedRectangleFigure(geom, rc, cr);
+    geom->Close();
+    return geom;
+}
 
-    if (tr > 0.0f)
-        geom->AddArc(float2(right, top + tr), tr, tr, 0.0f, true, false);
-    else
-        geom->AddLine(float2(right, top));
-
-    geom->AddLine(float2(right, bottom - br));
-
-    if (br > 0.0f)
-        geom->AddArc(float2(right - br, bottom), br, br, 0.0f, true, false);
-    else
-        geom->AddLine(float2(right, bottom));
-
-    geom->AddLine(float2(left + bl, bottom));
-
-    if (bl > 0.0f)
-        geom->AddArc(float2(left, bottom - bl), bl, bl, 0.0f, true, false);
-    else
-        geom->AddLine(float2(left, bottom));
-
-    geom->AddLine(float2(left, top + tl));
-
-    if (tl > 0.0f)
-        geom->AddArc(float2(left + tl, top), tl, tl, 0.0f, true, false);
-    else
-        geom->AddLine(float2(left, top));
-
-    geom->AddLine(float2(right - tr, top));
-    geom->EndFigure(true);
+D2DPathGeometry^ D2DPathGeometry::CreateRoundedRectangleRing(
+    Rect outerRect,
+    CornerRadius outerCornerRadius,
+    Rect innerRect,
+    CornerRadius innerCornerRadius)
+{
+    D2DPathGeometry^ geom = ref new D2DPathGeometry();
+    geom->m_sink->SetFillMode(D2D1_FILL_MODE_ALTERNATE);
+    AppendRoundedRectangleFigure(geom, outerRect, outerCornerRadius);
+    if (innerRect.Width > 0.0 && innerRect.Height > 0.0)
+        AppendRoundedRectangleFigure(geom, innerRect, innerCornerRadius);
     geom->Close();
     return geom;
 }

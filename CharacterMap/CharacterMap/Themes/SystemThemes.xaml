@@ -925,7 +925,7 @@
 
                         <ContentPresenter
                             x:Name="SelectorPresenter"
-                            Canvas.ZIndex="-10"
+                            Canvas.ZIndex="-1"
                             Content="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=(controls:SelectorVisualElement.Element)}" />
 
                         <VisualStateManager.VisualStateGroups>

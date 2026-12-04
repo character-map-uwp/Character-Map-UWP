@@ -9,7 +9,7 @@ using Windows.UI.Xaml.Media;
 
 namespace CharacterMap.Controls;
 
-internal sealed partial class FontAxisEditorItem : ObservableObject
+public sealed partial class FontAxisEditorItem : ObservableObject
 {
     private readonly Action<FontAxisEditorItem> _onChanged;
 
@@ -44,6 +44,20 @@ internal sealed partial class FontAxisEditorItem : ObservableObject
     }
 }
 
+
+[DependencyProperty<bool>("IsFaceSelectorEnabled")]
+[DependencyProperty<IList<CMFontFace>>("FaceItemsSource")]
+[DependencyProperty<List<FontAxisEditorItem>>("AxisItems")]
+[DependencyProperty<TypographyFeatureSet>("TypographySet")]
+public partial class FontOptionsTemplateSettings : DependencyObject
+{
+    public void SetFaces(IList<CMFontFace> faces)
+    {
+        FaceItemsSource = faces;
+        IsFaceSelectorEnabled = faces?.Count > 1;
+    }
+}
+
 [TemplatePart(Name = PartRootButton, Type = typeof(Button))]
 [TemplatePart(Name = PartFlyoutHost, Type = typeof(ContentControl))]
 [DependencyProperty<CharacterRenderingOptions>("SelectedItem", null, nameof(OnSelectedItemChanged))]
@@ -51,6 +65,8 @@ internal sealed partial class FontAxisEditorItem : ObservableObject
 [DependencyProperty<string>("DisplayText", null)]
 public sealed partial class FontOptionsButton : Control
 {
+    public FontOptionsTemplateSettings TemplateSettings { get; } = new();
+
     private const string PartRootButton = "RootButton";
     private const string PartFlyoutHost = "FlyoutHost";
 
@@ -61,9 +77,7 @@ public sealed partial class FontOptionsButton : Control
     private ContentControl _flyoutHost;
     private ComboBox _familyComboBox;
     private ComboBox _faceComboBox;
-    private ItemsControl _axisItemsControl;
     private ToggleSwitch _colorGlyphToggle;
-    private OpenTypeFeatureSelector _typographySelector;
 
     private bool _isSyncing;
     private bool _flyoutPartsWired;
@@ -118,9 +132,8 @@ public sealed partial class FontOptionsButton : Control
 
         _familyComboBox = root.FindName("FamilyComboBox") as ComboBox;
         _faceComboBox = root.FindName("FaceComboBox") as ComboBox;
-        _axisItemsControl = root.FindName("AxisItemsControl") as ItemsControl;
         _colorGlyphToggle = root.FindName("ColorGlyphToggle") as ToggleSwitch;
-        _typographySelector = root.FindName("TypographySelector") as OpenTypeFeatureSelector;
+        //_typographySelector = root.FindName("TypographySelector") as OpenTypeFeatureSelector;
 
         if (_familyComboBox is not null)
             _familyComboBox.SelectionChanged += FamilyComboBox_SelectionChanged;
@@ -184,10 +197,10 @@ public sealed partial class FontOptionsButton : Control
 
                 if (_familyComboBox is not null)
                     _familyComboBox.SelectedItem = null;
-                if (_faceComboBox is not null)
-                    _faceComboBox.ItemsSource = null;
-                if (_axisItemsControl is not null)
-                    _axisItemsControl.ItemsSource = null;
+
+                TemplateSettings.SetFaces(null);
+                TemplateSettings.AxisItems = null;
+
 
                 UpdateFlyoutVisualStates(false, false, false);
                 return;
@@ -202,10 +215,9 @@ public sealed partial class FontOptionsButton : Control
                 _familyComboBox.SelectedItem = targetFamily;
 
             IList<CMFontFace> faces = GetFacesForFamily(targetFamily, item.Face);
-            if (_faceComboBox is not null)
-                _faceComboBox.ItemsSource = faces;
+            TemplateSettings.SetFaces(faces);
 
-            CMFontFace targetFace = item.Face ?? targetFamily?.DefaultFace ?? faces.FirstOrDefault();
+            CMFontFace targetFace = item.Face ?? targetFamily?.DefaultFace;
             _selectedFace = targetFace;
             if (_faceComboBox is not null)
                 _faceComboBox.SelectedItem = targetFace;
@@ -239,9 +251,7 @@ public sealed partial class FontOptionsButton : Control
 
         _currentTypographySet = set ?? TypographyFeatureSet.Empty;
         _currentTypographySet.Changed += TypographySet_Changed;
-
-        if (_typographySelector is not null)
-            _typographySelector.FeatureSet = _currentTypographySet;
+        TemplateSettings.TypographySet = _currentTypographySet;
     }
 
     private void LoadFaceCapabilities(
@@ -255,8 +265,7 @@ public sealed partial class FontOptionsButton : Control
             _faceAnalysis = null;
             _currentAxes = [];
             SetCurrentTypographySet(TypographyFeatureSet.Empty);
-            if (_axisItemsControl is not null)
-                _axisItemsControl.ItemsSource = null;
+            TemplateSettings.AxisItems = null;
             UpdateFlyoutVisualStates(false, false, false);
             return;
         }
@@ -276,8 +285,7 @@ public sealed partial class FontOptionsButton : Control
 
         _currentAxes = axes;
         List<FontAxisEditorItem> axisEditors = axes.Select(a => new FontAxisEditorItem(a, _ => CommitSelectedItemFromUI())).ToList();
-        if (_axisItemsControl is not null)
-            _axisItemsControl.ItemsSource = axisEditors;
+        TemplateSettings.AxisItems = axisEditors;
 
         bool hasAxes = _currentAxes.Count > 0;
         bool hasColor = _faceAnalysis.Analysis?.ContainsVectorColorGlyphs == true;
@@ -354,14 +362,14 @@ public sealed partial class FontOptionsButton : Control
         {
             _selectedFamily = family;
             IList<CMFontFace> faces = GetFacesForFamily(family, null);
-            if (_faceComboBox is not null)
-                _faceComboBox.ItemsSource = faces;
+            TemplateSettings.SetFaces(faces);
 
-            _selectedFace = family.DefaultFace ?? faces.FirstOrDefault();
+            _selectedFace = family.DefaultFace;
             if (_faceComboBox is not null)
                 _faceComboBox.SelectedItem = _selectedFace;
 
             LoadFaceCapabilities(_selectedFace, null, DWriteColorRenderOption.Default, null);
+
         }
         finally
         {

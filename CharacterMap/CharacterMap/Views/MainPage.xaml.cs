@@ -1287,22 +1287,33 @@ public partial class MainPresenter : ContentControl
 
     partial void OnTargetChanged(string oldValue, string newValue)
     {
+        if (oldValue is not null && oldValue.StartsWith(nameof(SettingsView)) && !newValue.StartsWith(nameof(SettingsView)))
+            MainPage.SettingsView?.Hide();
+
         if (newValue == nameof(MainPage))
         {
             Content = _mainContent;
             TitleBarHelper.RestoreDefaultTitleBar();
             CompositionFactory.PlayEntrance([_mainContent], 0, 200);
+
+            // Re-assert default titlebar after layout & old view unload complete so UWP
+            // reliably re-registers the drag region.
+            this.Enqueue(() =>
+            {
+                if (Target == nameof(MainPage))
+                    TitleBarHelper.RestoreDefaultTitleBar();
+            }, CoreDispatcherPriority.Low);
         }
         else if (newValue == nameof(QuickCompareView))
         {
-            var vm = MainPage.ViewModel;
-            Content = new QuickCompareView(new(false, vm.Folder)) { IsStandalone = vm.IsSecondaryView };
+            MainViewModel vm = MainPage.ViewModel;
+            Content = new QuickCompareView(new(false, vm.Folder)) { IsStandalone = false };
         }
         else if (newValue == nameof(CalligraphyView))
         {
             Content = new CalligraphyView(MainPage.GetFontMap().ViewModel.RenderingOptions) { IsStandalone = false };
         }
-        else if (newValue.StartsWith(nameof(SettingsView)) && (oldValue is null ||  oldValue?.StartsWith(nameof(SettingsView)) is false))
+        else if (newValue.StartsWith(nameof(SettingsView)) && (oldValue is null || oldValue?.StartsWith(nameof(SettingsView)) is false))
         {
             if (MainPage is not MainPage main)
                 return;
@@ -1314,9 +1325,6 @@ public partial class MainPresenter : ContentControl
 
             main.ShowSettingsInternal(idx);
         }
-
-        if (oldValue is not null && oldValue.StartsWith(nameof(SettingsView)) && !newValue.StartsWith(nameof(SettingsView)))
-            MainPage.SettingsView?.Hide();
 
         Navigated?.Invoke(this, newValue);
     }

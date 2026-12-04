@@ -103,6 +103,9 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
     {
         base.OnUnloaded(sender, e);
 
+        if (IsStandalone is false)
+            Presenter.RestoreTitleBar();
+
         // 0. Stop tracking bindings
         this.Bindings.StopTracking();
 
