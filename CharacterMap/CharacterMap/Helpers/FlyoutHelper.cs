@@ -491,7 +491,7 @@ public static class FlyoutHelper
             if (sender is FrameworkElement f
                 && Properties.GetTag(f) is CharacterRenderingOptions o)
             {
-                _ = CalligraphyView.CreateWindowAsync(o, args?.PreviewText);
+                _ = CalligraphyView.CreateWindowAsync(o, null, args?.PreviewText);
             }
         }
 

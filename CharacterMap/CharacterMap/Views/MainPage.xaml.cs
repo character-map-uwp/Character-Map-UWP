@@ -1311,7 +1311,8 @@ public partial class MainPresenter : ContentControl
         }
         else if (newValue == nameof(CalligraphyView))
         {
-            Content = new CalligraphyView(MainPage.GetFontMap().ViewModel.RenderingOptions) { IsStandalone = false };
+            var fvm = MainPage.GetFontMap().ViewModel;
+            Content = new CalligraphyView(new(fvm.RenderingOptions, fvm.Folder)) { IsStandalone = false };
         }
         else if (newValue.StartsWith(nameof(SettingsView)) && (oldValue is null || oldValue?.StartsWith(nameof(SettingsView)) is false))
         {

@@ -17,10 +17,10 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
 
     private InkStrokeContainer _container => Ink.InkPresenter.StrokeContainer;
 
-    public CalligraphyView(CharacterRenderingOptions options)
+    public CalligraphyView(CalligraphyViewArgs args)
     {
         this.InitializeComponent();
-        ViewModel = new CalligraphyViewModel(options);
+        ViewModel = new CalligraphyViewModel(args);
 
         if (DesignMode)
             return;
@@ -408,16 +408,16 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
 
 public partial class CalligraphyView
 {
-    public static async Task CreateWindowAsync(CharacterRenderingOptions options, string text = null)
+    public static async Task CreateWindowAsync(CharacterRenderingOptions options, FolderContents folder = null, string text = null)
     {
-        static FrameworkElement CreateView(CharacterRenderingOptions v, string t = null)
+        static FrameworkElement CreateView(CharacterRenderingOptions v, FolderContents f = null, string t = null)
         {
-            CalligraphyView view = new(v);
+            CalligraphyView view = new(new(v, f));
             view.ViewModel.Text = String.IsNullOrWhiteSpace(t) ? "Hello" : t;
             return view;
         }
 
-        await ViewService.Service.CreateViewAsync(() => CreateView(options, text), false);
+        await ViewService.Service.CreateViewAsync(() => CreateView(options, folder, text), false);
     }
 }
 

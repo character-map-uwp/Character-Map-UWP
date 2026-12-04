@@ -7,6 +7,8 @@ using Windows.UI.Xaml.Media.Imaging;
 
 namespace CharacterMap.ViewModels;
 
+public record class CalligraphyViewArgs(CharacterRenderingOptions Options, FolderContents Folder);
+
 public partial class CalligraphyViewModel : ViewModelBase
 {
     protected override bool TrackAnimation => true;
@@ -21,11 +23,14 @@ public partial class CalligraphyViewModel : ViewModelBase
 
     [ObservableProperty] CharacterRenderingOptions _options = null;
 
+    public FolderContents Folder { get; }
+
     public ObservableCollection<CalligraphyHistoryItem> Histories { get; } = new();
 
-    public CalligraphyViewModel(CharacterRenderingOptions options)
+    public CalligraphyViewModel(CalligraphyViewArgs args)
     {
-        Options = options;
+        Options = args.Options;
+        Folder = args.Folder;
     }
 
     void EnsureManager(InkStrokeContainer container)

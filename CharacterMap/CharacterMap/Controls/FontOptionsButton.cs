@@ -46,6 +46,7 @@ public sealed partial class FontAxisEditorItem : ObservableObject
 
 
 [DependencyProperty<bool>("IsFaceSelectorEnabled")]
+[DependencyProperty<IReadOnlyList<CMFontFamily>>("FamilyItemsSource")]
 [DependencyProperty<IList<CMFontFace>>("FaceItemsSource")]
 [DependencyProperty<List<FontAxisEditorItem>>("AxisItems")]
 [DependencyProperty<TypographyFeatureSet>("TypographySet")]
@@ -63,6 +64,7 @@ public partial class FontOptionsTemplateSettings : DependencyObject
 [DependencyProperty<CharacterRenderingOptions>("SelectedItem", null, nameof(OnSelectedItemChanged))]
 [DependencyProperty<string>("PlaceholderText", null, nameof(UpdateDisplayText))]
 [DependencyProperty<string>("DisplayText", null)]
+[DependencyProperty<FolderContents>("FolderContents", null)]
 public sealed partial class FontOptionsButton : Control
 {
     public FontOptionsTemplateSettings TemplateSettings { get; } = new();
@@ -93,8 +95,17 @@ public sealed partial class FontOptionsButton : Control
         UpdateDisplayText();
     }
 
+    partial void OnFolderContentsChanged(FolderContents o, FolderContents n)
+    {
+        if (n is not null)
+            TemplateSettings.FamilyItemsSource = n.Fonts ?? FontFinder.Fonts;
+    }
+
+
     protected override void OnApplyTemplate()
     {
+        TemplateSettings.FamilyItemsSource ??= FontFinder.Fonts;
+
         base.OnApplyTemplate();
 
         if (_flyout is not null)
@@ -183,9 +194,6 @@ public sealed partial class FontOptionsButton : Control
         _isSyncing = true;
         try
         {
-            if (_familyComboBox is not null && _familyComboBox.ItemsSource is null)
-                _familyComboBox.ItemsSource = FontFinder.Fonts;
-
             CharacterRenderingOptions item = SelectedItem;
             if (item is null)
             {
@@ -195,12 +203,10 @@ public sealed partial class FontOptionsButton : Control
                 _currentAxes = [];
                 SetCurrentTypographySet(TypographyFeatureSet.Empty);
 
-                if (_familyComboBox is not null)
-                    _familyComboBox.SelectedItem = null;
+                _familyComboBox?.SelectedItem = null;
 
                 TemplateSettings.SetFaces(null);
                 TemplateSettings.AxisItems = null;
-
 
                 UpdateFlyoutVisualStates(false, false, false);
                 return;
@@ -208,19 +214,17 @@ public sealed partial class FontOptionsButton : Control
 
             CMFontFamily targetFamily = item.Family;
             if (targetFamily is null && item.Face is { } f)
-                targetFamily = FontFinder.Fonts?.FirstOrDefault(fam => fam.Name == f.FamilyName || fam.RealFaces.Contains(f));
+                targetFamily = TemplateSettings.FamilyItemsSource?.FirstOrDefault(fam => fam.Name == f.FamilyName || fam.RealFaces.Contains(f));
 
             _selectedFamily = targetFamily;
-            if (_familyComboBox is not null)
-                _familyComboBox.SelectedItem = targetFamily;
+            _familyComboBox?.SelectedItem = targetFamily;
 
             IList<CMFontFace> faces = GetFacesForFamily(targetFamily, item.Face);
             TemplateSettings.SetFaces(faces);
 
             CMFontFace targetFace = item.Face ?? targetFamily?.DefaultFace;
             _selectedFace = targetFace;
-            if (_faceComboBox is not null)
-                _faceComboBox.SelectedItem = targetFace;
+            _faceComboBox?.SelectedItem = targetFace;
 
             LoadFaceCapabilities(targetFace, item.Axis, item.ColorRenderOption, item.Typography);
         }

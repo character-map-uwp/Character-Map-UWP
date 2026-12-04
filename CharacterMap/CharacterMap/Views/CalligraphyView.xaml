@@ -286,7 +286,10 @@
                             FontWeight="{ThemeResource SliderHeaderThemeFontWeight}"
                             d:Text="{core:Localizer Key=FontFaceLabel/Text}" />
 
-                        <controls:FontOptionsButton VerticalAlignment="Bottom" SelectedItem="{x:Bind ViewModel.Options, Mode=TwoWay}" />
+                        <controls:FontOptionsButton
+                            VerticalAlignment="Bottom"
+                            FolderContents="{x:Bind ViewModel.Folder}"
+                            SelectedItem="{x:Bind ViewModel.Options, Mode=TwoWay}" />
                     </StackPanel>
 
                     <Grid Grid.Column="1" RowSpacing="6">

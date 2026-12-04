@@ -1609,7 +1609,8 @@
                                                         x:Name="FamilyComboBox"
                                                         MaxWidth="400"
                                                         HorizontalAlignment="Stretch"
-                                                        Header="{core:Localizer Key=FontOptionsFamilyHeader}">
+                                                        Header="{core:Localizer Key=FontOptionsFamilyHeader}"
+                                                        ItemsSource="{Binding FamilyItemsSource}">
                                                         <controls:UXComboBox.Resources>
                                                             <converters:PreviewFontSourceConverter x:Key="PreviewFontSourceConverter" />
                                                         </controls:UXComboBox.Resources>

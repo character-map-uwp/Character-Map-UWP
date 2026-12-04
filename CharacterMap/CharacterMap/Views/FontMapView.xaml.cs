@@ -848,7 +848,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
     public void OpenCalligraphy()
     {
         _ = CalligraphyView.CreateWindowAsync(
-                ViewModel.RenderingOptions, ViewModel.Sequence);
+                ViewModel.RenderingOptions, ViewModel.Folder, ViewModel.Sequence);
     }
 
     public void SelectCharacter(Character ch)
@@ -1310,7 +1310,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         if (sender is MenuFlyoutItem { DataContext: Character c })
         {
             _ = CalligraphyView.CreateWindowAsync(
-                    ViewModel.RenderingOptions, c.Char);
+                    ViewModel.RenderingOptions, ViewModel.Folder, c.Char);
         }
     }
 
