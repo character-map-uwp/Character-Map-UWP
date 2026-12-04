@@ -5,6 +5,7 @@
 #include "DWriteFontSource.h"
 #include <string>
 #include <algorithm>
+#include <mutex>
 #include "SVGGeometrySink.h"
 #include "PathData.h"
 #include "Windows.h"
@@ -266,13 +267,22 @@ PathData^ NativeInterop::GetGlyphPath(DWriteFontFace^ fontFace, UINT16 glyphInde
 
 PathData^ NativeInterop::GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyFeatureName feature)
 {
+	if (feature == DWriteTypographyFeatureName::None)
+		return GetTextPath(fontFace, text, fontSize, static_cast<DWriteTypographyCollection^>(nullptr));
+
+	auto col = ref new DWriteTypographyCollection(feature, 1);
+	return GetTextPath(fontFace, text, fontSize, col);
+}
+
+PathData^ NativeInterop::GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0)
 		return ref new PathData(ref new String(), Rect::Empty);
 
 	INT32 glyphIdx = -1;
-	if (feature != DWriteTypographyFeatureName::None)
+	if (typography != nullptr && typography->FeatureCount > 0)
 	{
-		glyphIdx = GetTypographicGlyph(fontFace, text, feature);
+		glyphIdx = GetTypographicGlyph(fontFace, text, typography);
 	}
 
 	if (glyphIdx <= 0)
@@ -463,6 +473,15 @@ DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeGlyphLayout(DWriteFontFace^ font
 
 DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyFeatureName feature)
 {
+	if (feature == DWriteTypographyFeatureName::None)
+		return AnalyzeCharacter(fontFace, text, static_cast<DWriteTypographyCollection^>(nullptr));
+
+	auto col = ref new DWriteTypographyCollection(feature, 1);
+	return AnalyzeCharacter(fontFace, text, col);
+}
+
+DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0)
 		return nullptr;
 
@@ -484,17 +503,11 @@ DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacter(DWriteFontFace^ fontFa
 	if (FAILED(hr))
 		return nullptr;
 
-	if (feature != DWriteTypographyFeatureName::None)
+	if (typography != nullptr && typography->FeatureCount > 0)
 	{
-		ComPtr<IDWriteTypography> typography;
-		if (SUCCEEDED(m_dwriteFactory->CreateTypography(&typography)))
-		{
-			DWRITE_FONT_FEATURE f;
-			f.nameTag = static_cast<DWRITE_FONT_FEATURE_TAG>(feature);
-			f.parameter = 1;
-			typography->AddFontFeature(f);
-			textLayout->SetTypography(typography.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
-		}
+		ComPtr<IDWriteTypography> dwriteTypo = typography->GetDWriteTypography();
+		if (dwriteTypo != nullptr)
+			textLayout->SetTypography(dwriteTypo.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
 	}
 
 	ComPtr<ColorTextAnalyzer> ana = new (std::nothrow) ColorTextAnalyzer(m_d2dFactory, m_dwriteFactory, m_d2dContext);
@@ -618,6 +631,18 @@ INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
 	Platform::String^ text,
 	DWriteTypographyFeatureName feature)
 {
+	if (feature == DWriteTypographyFeatureName::None)
+		return GetTypographicGlyph(fontFace, text, static_cast<DWriteTypographyCollection^>(nullptr));
+
+	auto col = ref new DWriteTypographyCollection(feature, 1);
+	return GetTypographicGlyph(fontFace, text, col);
+}
+
+INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
+	DWriteFontFace^ fontFace,
+	Platform::String^ text,
+	DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0)
 		return -1;
 
@@ -639,17 +664,11 @@ INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
 	if (FAILED(hr))
 		return -1;
 
-	if (feature != DWriteTypographyFeatureName::None)
+	if (typography != nullptr && typography->FeatureCount > 0)
 	{
-		ComPtr<IDWriteTypography> typography;
-		if (SUCCEEDED(m_dwriteFactory->CreateTypography(&typography)))
-		{
-			DWRITE_FONT_FEATURE f;
-			f.nameTag = static_cast<DWRITE_FONT_FEATURE_TAG>(feature);
-			f.parameter = 1;
-			typography->AddFontFeature(f);
-			textLayout->SetTypography(typography.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
-		}
+		ComPtr<IDWriteTypography> dwriteTypo = typography->GetDWriteTypography();
+		if (dwriteTypo != nullptr)
+			textLayout->SetTypography(dwriteTypo.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
 	}
 
 	auto collector = Make<GlyphCollector>();
@@ -659,4 +678,86 @@ INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
 		return collector->GlyphIndex;
 
 	return -1;
+}
+
+namespace
+{
+	constexpr int kGwlpWndProc = -4;
+	constexpr UINT kWmNull = 0x0000;
+
+	MIDL_INTERFACE("45D64A29-A63E-4CB6-B498-5781D298CB4F")
+	ICoreWindowInteropLocal : public IUnknown
+	{
+	public:
+		virtual HRESULT STDMETHODCALLTYPE get_WindowHandle(HWND* hwnd) = 0;
+		virtual HRESULT STDMETHODCALLTYPE put_MessageHandled(boolean value) = 0;
+	};
+
+	typedef LRESULT(WINAPI* PFN_WndProc)(HWND, UINT, WPARAM, LPARAM);
+#ifdef _WIN64
+	typedef LONG_PTR(WINAPI* PFN_SetWindowLongPtr)(HWND, int, LONG_PTR);
+	constexpr const char* kSetWindowLongProcName = "SetWindowLongPtrW";
+#else
+	typedef LONG(WINAPI* PFN_SetWindowLongPtr)(HWND, int, LONG);
+	constexpr const char* kSetWindowLongProcName = "SetWindowLongW";
+#endif
+	typedef LRESULT(WINAPI* PFN_CallWindowProcW)(PFN_WndProc, HWND, UINT, WPARAM, LPARAM);
+
+	std::once_flag s_user32Once;
+	PFN_SetWindowLongPtr s_pfnSetWindowLongPtr = nullptr;
+	PFN_CallWindowProcW s_pfnCallWindowProc = nullptr;
+
+	thread_local PFN_WndProc t_prevWndProc = nullptr;
+	thread_local int t_nestingDepth = 0;
+
+	LRESULT CALLBACK CoreWindowCleanupWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+	{
+		PFN_WndProc prev = t_prevWndProc;
+		if (prev == nullptr || s_pfnCallWindowProc == nullptr)
+			return 0;
+
+		t_nestingDepth++;
+		LRESULT result = s_pfnCallWindowProc(prev, hWnd, msg, wParam, lParam);
+		t_nestingDepth--;
+
+		if (t_nestingDepth == 0 && t_prevWndProc != nullptr)
+			s_pfnCallWindowProc(t_prevWndProc, hWnd, kWmNull, 0, 0);
+
+		return result;
+	}
+}
+
+// Workaround for Windowing bug noted in
+// https://github.com/microsoft/microsoft-ui-xaml/issues/12384
+void CharacterMapCX::NativeInterop::PrepareCoreWindowForClose(Windows::UI::Core::CoreWindow^ coreWindow)
+{
+	if (coreWindow == nullptr)
+		return;
+
+	std::call_once(s_user32Once, []()
+	{
+		if (HMODULE user32 = GetModuleHandleW(L"user32.dll"))
+		{
+			s_pfnSetWindowLongPtr = reinterpret_cast<PFN_SetWindowLongPtr>(
+				GetProcAddress(user32, kSetWindowLongProcName));
+			s_pfnCallWindowProc = reinterpret_cast<PFN_CallWindowProcW>(
+				GetProcAddress(user32, "CallWindowProcW"));
+		}
+	});
+
+	if (s_pfnSetWindowLongPtr == nullptr || s_pfnCallWindowProc == nullptr)
+		return;
+
+	ComPtr<IInspectable> inspectable(reinterpret_cast<IInspectable*>(coreWindow));
+	ComPtr<ICoreWindowInteropLocal> interop;
+	if (FAILED(inspectable.As(&interop)) || interop == nullptr)
+		return;
+
+	HWND hwnd = nullptr;
+	if (FAILED(interop->get_WindowHandle(&hwnd)) || hwnd == nullptr)
+		return;
+
+	t_nestingDepth = 0;
+	t_prevWndProc = reinterpret_cast<PFN_WndProc>(
+		s_pfnSetWindowLongPtr(hwnd, kGwlpWndProc, reinterpret_cast<LONG_PTR>(&CoreWindowCleanupWndProc)));
 }

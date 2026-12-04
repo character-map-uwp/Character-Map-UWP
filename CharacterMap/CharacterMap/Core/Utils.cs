@@ -215,7 +215,7 @@ public static class Utils
             ? viewModel.RenderingOptions with
             {
                 Analysis = msg.Analysis,
-                Typography = [viewModel.SelectedTypography.Feature],
+                Typography = viewModel.GetEffectiveCharFeatureInfos(),
                 ActiveFontFace = msg.FaceAnalysis?.ActiveFace ?? viewModel.SelectedFaceAnalysis?.ActiveFace ?? viewModel.RenderingOptions.ActiveFontFace,
                 Axis = msg.FaceAnalysis?.VariationAxis ?? viewModel.SelectedFaceAnalysis?.VariationAxis ?? viewModel.RenderingOptions.Axis
             }
@@ -384,6 +384,16 @@ public static class Utils
         return flyout switch
         {
             Flyout f => f.GetPresenter(),
+            MenuFlyout m => m.GetPresenter(),
+            _ => null
+        };
+    }
+
+    public static FrameworkElement GetRoot(this FlyoutBase flyout)
+    {
+        return flyout switch
+        {
+            Flyout f => f.GetPresenter() ?? f.Content as FrameworkElement,
             MenuFlyout m => m.GetPresenter(),
             _ => null
         };

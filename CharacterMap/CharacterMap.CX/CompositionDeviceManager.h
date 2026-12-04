@@ -56,6 +56,7 @@ namespace CharacterMapCX
         static void TrimWorkingSet();
         static void TrimD2DResources();
         static void CheckDeviceLost();
+        static void ReleaseGraphicsDevice(Windows::UI::Composition::Compositor^ compositor);
 
         static uint64 GetProcessHeapUsage();
         static int32 GetActiveSurfaceCount();
@@ -75,6 +76,7 @@ namespace CharacterMapCX
     internal:
         static Microsoft::WRL::ComPtr<ID2D1Factory5> GetD2DFactory();
         static Microsoft::WRL::ComPtr<IDWriteFactory7> GetDWriteFactory();
+        static Microsoft::WRL::ComPtr<IDWriteFactory7>& GetDWriteFactoryRef();
         static Microsoft::WRL::ComPtr<ID2D1Device> GetD2DDevice();
         static Windows::UI::Composition::CompositionGraphicsDevice^ GetGraphicsDevice(Windows::UI::Composition::Compositor^ compositor);
         static Windows::UI::Composition::CompositionColorBrush^ GetColorBrush(Windows::UI::Composition::Compositor^ compositor, Windows::UI::Color color);
@@ -92,7 +94,6 @@ namespace CharacterMapCX
             Windows::UI::Composition::CompositionColorBrush^& colorBrush,
             bool useMask,
             Windows::UI::Color maskColor);
-        static void ReleaseGraphicsDevice(Windows::UI::Composition::Compositor^ compositor);
         static std::mutex& GetRenderMutex();
         static void HandleDeviceLost();
         static bool IsDeviceLostHResult(HRESULT hr);
@@ -120,6 +121,21 @@ namespace CharacterMapCX
             Windows::UI::Xaml::Media::StyleSimulations simulations,
             LONG requiredWidth, LONG requiredHeight,
             float scaleX = 1.0f, float scaleY = 1.0f);
+        static bool RenderGlyphToSurface(
+            Windows::UI::Composition::CompositionDrawingSurface^ surface,
+            GlyphImageFormat preferredFormat,
+            float padLeft, float padTop, float baseline,
+            IDWriteFontFace* rawFace,
+            FLOAT fontSize,
+            const UINT16* glyphIndices,
+            const FLOAT* glyphAdvances,
+            const DWRITE_GLYPH_OFFSET* glyphOffsets,
+            UINT32 glyphCount,
+            Windows::UI::Color foregroundColor,
+            Windows::UI::Xaml::Media::StyleSimulations simulations,
+            LONG requiredWidth, LONG requiredHeight,
+            float scaleX = 1.0f, float scaleY = 1.0f,
+            float drawOffsetX = 0.0f, float drawOffsetY = 0.0f);
 
     private:
         static void EnsureDevices();

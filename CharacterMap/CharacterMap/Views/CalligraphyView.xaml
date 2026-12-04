@@ -257,7 +257,7 @@
             x:Name="Presenter"
             Title="{core:Localizer Key=CalligraphyLabel/Text}"
             CloseButtonVisibility="Collapsed"
-            IsWindowRoot="True">
+            IsWindowRoot="{x:Bind IsStandalone, Mode=OneWay}">
             <controls:ModalPagePresenter.TitleBarContent>
                 <controls:XamlTitleBar VerticalAlignment="Top" IsDragTarget="False" />
             </controls:ModalPagePresenter.TitleBarContent>
@@ -269,41 +269,50 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-        
+
                 <Grid x:Name="TopRow" ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition
+                            Width="0.9*"
+                            MinWidth="120"
+                            MaxWidth="250" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="2*" />
                     </Grid.ColumnDefinitions>
 
                     <StackPanel VerticalAlignment="Bottom" Spacing="6">
                         <TextBlock
-                            x:Uid="GuideHeaderLabel"
+                            x:Uid="FontFaceLabel"
                             FontWeight="{ThemeResource SliderHeaderThemeFontWeight}"
-                            Text="Font Face" />
+                            d:Text="{core:Localizer Key=FontFaceLabel/Text}" />
 
                         <controls:FontOptionsButton
-                            Width="200"
                             VerticalAlignment="Bottom"
+                            FolderContents="{x:Bind ViewModel.Folder}"
                             SelectedItem="{x:Bind ViewModel.Options, Mode=TwoWay}" />
                     </StackPanel>
 
-                    <Grid Grid.Column="1">
+                    <Grid Grid.Column="1" RowSpacing="6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock
+                            x:Name="InputHeader"
+                            x:Uid="GuideHeaderLabel"
+                            Grid.ColumnSpan="2"
+                            FontWeight="{ThemeResource SliderHeaderThemeFontWeight}"
+                            d:Text="{core:Localizer Key=GuideHeaderLabel/Text}" />
                         <StackPanel
                             x:Name="InputContainer"
+                            Grid.Row="1"
                             VerticalAlignment="Bottom"
                             Spacing="6">
-                            <TextBlock
-                                x:Name="InputHeader"
-                                x:Uid="GuideHeaderLabel"
-                                FontWeight="{ThemeResource SliderHeaderThemeFontWeight}"
-                                d:Text="{core:Localizer Key=GuideHeaderLabel/Text}" />
+
                             <TextBox
                                 x:Name="InputBox"
                                 x:Uid="GuidePreviewInput"
@@ -318,8 +327,9 @@
 
                         <controls:CharacterPickerButton
                             x:Name="PickerButton"
+                            Grid.Row="1"
                             Grid.Column="1"
-                            Margin="-8 0 0 0"
+                            Margin="0 0 0 0"
                             Options="{x:Bind ViewModel.Options, Mode=OneWay}"
                             Target="{x:Bind InputBox}" />
                     </Grid>
@@ -394,6 +404,7 @@
                             <Button
                                 x:Name="UndoButton"
                                 x:Uid="UndoButton"
+                                VerticalAlignment="Top"
                                 Click="{x:Bind ViewModel.InkManager.Undo}"
                                 Content="&#xE7A7;"
                                 IsEnabled="{x:Bind ViewModel.InkManager.CanUndo, Mode=OneWay, FallbackValue=False}"
@@ -408,6 +419,7 @@
                             <Button
                                 x:Name="RedoButton"
                                 x:Uid="RedoButton"
+                                VerticalAlignment="Top"
                                 Click="{x:Bind ViewModel.InkManager.Redo}"
                                 Content="&#xE7A6;"
                                 IsEnabled="{x:Bind ViewModel.InkManager.CanRedo, Mode=OneWay, FallbackValue=False}"
@@ -483,6 +495,7 @@
                             <Button
                                 x:Name="ClearAllButton"
                                 x:Uid="ClearAllButton"
+                                VerticalAlignment="Top"
                                 Content="&#xE74D;"
                                 IsEnabled="{x:Bind ViewModel.InkManager.HasStrokes, Mode=OneWay, FallbackValue=False}"
                                 Style="{StaticResource SmolButton}"
@@ -508,7 +521,7 @@
                             <InkToolbarCustomToggleButton
                                 x:Name="GuideCheck"
                                 x:Uid="GuideToggle"
-                                Margin="0 0 0 4"
+                                Margin="0 0 0 8"
                                 core:Properties.ClickAnimation="Content|Scale"
                                 core:Properties.ClickAnimationOffset="0.87"
                                 core:Properties.PointerOverAnimation="Content"
@@ -526,7 +539,7 @@
                             <InkToolbarCustomToggleButton
                                 x:Name="SwapButton"
                                 x:Uid="SideBySideToggle"
-                                Margin="0 0 0 4"
+                                Margin="0 0 0 8"
                                 core:Properties.ClickAnimation="Content|Scale"
                                 core:Properties.ClickAnimationOffset="0.87"
                                 core:Properties.PointerOverAnimation="Content"

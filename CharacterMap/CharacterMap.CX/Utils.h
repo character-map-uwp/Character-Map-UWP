@@ -378,6 +378,29 @@ namespace CharacterMapCX
 			ComPtr<IDWriteTypography> typo;
 			if (SUCCEEDED(factory->CreateTypography(&typo)))
 			{
+				static const DWRITE_FONT_FEATURE_TAG defaultOnTags[] =
+				{
+					DWRITE_FONT_FEATURE_TAG_KERNING,
+					DWRITE_FONT_FEATURE_TAG_STANDARD_LIGATURES,
+					DWRITE_FONT_FEATURE_TAG_CONTEXTUAL_LIGATURES,
+					DWRITE_FONT_FEATURE_TAG_CONTEXTUAL_ALTERNATES
+				};
+
+				for (DWRITE_FONT_FEATURE_TAG tag : defaultOnTags)
+				{
+					bool overridden = false;
+					for (unsigned int i = 0; i < typographyFeatures->Size; ++i)
+					{
+						if (static_cast<DWRITE_FONT_FEATURE_TAG>(typographyFeatures->GetAt(i)) == tag)
+						{
+							overridden = true;
+							break;
+						}
+					}
+					if (!overridden)
+						typo->AddFontFeature(DWRITE_FONT_FEATURE{ tag, 1 });
+				}
+
 				for (unsigned int i = 0; i < typographyFeatures->Size; ++i)
 				{
 					DWRITE_FONT_FEATURE f;
@@ -387,6 +410,27 @@ namespace CharacterMapCX
 				}
 				textLayout->SetTypography(typo.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
 			}
+		}
+
+		return textLayout;
+	}
+
+	inline ComPtr<IDWriteTextLayout> CreateTextLayout(
+		IDWriteFactory7* factory,
+		DWriteFontFace^ fontFace,
+		Platform::String^ text,
+		float size,
+		DWriteTypographyCollection^ typographyCollection)
+	{
+		ComPtr<IDWriteTextLayout> textLayout = CreateTextLayout(factory, fontFace, text, size, static_cast<IVectorView<UINT32>^>(nullptr));
+		if (textLayout == nullptr)
+			return nullptr;
+
+		if (typographyCollection != nullptr && typographyCollection->FeatureCount > 0)
+		{
+			ComPtr<IDWriteTypography> typo = typographyCollection->GetDWriteTypography();
+			if (typo != nullptr)
+				textLayout->SetTypography(typo.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
 		}
 
 		return textLayout;

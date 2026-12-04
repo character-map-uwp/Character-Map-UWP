@@ -7,12 +7,15 @@ public static class TypographyAnalyzer
 {
     public static List<TypographyFeatureInfo> GetSupportedTypographyFeatures(CMFontFace variant)
     {
-        List<uint> features = DirectWrite.GetSupportedTypography(variant.Face)?.Values?.ToList();
+        IReadOnlyDictionary<uint, uint> features = DirectWrite.GetSupportedTypography(variant.Face);
 
-        if (features is null)
+        if (features is null || features.Count == 0)
             return [];
 
-        List<TypographyFeatureInfo> list = features.Select(f => new TypographyFeatureInfo((DWriteTypographyFeatureName)f)).OrderBy(f => f.DisplayName).ToList();
+        List<TypographyFeatureInfo> list = features
+            .Select(kvp => new TypographyFeatureInfo((DWriteTypographyFeatureName)kvp.Key, maxParameter: kvp.Value))
+            .OrderBy(f => f.DisplayName)
+            .ToList();
         return list;
     }
 
@@ -75,6 +78,7 @@ public static class TypographyAnalyzer
 
         CMFontFace fontFace = model.Face;
         List<OpenTypeFeatureGroup> groups = [];
+        OpenTypeFeatureGroup aaltGroup = null;
         Dictionary<ushort, OpenTypeGlyphInfo> glyphCache = [];
 
         OpenTypeGlyphInfo GetOrCreateGlyphInfo(ushort glyphId)
@@ -134,8 +138,17 @@ public static class TypographyAnalyzer
             }
 
             if (substitutions.Count > 0)
-                groups.Add(new(title, tag, rawGroup.FeatureName, rawGroup.Description, feature, substitutions));
+            {
+                OpenTypeFeatureGroup group = new(title, tag, rawGroup.FeatureName, rawGroup.Description, feature, substitutions);
+                if (string.Equals(tag, "aalt", StringComparison.OrdinalIgnoreCase))
+                    aaltGroup = group;
+                else
+                    groups.Add(group);
+            }
         }
+
+        if (aaltGroup is not null)
+            groups.Add(aaltGroup);
 
         return groups;
     }

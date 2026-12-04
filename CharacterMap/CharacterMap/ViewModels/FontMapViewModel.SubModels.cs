@@ -44,6 +44,7 @@ public partial class FaceAnalysisModel : ViewModelBase, IFaceSearchSource
     public bool HasLigatures => Ligatures.Count > 0;
 
     public string LigaturesSummary => Localization.Get("LigaturesSummaryString", TotalLigaturesCount, LigatureFeatureCount);
+    public string OpenTypeSummary => Localization.Get("OpenTypeSummaryString", TotalOpenTypeSubstitutionsCount, OpenTypeFeatureCount);
 
     private IReadOnlyList<OpenTypeFeatureGroup> _openTypeFeatures;
     public IReadOnlyList<OpenTypeFeatureGroup> OpenTypeFeatures => _openTypeFeatures ??= (Face is not null ? TypographyAnalyzer.GetOpenTypeFeatures(this) : []);
@@ -56,10 +57,32 @@ public partial class FaceAnalysisModel : ViewModelBase, IFaceSearchSource
 
     public StyleSimulations StyleSimulation { get; }
 
-    public bool ShouldUseDWriteRendering => 
-        (Analysis.COLRVersion == 1 && Utils.SupportsColrV1) 
+    public bool ShouldUseDWriteRendering(DWriteTypographyCollection typography = null) =>
+        (Analysis.COLRVersion == 1 && Utils.SupportsColrV1)
         || Analysis.HasVariationAxis
-        || Face.DirectWriteProperties.HasBrokenItalics;
+        || Face.DirectWriteProperties.HasBrokenItalics
+        || HasNonXamlTypography(typography);
+
+    public static bool HasNonXamlTypography(DWriteTypographyCollection typography)
+    {
+        if (typography is null || typography.FeatureCount == 0)
+            return false;
+
+        foreach (DWriteTypographyFeature f in typography.Features)
+        {
+            if (f.Name == DWriteTypographyFeatureName.None)
+                continue;
+
+            OpenTypeFeatureDescriptor desc = OpenTypeFeatureMetadata.Get(f.Name);
+            if (!desc.IsXamlSupported)
+                return true;
+
+            if (f.Parameter > 1 && !TypographySetter.IsXamlIndexedFeature(f.Name))
+                return true;
+        }
+
+        return false;
+    }
 
     private Task<Uri> _loadingTask = null;
 
@@ -82,7 +105,7 @@ public partial class FaceAnalysisModel : ViewModelBase, IFaceSearchSource
 
         IsMDL2Font = FontFinder.IsMDL2(face);
         FontFamily = new(face.Source);
-        HasFontOptions = Analysis.ContainsVectorColorGlyphs || face.HasXamlTypographyFeatures;
+        HasFontOptions = face.HasXamlTypographyFeatures; //  || sAnalysis.ContainsVectorColorGlyphs;
         UpdateVariations();
         UpdateRampOptions();
     }
@@ -388,6 +411,18 @@ public partial class CharacterAnalysisModel : ViewModelBase, IEquatable<Characte
 
     public void UpdateAnalysis(TypographyFeatureInfo typography = null, DWriteFontFace fontFace = null)
     {
+        DWriteTypographyCollection col = null;
+        if (typography is not null)
+        {
+            col = new();
+            if (typography.Feature != DWriteTypographyFeatureName.None)
+                col.AddFeature(typography.Feature, typography.Parameter);
+        }
+        UpdateAnalysis(col, fontFace);
+    }
+
+    public void UpdateAnalysis(DWriteTypographyCollection typography, DWriteFontFace fontFace = null)
+    {
         Analysis = GetCharAnalysis(Char, fontFace ?? _vm?.SelectedFaceAnalysis?.ActiveFace ?? face.Face, typography);
         IsSvgChar = Analysis.GlyphFormats.Has(GlyphImageFormat.Svg);
         UpdateGlyphIndices();
@@ -438,6 +473,18 @@ public partial class CharacterAnalysisModel : ViewModelBase, IEquatable<Characte
 
     public DWriteTextLayoutAnalysis GetCharAnalysis(Character c, DWriteFontFace face, TypographyFeatureInfo typography = null)
     {
+        DWriteTypographyCollection col = null;
+        if (typography is not null)
+        {
+            col = new();
+            if (typography.Feature != DWriteTypographyFeatureName.None)
+                col.AddFeature(typography.Feature, typography.Parameter);
+        }
+        return GetCharAnalysis(c, face, col);
+    }
+
+    public DWriteTextLayoutAnalysis GetCharAnalysis(Character c, DWriteFontFace face, DWriteTypographyCollection typography)
+    {
         if (c is GlyphCharacter gc)
             return _interop.AnalyzeGlyphLayout(face, gc.GlyphIndex);
 
@@ -446,30 +493,13 @@ public partial class CharacterAnalysisModel : ViewModelBase, IEquatable<Characte
             FontFace = face,
             EnableColorFonts = true,
             FontSize = (float)Core.Converters.GetFontSize(Settings.GridSize),
-            //FontFamily = face.Source,
-            //FontStretch = face.DirectWriteProperties.Stretch,
-            //FontWeight = face.DirectWriteProperties.Weight,
-            //FontStyle = face.DirectWriteProperties.Style,
             RequestedHeight = Settings.GridSize,
             RequestedWidth = Settings.GridSize,
             Text = c.Char,
-            Typography = GetEffectiveTypography(typography)
+            Typography = typography ?? _vm?.SelectedCharTypographyCollection ?? _vm?.ActiveTypographyCollection ?? new()
         };
 
         return _interop.AnalyzeCharacterLayout(layoutDef);
-    }
-
-
-    private DWriteTypographyCollection GetEffectiveTypography(TypographyFeatureInfo typography = null)
-    {
-        if (typography == null)
-            typography = _vm.SelectedTypography.Feature;
-
-        DWriteTypographyCollection typo = new();
-        if (typography != null && typography.Feature != DWriteTypographyFeatureName.None)
-            typo.AddFeature(typography.Feature, 1u);
-
-        return typo;
     }
 
     #region Equality Overrides

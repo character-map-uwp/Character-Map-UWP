@@ -46,10 +46,19 @@ std::mutex& CompositionDeviceManager::GetRenderMutex()
     return s_renderMutex;
 }
 
+static std::once_flag s_dwriteFactoryOnce;
+
+void EnsureDWriteFactory()
+{
+    std::call_once(s_dwriteFactoryOnce, []()
+    {
+        DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory7), &CompositionDeviceManager::GetDWriteFactoryRef());
+    });
+}
+
 void CompositionDeviceManager::EnsureDevices()
 {
-    if (s_dwriteFactory == nullptr)
-        DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory7), &s_dwriteFactory);
+    EnsureDWriteFactory();
 
     if (s_d3dDevice != nullptr)
     {
@@ -130,10 +139,14 @@ ComPtr<ID2D1Factory5> CompositionDeviceManager::GetD2DFactory()
     return s_d2dFactory;
 }
 
+ComPtr<IDWriteFactory7>& CompositionDeviceManager::GetDWriteFactoryRef()
+{
+    return s_dwriteFactory;
+}
+
 ComPtr<IDWriteFactory7> CompositionDeviceManager::GetDWriteFactory()
 {
-    std::lock_guard<std::mutex> lock(s_mutex);
-    EnsureDevices();
+    EnsureDWriteFactory();
     return s_dwriteFactory;
 }
 
@@ -503,10 +516,24 @@ void CompositionDeviceManager::Trim()
     if (s_d2dDevice != nullptr)
         s_d2dDevice->ClearResources(0);
 
-    for (const auto& pair : s_graphicsDevices)
+    CoreDWTextServices::TrimOffDeviceRenderers();
+
+    for (auto it = s_graphicsDevices.begin(); it != s_graphicsDevices.end();)
     {
-        if (pair.second != nullptr)
-            pair.second->Trim();
+        if (it->second != nullptr)
+        {
+            try
+            {
+                it->second->Trim();
+                ++it;
+                continue;
+            }
+            catch (Platform::Exception^)
+            {
+                try { delete it->second; } catch (...) {}
+            }
+        }
+        it = s_graphicsDevices.erase(it);
     }
 
     // Release the isolated DWrite factory entirely. This is the only reliable way
@@ -593,6 +620,29 @@ bool CompositionDeviceManager::RenderGlyphToSurface(
     LONG requiredWidth, LONG requiredHeight,
     float scaleX, float scaleY)
 {
+    Windows::UI::Color foregroundColor = ExtractSolidColor(foreground, Windows::UI::Colors::White);
+    return RenderGlyphToSurface(
+        surface, preferredFormat, padLeft, padTop, baseline, rawFace, fontSize,
+        glyphIndices, glyphAdvances, glyphOffsets, glyphCount,
+        foregroundColor, simulations, requiredWidth, requiredHeight, scaleX, scaleY);
+}
+
+bool CompositionDeviceManager::RenderGlyphToSurface(
+    CompositionDrawingSurface^ surface,
+    GlyphImageFormat preferredFormat,
+    float padLeft, float padTop, float baseline,
+    IDWriteFontFace* rawFace,
+    FLOAT fontSize,
+    const UINT16* glyphIndices,
+    const FLOAT* glyphAdvances,
+    const DWRITE_GLYPH_OFFSET* glyphOffsets,
+    UINT32 glyphCount,
+    Windows::UI::Color foregroundColor,
+    Windows::UI::Xaml::Media::StyleSimulations simulations,
+    LONG requiredWidth, LONG requiredHeight,
+    float scaleX, float scaleY,
+    float drawOffsetX, float drawOffsetY)
+{
     if (surface == nullptr || rawFace == nullptr || glyphIndices == nullptr || glyphCount == 0 || requiredWidth <= 0 || requiredHeight <= 0)
         return false;
 
@@ -619,7 +669,9 @@ bool CompositionDeviceManager::RenderGlyphToSurface(
             d2dContext->Clear(D2D1::ColorF(0, 0, 0, 0));
             d2dContext->SetTransform(
                 D2D1::Matrix3x2F::Scale(scaleX, scaleY) *
-                D2D1::Matrix3x2F::Translation(static_cast<FLOAT>(updateOffset.x), static_cast<FLOAT>(updateOffset.y)));
+                D2D1::Matrix3x2F::Translation(
+                    static_cast<FLOAT>(updateOffset.x) + drawOffsetX,
+                    static_cast<FLOAT>(updateOffset.y) + drawOffsetY));
 
             DWRITE_GLYPH_RUN glyphRun{};
             glyphRun.fontFace = rawFace;
@@ -637,11 +689,11 @@ bool CompositionDeviceManager::RenderGlyphToSurface(
             D2D1_COLOR_F brushColor = D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f);
             if (!isMask)
             {
-                if (auto scb = dynamic_cast<Windows::UI::Xaml::Media::SolidColorBrush^>(foreground))
-                {
-                    auto c = scb->Color;
-                    brushColor = D2D1::ColorF(c.R / 255.0f, c.G / 255.0f, c.B / 255.0f, (c.A / 255.0f) * static_cast<float>(scb->Opacity));
-                }
+                brushColor = D2D1::ColorF(
+                    foregroundColor.R / 255.0f,
+                    foregroundColor.G / 255.0f,
+                    foregroundColor.B / 255.0f,
+                    foregroundColor.A / 255.0f);
             }
 
             ComPtr<ID2D1SolidColorBrush> d2dBrush;
@@ -704,6 +756,7 @@ void CompositionDeviceManager::EnsureSurfaceBrush(
     {
         surfaceBrush = compositor->CreateSurfaceBrush(surface);
         surfaceBrush->Stretch = CompositionStretch::None;
+        surfaceBrush->BitmapInterpolationMode = CompositionBitmapInterpolationMode::NearestNeighbor;
         surfaceBrush->HorizontalAlignmentRatio = 0.0f;
         surfaceBrush->VerticalAlignmentRatio = 0.0f;
     }

@@ -39,7 +39,7 @@
             <Flyout.FlyoutPresenterStyle>
                 <Style BasedOn="{StaticResource ThemeFlyoutStyle}" TargetType="FlyoutPresenter">
                     <Setter Property="RenderTransformOrigin" Value="0 0" />
-                    <Setter Property="Margin" Value="0 -4 0 0" />
+                    <Setter Property="Margin" Value="0 -8 0 0" />
                     <Setter Property="Width" Value="470" />
                     <Setter Property="MaxWidth" Value="470" />
                     <Setter Property="MinWidth" Value="470" />
@@ -177,7 +177,7 @@
 
         </Flyout>
 
-        <MenuFlyout
+        <!--<MenuFlyout
             x:Key="MainMenuFlyout"
             AreOpenCloseAnimationsEnabled="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
             MenuFlyoutPresenterStyle="{StaticResource FontListFlyoutStyle}"
@@ -280,7 +280,7 @@
                     <FontIcon core:Properties.ThemeIcon="About" FontSize="14" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
-        </MenuFlyout>
+        </MenuFlyout>-->
 
         <CollectionViewSource
             x:Key="GroupedFontList"
@@ -345,7 +345,9 @@
                         <Button
                             x:Name="MainMenuButton"
                             x:Uid="MenuButton"
+                            CornerRadius="4"
                             Flyout="{StaticResource AppMenuFlyout}"
+                            FontSize="16"
                             Foreground="{Binding ElementName=TitleButtonsPresenter, Path=Foreground}"
                             Style="{StaticResource TitleBarButtonStyle}"
                             d:ToolTipService.ToolTip="{core:Localizer Key=MenuButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
@@ -355,37 +357,18 @@
                                     x:Load="False"
                                     core:Properties.ThemeIcon="GlobalMenu"
                                     FontSize="{Binding ElementName=MainMenuButton, Path=FontSize}" />
-                                <muxc:AnimatedIcon
+
+                                <FontIcon
                                     x:Name="AnimatedMenuIcon"
                                     x:Load="False"
-                                    Height="16"
-                                    muxc:AnimatedIcon.State="{x:Bind MainMenuButton.(muxc:AnimatedIcon.State), Mode=OneWay}"
-                                    IsHitTestVisible="False">
-                                    <av:AnimatedGlobalNavigationButtonVisualSource />
-                                    <muxc:AnimatedIcon.FallbackIconSource>
-                                        <muxc:FontIconSource
-                                            FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                            FontSize="{Binding ElementName=MainMenuButton, Path=FontSize}"
-                                            Glyph="{core:ThemeIconGlyph Icon=GlobalMenu}" />
-                                    </muxc:AnimatedIcon.FallbackIconSource>
-                                </muxc:AnimatedIcon>
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="16"
+                                    Glyph="{core:ThemeIconGlyph Icon=GlobalMenu}" />
+
                             </Grid>
                         </Button>
 
-                        <Button
-                            x:Name="OpenFontPaneButton"
-                            x:Uid="MenuToggle"
-                            core:Properties.ClickAnimation="Text"
-                            Click="OpenFontPaneButton_Click"
-                            Content="&#xE8C4;"
-                            Foreground="{Binding ElementName=TitleButtonsPresenter, Path=Foreground}"
-                            Style="{StaticResource TitleBarButtonStyle}"
-                            Visibility="Collapsed"
-                            d:ToolTipService.ToolTip="{core:Localizer Key=MenuToggle/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
-                            <Button.KeyboardAccelerators>
-                                <KeyboardAccelerator Key="L" Modifiers="Control" />
-                            </Button.KeyboardAccelerators>
-                        </Button>
+
                     </StackPanel>
 
                 </StackPanel>
@@ -438,7 +421,10 @@
             Tag="{x:Null}" />
 
         <!--  Main Content  -->
-        <Grid Grid.Row="1" Grid.ColumnSpan="3">
+        <Grid
+            x:Name="MainRoot"
+            Grid.Row="1"
+            Grid.ColumnSpan="3">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -453,6 +439,11 @@
                 Height="{x:Bind TitleBar.TemplateSettings.Height, Mode=OneWay}"
                 d:Height="32" />
 
+            <Border
+                x:Name="NavSelectorBackground"
+                x:Load="False"
+                Grid.RowSpan="2" />
+
             <controls:UXRadioButtons
                 x:Name="NavSelector"
                 x:Load="False"
@@ -463,105 +454,173 @@
                 core:Properties.CompositeTransform="True"
                 Background="Transparent"
                 BorderThickness="0"
+                ElementPrepared="NavSelector_ElementPrepared"
                 FontSize="8"
                 MaxColumns="1"
                 SelectedIndex="0"
-                SelectionChanged="UXRadioButtons_SelectionChanged"
+                SelectionChanged="NavSelector_SelectionChanged"
                 Visibility="Collapsed"
                 d:Visibility="Visible">
+                <controls:UXRadioButtons.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel
+                            ChildrenTransitions="{StaticResource RepositionTransitions}"
+                            Orientation="Vertical"
+                            Spacing="4" />
+                    </ItemsPanelTemplate>
+                </controls:UXRadioButtons.ItemsPanel>
                 <controls:SelectorVisualElement.ElementTemplate>
                     <DataTemplate>
-                        <controls:SelectorVisualElement BarSize="3 16" Style="{StaticResource VerticalRadioSelectorElementStyle}" />
+                        <controls:SelectorVisualElement
+                            BarSize="3 16"
+                            OffsetTransition="{StaticResource StandardTransition}"
+                            SizeTransition="{StaticResource StandardTransition}"
+                            Style="{StaticResource VerticalRadioSelectorElementStyle}" />
                     </DataTemplate>
                 </controls:SelectorVisualElement.ElementTemplate>
-                <Control.Resources>
-                    <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton">
+                <controls:UXRadioButtons.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem">
                         <Setter Property="helpers:FluentAnimation.PointerOverOffset" Value="-2" />
                         <Setter Property="MinWidth" Value="40" />
-                        <Setter Property="Width" Value="68" />
-                        <Setter Property="CornerRadius" Value="4" />
-                        <Setter Property="Height" Value="68" />
+                        <Setter Property="Width" Value="64" />
+                        <Setter Property="core:Properties.MaterialCornerStyle" Value="None" />
+                        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                        <Setter Property="Height" Value="60" />
                         <Setter Property="Padding" Value="0 4" />
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         <Setter Property="VerticalContentAlignment" Value="Stretch" />
                         <Setter Property="VerticalAlignment" Value="Stretch" />
-                        <Setter Property="FontSize" Value="10.5" />
                         <Setter Property="Background" Value="{ThemeResource DefaultHostBrush}" />
                         <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
                         <Setter Property="BorderThickness" Value="1" />
-                        <Setter Property="core:Properties.Color" Value="{ThemeResource SystemAccentColor}" />
+                        <Setter Property="PointerOverBrush" Value="{ThemeResource SystemControlForegroundAccentBrush}" />
                         <Setter Property="ContentTemplate">
                             <Setter.Value>
                                 <DataTemplate>
                                     <Grid>
+                                        <Grid.Resources>
+                                            <Storyboard x:Name="CompactState">
+                                                <ObjectAnimationUsingKeyFrames core:Properties.Target="Label.Visibility" core:Properties.Value="Collapsed" />
+                                                <ObjectAnimationUsingKeyFrames core:Properties.Target="Helper.ScaleXY" core:Properties.Value="0.8 0.8" />
+                                            </Storyboard>
+                                        </Grid.Resources>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="*" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
 
-                                        <FontIcon
+                                        <!--
+                                            This Border container is required is Parent TransitionCollection will
+                                            stomp all over our custom scale implicit animation collection
+                                        -->
+                                        <Border
                                             HorizontalAlignment="Center"
                                             VerticalAlignment="Center"
-                                            core:Properties.ThemeIcon="{Binding Icon}"
-                                            Foreground="{Binding ElementName=Label, Path=Foreground}" />
+                                            Transitions="{StaticResource RepositionTransitions}">
+                                            <FontIcon
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                core:Properties.ThemeIcon="{Binding Icon}"
+                                                helpers:ElementVisual.RelativeCenterPoint="0.5 0.5"
+                                                helpers:ElementVisual.ScaleTransition="{StaticResource StandardTransition}"
+                                                FontSize="20">
+                                                <helpers:ElementVisual.Helper>
+                                                    <helpers:ElementVisualHelper x:Name="Helper" />
+                                                </helpers:ElementVisual.Helper>
+                                            </FontIcon>
+                                        </Border>
 
                                         <TextBlock
                                             x:Name="Label"
                                             Grid.Row="1"
-                                            HorizontalAlignment="Center"
+                                            HorizontalAlignment="Stretch"
                                             VerticalAlignment="Bottom"
-                                            FontSize="11"
-                                            Text="{Binding DisplayName}" />
+                                            FontSize="10.333"
+                                            Text="{Binding DisplayName}"
+                                            TextAlignment="Center" />
                                     </Grid>
                                 </DataTemplate>
                             </Setter.Value>
                         </Setter>
                     </Style>
-                </Control.Resources>
-                <RadioButton IsChecked="True" Tag="MainPage">
+                </controls:UXRadioButtons.ItemContainerStyle>
+                <controls:UXRadioButtonsItem IsChecked="True" Tag="MainPage">
                     <m:NamedIcon
-                        DisplayName="Fonts"
+                        DisplayName="{core:Localizer Key=NavFontsLabel}"
                         Icon="CharacterMapView"
                         Id="MainPage" />
-                </RadioButton>
-                <RadioButton Tag="QuickCompareView">
+                </controls:UXRadioButtonsItem>
+                <controls:UXRadioButtonsItem Tag="QuickCompareView">
                     <m:NamedIcon
-                        DisplayName="Compare"
+                        DisplayName="{core:Localizer Key=CompareShortLabel}"
                         Icon="CompareFonts"
                         Id="QuickCompareView" />
-                </RadioButton>
-                <RadioButton Tag="CalligraphyView">
+                </controls:UXRadioButtonsItem>
+                <controls:UXRadioButtonsItem Tag="CalligraphyView">
                     <m:NamedIcon
-                        DisplayName="Calligraphy"
+                        DisplayName="{core:Localizer Key=CalligraphyLabel/Text}"
                         Icon="Calligraphy"
                         Id="CalligraphyView" />
-                </RadioButton>
-                <RadioButton Tag="SettingsView">
+                </controls:UXRadioButtonsItem>
+                <controls:UXRadioButtonsItem
+                    x:Name="NavItemSettings"
+                    x:Load="False"
+                    Tag="SettingsView">
                     <m:NamedIcon
-                        DisplayName="Settings"
+                        DisplayName="{core:Localizer Key=SettingsHeader/Text}"
                         Icon="Settings"
                         Id="SettingsView" />
-                </RadioButton>
+                </controls:UXRadioButtonsItem>
             </controls:UXRadioButtons>
+
+
+            <controls:UXButton
+                x:Name="TitleShowPaneButton"
+                x:Uid="BtnShowPane"
+                Grid.Row="1"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Bottom"
+                Click="TogglePane_Click"
+                Style="{StaticResource DefaultThemeAppBarButtonStyle}"
+                Visibility="{Binding ElementName=SplitViewShim, Path=TitleShowPaneVisibility}">
+                <FontIcon
+                    FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                    FontSize="18"
+                    Glyph="&#xE89F;" />
+            </controls:UXButton>
 
             <views:MainPresenter
                 x:Name="NavPresenter"
                 Grid.RowSpan="2"
                 Grid.Column="1"
                 core:Properties.UseStandardReposition="true"
+                MainPage="{Binding ElementName=PageRoot}"
                 Navigated="OnPresenterNavigated">
+                <Control.Resources>
+                    <views:SplitViewSettings
+                        x:Name="SplitViewShim"
+                        FontsTabContainerMargin="6 0 0 0"
+                        OverlayPaneRootBackground="{ThemeResource PaneCollapsedBackgroundBrush}" />
+                </Control.Resources>
                 <!--<ContentControl.ContentTransitions>
                     <EntranceThemeTransition FromHorizontalOffset="0" FromVerticalOffset="200" />
                 </ContentControl.ContentTransitions>-->
                 <controls:ExtendedSplitView
                     x:Name="SplitView"
                     x:FieldModifier="public"
+                    Margin="{Binding ElementName=SplitViewShim, Path=Margin}"
                     Background="{x:Null}"
-                    DisplayMode="Inline"
+                    DisplayMode="{Binding ElementName=SplitViewShim, Path=DisplayMode}"
                     EnableAnimation="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
-                    IsPaneOpen="True"
+                    IsEnabled="{Binding ElementName=SplitViewShim, Path=IsEnabled}"
+                    IsPaneOpen="{Binding ElementName=SplitViewShim, Path=IsPaneOpen, Mode=TwoWay}"
+                    Opacity="{Binding ElementName=SplitViewShim, Path=Opacity}"
                     OpenPaneLength="{StaticResource SplitViewPaneWidth}"
-                    PaneBackground="{x:Null}">
+                    PaneBackground="{x:Null}"
+                    Visibility="{Binding ElementName=SplitViewShim, Path=Visibility}"
+                    d:DisplayMode="Inline"
+                    d:IsPaneOpen="True"
+                    d:Visibility="Visible">
                     <SplitView.Pane>
                         <Grid x:Name="PaneRoot">
                             <Grid.RowDefinitions>
@@ -584,11 +643,10 @@
 
                             <Border
                                 x:Name="OverlayPaneRootBackground"
-                                x:Load="False"
                                 Grid.RowSpan="5"
-                                Background="{ThemeResource PaneCollapsedBackgroundBrush}"
+                                Background="{Binding ElementName=SplitViewShim, Path=OverlayPaneRootBackground}"
                                 IsHitTestVisible="False"
-                                Visibility="Collapsed" />
+                                Visibility="{Binding ElementName=SplitViewShim, Path=OverlayPaneRootBackgroundVisibility}" />
 
                             <!--  Pane Header Commands  -->
                             <Grid
@@ -601,7 +659,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <controls:UXButton
+                                <!--<controls:UXButton
                                     x:Name="SubMenuButton"
                                     Grid.Column="0"
                                     Width="{StaticResource TitleRowHeight}"
@@ -613,13 +671,13 @@
                                     Flyout="{StaticResource MainMenuFlyout}"
                                     Foreground="{ThemeResource AppBarItemForegroundThemeBrush}"
                                     Style="{StaticResource MapInfoButtonStyle}"
-                                    Visibility="Collapsed"
+                                    Visibility="{Binding ElementName=SplitViewShim, Path=SubMenuButtonVisibility}"
                                     d:Label="Open">
                                     <FontIcon
                                         FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                         FontSize="14"
                                         Glyph="&#xE700;" />
-                                </controls:UXButton>
+                                </controls:UXButton>-->
 
                                 <controls:UXButton
                                     x:Name="FontListFilter"
@@ -634,6 +692,7 @@
                                     core:Properties.PointerAnimationOffset="2"
                                     core:Properties.PointerOverAnimation="DropDownGlyph"
                                     core:Properties.SupportAnimatedIcon="False"
+                                    IsActive="{x:Bind ViewModel.IsFiltered, Mode=OneWay}"
                                     IsEnabled="{x:Bind ViewModel.CanFilter, Mode=OneWay}"
                                     Style="{StaticResource TransparentHintButton}"
                                     ToolTipService.Placement="Bottom">
@@ -936,6 +995,7 @@
                                                 x:Name="LstFontFamily"
                                                 core:Properties.ItemContainerBackgroundTransition="{StaticResource BackgroundTransition}"
                                                 core:Properties.ToolTipPlacement="Bottom"
+                                                core:Properties.ToolTipTemplate="{Binding ElementName=SplitViewShim, Path=FontListToolTipTemplate}"
                                                 ContainerContentChanging="LstFontFamily_ContainerContentChanging"
                                                 FontSize="{x:Bind FontListFontSize, Mode=OneWay}"
                                                 IsItemClickEnabled="False"
@@ -1083,30 +1143,19 @@
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Stretch"
                                     Click="TogglePane_Click"
-                                    Style="{StaticResource DefaultThemeAppBarButtonStyle}">
+                                    Style="{StaticResource DefaultThemeAppBarButtonStyle}"
+                                    Visibility="{Binding ElementName=SplitViewShim, Path=TitleHidePaneVisibility}">
                                     <FontIcon core:Properties.ThemeIcon="ClosePane" FontSize="18" />
                                 </controls:UXButton>
 
-                                <controls:UXButton
-                                    x:Name="TitleShowPaneButton"
-                                    x:Uid="BtnShowPane"
-                                    Grid.Column="1"
-                                    Width="45"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Stretch"
-                                    Click="TogglePane_Click"
-                                    Style="{StaticResource DefaultThemeAppBarButtonStyle}"
-                                    Visibility="Collapsed">
-                                    <FontIcon
-                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                        FontSize="18"
-                                        Glyph="&#xE89F;" />
-                                </controls:UXButton>
 
                             </Grid>
 
                         </Grid>
                     </SplitView.Pane>
+
+
+
 
                     <!--  FontMap Grid  -->
                     <Grid x:Name="SplitViewContentRoot" Loading="Grid_Loading">
@@ -1116,10 +1165,32 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition x:Name="CollapsedTabColumn" Width="0" />
+                            <ColumnDefinition x:Name="CollapsedTabColumn" Width="{Binding ElementName=SplitViewShim, Path=CollapsedTabColumnWidth}" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="{x:Bind TitleBar.TemplateSettings.RightColumnWidth, Mode=OneWay, FallbackValue=0}" d:Width="150" />
                         </Grid.ColumnDefinitions>
+
+
+                        <Button
+                            x:Name="OpenFontPaneButton"
+                            x:Uid="MenuToggle"
+                            Grid.Row="1"
+                            Width="40"
+                            Height="32"
+                            Padding="2 4 0 0"
+                            VerticalAlignment="Bottom"
+                            core:Properties.ClickAnimation="Text"
+                            Click="OpenFontPaneButton_Click"
+                            Content="&#xE8C4;"
+                            CornerRadius="{StaticResource ControlCornerRadius}"
+                            Foreground="{Binding ElementName=TitleButtonsPresenter, Path=Foreground}"
+                            Style="{StaticResource TitleBarButtonStyle}"
+                            Visibility="{Binding ElementName=SplitViewShim, Path=OpenFontPaneButtonVisibility}"
+                            d:ToolTipService.ToolTip="{core:Localizer Key=MenuToggle/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="L" Modifiers="Control" />
+                            </Button.KeyboardAccelerators>
+                        </Button>
 
                         <Rectangle
                             x:Name="NoTabsTitleBarSpacer"
@@ -1132,7 +1203,7 @@
                             x:Name="FontsTabContainer"
                             Grid.Row="1"
                             Grid.Column="1"
-                            Margin="6 0 0 0">
+                            Margin="{Binding ElementName=SplitViewShim, Path=FontsTabContainerMargin}">
                             <controls:ExtendedTabView
                                 x:Name="FontsTabBar"
                                 x:Load="False"
@@ -1171,35 +1242,38 @@
 
                                                     <FontIcon
                                                         x:Name="CharMapIcon"
-                                                        x:Load="{x:Bind IsCharMap}"
+                                                        x:Load="{x:Bind IsCharMap, FallbackValue=False}"
                                                         Margin="0 2 0 0"
                                                         core:Properties.ThemeIcon="CharacterMapView"
                                                         FontSize="12" />
 
                                                     <FontIcon
                                                         x:Name="TypeRampIcon"
-                                                        x:Load="{x:Bind IsTypeRamp}"
+                                                        x:Load="{x:Bind IsTypeRamp, FallbackValue=False}"
                                                         Margin="0 2 0 0"
                                                         core:Properties.ThemeIcon="TypeRampView"
                                                         FontSize="11" />
 
                                                     <FontIcon
                                                         x:Name="GlyphMapIcon"
-                                                        x:Load="{x:Bind IsGlyphMap}"
+                                                        x:Load="{x:Bind IsGlyphMap, FallbackValue=False}"
                                                         Margin="0 2 0 0"
                                                         core:Properties.ThemeIcon="GlyphMapView"
                                                         FontSize="11" />
 
                                                     <FontIcon
                                                         x:Name="LigatureMapIcon"
-                                                        x:Load="{x:Bind IsLigatures}"
+                                                        x:Load="{x:Bind IsLigatures, FallbackValue=False}"
                                                         Margin="0 2 0 0"
-                                                        core:Properties.ThemeIcon="GlyphMapView"
-                                                        FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                                        FontSize="11"
-                                                        Glyph="ffi"
-                                                        Typography.ContextualLigatures="True"
-                                                        Typography.DiscretionaryLigatures="True" />
+                                                        core:Properties.ThemeIcon="LigatureMapView"
+                                                        FontSize="11" />
+
+                                                    <FontIcon
+                                                        x:Name="OpenTypeIcon"
+                                                        x:Load="{x:Bind IsOpenType, FallbackValue=False}"
+                                                        Margin="0 2 0 0"
+                                                        core:Properties.ThemeIcon="OpenTypeView"
+                                                        FontSize="11" />
 
                                                     <TextBlock
                                                         x:Name="TitleText"
@@ -1318,6 +1392,7 @@
                             core:Properties.Tag="{x:Bind ViewModel}"
                             ContentTemplate="{StaticResource FontListToolTipTemplate}"
                             HorizontalOffset="4"
+                            IsEnabled="{Binding ElementName=SplitViewShim, Path=IsPaneOpen}"
                             Style="{StaticResource PreviewTipHighContrastStyle}"
                             Target="{x:Bind LstFontFamily}"
                             VerticalOffset="2" />
@@ -1332,7 +1407,7 @@
                             BorderThickness="1 0 1 1"
                             ContentTemplate="{StaticResource FontListItemToolTipTemplate}"
                             CornerRadius="0 4 4 4"
-                            HorizontalOffset="7"
+                            HorizontalOffset="0"
                             Placement="BottomEdgeLeftAligned"
                             Style="{StaticResource PreviewTipHighContrastStyle}"
                             Target="{x:Bind FontsTabBar}" />
@@ -1514,65 +1589,66 @@
             <VisualStateGroup x:Name="ViewStates">
                 <VisualState x:Name="CompactViewState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.IsPaneOpen" Value="False" />
-                        <Setter Target="SplitView.DisplayMode" Value="Overlay" />
-                        <Setter Target="CollapsedTabColumn.Width" Value="40" />
-                        <Setter Target="FontsTabContainer.Margin" Value="0 0 -24 0" />
-                        <Setter Target="SubMenuButton.Visibility" Value="Visible" />
-                        <Setter Target="MainMenuButton.Visibility" Value="Collapsed" />
-                        <Setter Target="OpenFontPaneButton.Visibility" Value="Visible" />
-                        <Setter Target="TitleHidePaneButton.Visibility" Value="Collapsed" />
-                        <Setter Target="TitleShowPaneButton.Visibility" Value="Collapsed" />
-                        <Setter Target="OverlayPaneRootBackground.Visibility" Value="Visible" />
-                        <Setter Target="PreviewTip.IsEnabled" Value="False" />
-                        <Setter Target="LstFontFamily.(core:Properties.ToolTipTemplate)" Value="{StaticResource FontListToolTipTemplate}" />
+                        <Setter Target="SplitViewShim.IsPaneOpen" Value="False" />
+                        <Setter Target="SplitViewShim.DisplayMode" Value="Overlay" />
+                        <Setter Target="SplitViewShim.CollapsedTabColumnWidth" Value="40" />
+                        <Setter Target="SplitViewShim.FontsTabContainerMargin" Value="0 0 -24 0" />
+                        <!--<Setter Target="SplitViewShim.SubMenuButtonVisibility" Value="Visible" />-->
+                        <Setter Target="MainMenuButton.Visibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.OpenFontPaneButtonVisibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.TitleHidePaneVisibility" Value="Collapsed" />
+                        <Setter Target="SplitViewShim.TitleShowPaneVisibility" Value="Collapsed" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackgroundVisibility" Value="Visible" />
+                        <!--<Setter Target="PreviewTip.IsEnabled" Value="False" />-->
+                        <Setter Target="SplitViewShim.FontListToolTipTemplate" Value="{StaticResource FontListToolTipTemplate}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="CollapsedViewState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.IsPaneOpen" Value="False" />
-                        <Setter Target="SplitView.DisplayMode" Value="Overlay" />
-                        <Setter Target="CollapsedTabColumn.Width" Value="40" />
-                        <Setter Target="FontsTabContainer.Margin" Value="0 0 -12 0" />
-                        <Setter Target="MainMenuButton.Visibility" Value="Collapsed" />
-                        <Setter Target="SubMenuButton.Visibility" Value="Visible" />
-                        <Setter Target="OpenFontPaneButton.Visibility" Value="Visible" />
-                        <Setter Target="TitleHidePaneButton.Visibility" Value="Collapsed" />
-                        <Setter Target="TitleShowPaneButton.Visibility" Value="Visible" />
-                        <Setter Target="OverlayPaneRootBackground.Visibility" Value="Visible" />
-                        <Setter Target="PreviewTip.IsEnabled" Value="False" />
-                        <Setter Target="LstFontFamily.(core:Properties.ToolTipTemplate)" Value="{StaticResource FontListToolTipTemplate}" />
+                        <Setter Target="SplitViewShim.IsPaneOpen" Value="False" />
+                        <Setter Target="SplitViewShim.DisplayMode" Value="Overlay" />
+                        <Setter Target="SplitViewShim.CollapsedTabColumnWidth" Value="40" />
+                        <Setter Target="SplitViewShim.FontsTabContainerMargin" Value="0 0 -12 0" />
+                        <!--<Setter Target="MainMenuButton.Visibility" Value="Collapsed" />-->
+                        <!--<Setter Target="SplitViewShim.SubMenuButtonVisibility" Value="Visible" />-->
+                        <Setter Target="SplitViewShim.OpenFontPaneButtonVisibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.TitleHidePaneVisibility" Value="Collapsed" />
+                        <Setter Target="SplitViewShim.TitleShowPaneVisibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackgroundVisibility" Value="Visible" />
+                        <!--<Setter Target="PreviewTip.IsEnabled" Value="False" />-->
+                        <Setter Target="SplitViewShim.FontListToolTipTemplate" Value="{StaticResource FontListToolTipTemplate}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="DefaultViewState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.IsPaneOpen" Value="True" />
-                        <Setter Target="SplitView.DisplayMode" Value="Inline" />
-                        <Setter Target="TitleHidePaneButton.Visibility" Value="Visible" />
-                        <Setter Target="TitleShowPaneButton.Visibility" Value="Collapsed" />
+                        <Setter Target="SplitViewShim.IsPaneOpen" Value="True" />
+                        <Setter Target="SplitViewShim.DisplayMode" Value="Inline" />
+                        <Setter Target="SplitViewShim.TitleHidePaneVisibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.TitleShowPaneVisibility" Value="Collapsed" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
             <VisualStateGroup x:Name="LoadingStates">
                 <VisualState x:Name="FontsLoadingState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.Opacity" Value="0" />
-                        <Setter Target="SplitView.IsEnabled" Value="False" />
+                        <Setter Target="MainRoot.Opacity" Value="0" />
+                        <Setter Target="SplitViewShim.Opacity" Value="0" />
+                        <Setter Target="SplitViewShim.IsEnabled" Value="False" />
                         <Setter Target="TitleButtonsPanel.Visibility" Value="Collapsed" />
-                        <Setter Target="TitleHidePaneButton.IsEnabled" Value="False" />
+                        <!--<Setter Target="TitleHidePaneButton.IsEnabled" Value="False" />
                         <Setter Target="TitleShowPaneButton.IsEnabled" Value="False" />
                         <Setter Target="TitleHidePaneButton.Opacity" Value="0" />
-                        <Setter Target="TitleShowPaneButton.Opacity" Value="0" />
+                        <Setter Target="TitleShowPaneButton.Opacity" Value="0" />-->
                         <Setter Target="TitleBar.(Canvas.ZIndex)" Value="9" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="FontsFailedState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.Visibility" Value="Collapsed" />
-                        <Setter Target="TitleHidePaneButton.IsEnabled" Value="False" />
+                        <Setter Target="SplitViewShim.Visibility" Value="Collapsed" />
+                        <!--<Setter Target="TitleHidePaneButton.IsEnabled" Value="False" />
                         <Setter Target="TitleShowPaneButton.IsEnabled" Value="False" />
                         <Setter Target="TitleHidePaneButton.Opacity" Value="0" />
-                        <Setter Target="TitleShowPaneButton.Opacity" Value="0" />
+                        <Setter Target="TitleShowPaneButton.Opacity" Value="0" />-->
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="FontsLoadedState">
@@ -1616,6 +1692,8 @@
                 <VisualState x:Name="DefaultThemeState">
                     <VisualState.Setters>
                         <Setter Target="PaneRootBackground.Background" Value="{ThemeResource DefaultHostBrush}" />
+                        <Setter Target="NavSelectorBackground.Background" Value="{ThemeResource DefaultHostBrush}" />
+                        <Setter Target="MainMenuButton.Height" Value="Auto" />
                         <Setter Target="MainMenuIcon.Visibility" Value="Visible" />
                         <Setter Target="SettingsButtonIcon.Visibility" Value="Visible" />
                     </VisualState.Setters>
@@ -1630,7 +1708,7 @@
                         <Setter Target="PageRoot.(muxc:BackdropMaterial.ApplyToRootOrPageBackground)" Value="True" />
                         <Setter Target="PaneRootBackground.Visibility" Value="Visible" />
                         <Setter Target="PaneRootBackground.CornerRadius" Value="0" />
-                        <Setter Target="OverlayPaneRootBackground.Background" Value="{ThemeResource SystemChromeMediumColor}" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackground" Value="{ThemeResource SystemChromeMediumColor}" />
                         <Setter Target="FontMap.Margin" Value="0 0 2 0" />
                         <Setter Target="FontMap.Padding" Value="0 0 0 4" />
                         <Setter Target="FontsTabBar.ExpansionButtonVisibility" Value="Visible" />
@@ -1662,12 +1740,12 @@
                         <Setter Target="PaneTitleBarSpacer.MaxHeight" Value="0" />
                         <Setter Target="NoTabsTitleBarSpacer.MaxHeight" Value="0" />
                         <Setter Target="FontMap.Margin" Value="0 0 8 0" />
-                        <Setter Target="SplitView.Margin" Value="0 0 0 0" />
+                        <Setter Target="SplitViewShim.Margin" Value="0 0 0 0" />
                         <Setter Target="PaneRoot.Padding" Value="8 0 0 0" />
                         <Setter Target="ClassicTitleTextLabel.Visibility" Value="Visible" />
                         <Setter Target="InlineLabelCount.Visibility" Value="Collapsed" />
                         <Setter Target="PaneRootBackground.Background" Value="{ThemeResource DefaultPageBackgroundBrush}" />
-                        <Setter Target="SubMenuButton.VerticalAlignment" Value="Center" />
+                        <!--<Setter Target="SubMenuButton.VerticalAlignment" Value="Center" />-->
                         <Setter Target="FontListFilter.VerticalAlignment" Value="Center" />
                         <Setter Target="RenameButton.Height" Value="26" />
                         <Setter Target="CollectionControlRow.Height" Value="64" />
@@ -1691,7 +1769,7 @@
                         <Setter Target="InlineLabelCount.Margin" Value="0 6 0 0" />
                         <Setter Target="PaneRootBackground.Visibility" Value="Collapsed" />
                         <Setter Target="LayoutRoot.Background" Value="{ThemeResource DefaultPageBackgroundBrush}" />
-                        <Setter Target="OverlayPaneRootBackground.Background" Value="White" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackground" Value="White" />
                         <!--<Setter Target="FontListFilter.Foreground" Value="Black" />-->
                     </VisualState.Setters>
                 </VisualState>
@@ -1708,7 +1786,7 @@
                         <Setter Target="SettingsButtonIcon.Visibility" Value="Visible" />
                         <Setter Target="PaneRootBackground.Visibility" Value="Visible" />
                         <Setter Target="PaneRootBackground.CornerRadius" Value="0" />
-                        <Setter Target="OverlayPaneRootBackground.Background" Value="{ThemeResource SystemChromeMediumColor}" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackground" Value="{ThemeResource SystemChromeMediumColor}" />
                         <Setter Target="FontMap.Margin" Value="0 0 2 0" />
                         <Setter Target="FontMap.Padding" Value="0 0 0 4" />
                         <Setter Target="FontListFilter.(core:Properties.MaterialCornerStyle)" Value="FlatLeft" />
@@ -1769,8 +1847,8 @@
                 <VisualState x:Name="WindowState" />
                 <VisualState x:Name="FullscreenState">
                     <VisualState.Setters>
-                        <Setter Target="ToggleFullscreenIcon.Glyph" Value="{core:ThemeIconGlyph Icon=ExitFullscreen}" />
-                        <Setter Target="FullscreenLabel.Glyph" Value="{core:ThemeIconGlyph Icon=ExitFullscreen}" />
+                        <Setter Target="ToggleFullscreenIcon.(core:Properties.ThemeIcon)" Value="50" />
+                        <Setter Target="FullscreenLabel.Icon" Value="50" />
                         <Setter Target="FullscreenLabel.Title" Value="{core:Localizer Key='RestoreLabel/Text'}" />
                     </VisualState.Setters>
                 </VisualState>

@@ -38,6 +38,12 @@ namespace CharacterMapCX
             Windows::Foundation::Rect rect,
             Windows::UI::Xaml::CornerRadius cornerRadius);
 
+        static D2DPathGeometry^ CreateRoundedRectangleRing(
+            Windows::Foundation::Rect outerRect,
+            Windows::UI::Xaml::CornerRadius outerCornerRadius,
+            Windows::Foundation::Rect innerRect,
+            Windows::UI::Xaml::CornerRadius innerCornerRadius);
+
     internal:
         ID2D1PathGeometry* GetGeometry() { return m_geometry.Get(); }
 

@@ -8,6 +8,7 @@
     xmlns:h="using:CharacterMap.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:CharacterMap.Models"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:toolkit="using:Microsoft.Toolkit.Uwp.UI.Controls"
     mc:Ignorable="d">
 
@@ -342,13 +343,14 @@
         <Setter Property="TitleBarHeight" Value="32" />
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="CloseGlyph" Value="{core:ThemeIconGlyph Icon=ViewClose}" />
+        <Setter Property="BackgroundTransition" Value="{StaticResource RootBackgroundTransition}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="controls:ModalPagePresenter">
                     <Grid
                         x:Name="Root"
                         Background="{TemplateBinding Background}"
-                        BackgroundTransition="{StaticResource RootBackgroundTransition}"
+                        BackgroundTransition="{TemplateBinding BackgroundTransition}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}">
 
@@ -671,7 +673,18 @@
         <Setter Property="FontSize" Value="12" />
         <Setter Property="VerticalAlignment" Value="Bottom" />
         <Setter Property="Foreground" Value="{ThemeResource ComboBoxDropDownGlyphForeground}" />
-        <Setter Property="Content" Value="{core:ThemeIconElement Icon=Add}" />
+        <Setter Property="Content">
+            <Setter.Value>
+                <core:ThemeIcon>Add</core:ThemeIcon>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <FontIcon core:Properties.ThemeIcon="Add" Style="{StaticResource ThemeFontIconStyle}" />
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="controls:CharacterPickerButton">
@@ -684,6 +697,7 @@
                         BorderBrush="{Binding Target.BorderBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
                         BorderThickness="{TemplateBinding BorderThickness}"
                         Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
                         CornerRadius="{TemplateBinding CornerRadius}"
                         FontSize="{TemplateBinding FontSize}"
                         Foreground="{TemplateBinding Foreground}"
@@ -898,7 +912,6 @@
                             ItemMargin="4"
                             ItemSize="40"
                             ItemTypography="{Binding Options.DXTypography, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                            ItemsSource="{Binding Options.Face.Characters, RelativeSource={RelativeSource Mode=TemplatedParent}}"
                             SelectionMode="Single"
                             ShowColorGlyphs="{Binding Options.IsColorRenderingEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}">
                             <GridView.ItemsPanel>
@@ -956,10 +969,10 @@
     <Style TargetType="controls:InfoBar">
         <Setter Property="Background" Value="{ThemeResource InfoBarBackgroundBrush}" />
         <Setter Property="CornerRadius" Value="{StaticResource InfoBarCornerRadius}" />
-        <Setter Property="Padding" Value="8 4 8 6" />
+        <Setter Property="Padding" Value="12 8 12 10" />
         <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
         <Setter Property="Margin" Value="6 12 0 0" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="13" />
         <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
         <Setter Property="Foreground" Value="White" />
         <Setter Property="Template">
@@ -980,7 +993,7 @@
 
                             <FontIcon
                                 Margin="0 1 0 0"
-                                FontSize="13.333"
+                                FontSize="16.333"
                                 Glyph="{core:ThemeIconGlyph Icon=FontInfo}"
                                 Style="{StaticResource ThemeFontIconStyle}" />
 
@@ -1012,7 +1025,7 @@
                         Background="{TemplateBinding Background}"
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}">
-                        <TextBlock x:Uid="GlyphNameToggleHeader" Style="{StaticResource HeaderStyle}" />
+                        <TextBlock x:Uid="GlyphNameToggleHeader" Style="{StaticResource SubHeaderStyle}" />
 
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
@@ -1489,6 +1502,10 @@
                 <ControlTemplate TargetType="controls:SmoothBorder">
                     <Grid>
                         <Border x:Name="BorderPresenter" />
+                        <Border
+                            x:Name="BackgroundPresenter"
+                            IsHitTestVisible="False"
+                            Visibility="Collapsed" />
                         <ContentPresenter
                             x:Name="Presenter"
                             Padding="{TemplateBinding Padding}"
@@ -1508,11 +1525,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="controls:FontOptionsButton">
-                    <Button
+                    <controls:UXButton
                         x:Name="RootButton"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        Style="{StaticResource DefaultThemeButtonStyle}">
+                        h:FluentAnimation.PointerOver="Glyph"
+                        Control.IsTemplateFocusTarget="True"
+                        Style="{StaticResource DefaultThemeButtonStyle}"
+                        Tag="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=TemplateSettings}">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -1523,6 +1543,7 @@
                                 Text="{TemplateBinding DisplayText}"
                                 TextTrimming="CharacterEllipsis" />
                             <FontIcon
+                                x:Name="Glyph"
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
                                 core:Properties.ThemeIcon="ChevronDown"
@@ -1530,22 +1551,24 @@
                                 Opacity="0.7" />
                         </Grid>
 
-                        <Button.Resources>
+                        <controls:UXButton.Resources>
                             <Style x:Key="FontOptionsFlyoutStyle" BasedOn="{StaticResource ThemeFlyoutStyle}" TargetType="FlyoutPresenter">
-                                <Setter Property="Padding" Value="16" />
+                                <Setter Property="Padding" Value="0" />
                                 <Setter Property="MinWidth" Value="300" />
-                                <Setter Property="MaxWidth" Value="360" />
-                                <Setter Property="IsDefaultShadowEnabled" Value="True" />
+                                <Setter Property="MaxWidth" Value="400" />
+                                <Setter Property="Margin" Value="0" />
+                                <Setter Property="RenderTransformOrigin" Value="0 0" />
                             </Style>
-                        </Button.Resources>
+                        </controls:UXButton.Resources>
 
-                        <Button.Flyout>
+                        <controls:UXButton.Flyout>
                             <Flyout
                                 x:Name="OptionsFlyout"
+                                core:Properties.ResetScrollOnOpen="True"
                                 core:Properties.UseExpandContractAnimation="True"
                                 FlyoutPresenterStyle="{StaticResource FontOptionsFlyoutStyle}"
                                 Placement="BottomEdgeAlignedLeft"
-                                ShouldConstrainToRootBounds="True">
+                                ShouldConstrainToRootBounds="False">
                                 <ContentControl
                                     x:Name="FlyoutHost"
                                     HorizontalAlignment="Stretch"
@@ -1553,7 +1576,7 @@
                                     VerticalContentAlignment="Stretch">
                                     <ContentControl.Template>
                                         <ControlTemplate TargetType="ContentControl">
-                                            <ScrollViewer MaxHeight="520" VerticalScrollBarVisibility="Auto">
+                                            <ScrollViewer DataContext="{Binding ElementName=RootButton, Path=Tag}" VerticalScrollBarVisibility="Auto">
                                                 <VisualStateManager.VisualStateGroups>
                                                     <VisualStateGroup x:Name="AxisStates">
                                                         <VisualState x:Name="NoAxesState" />
@@ -1575,38 +1598,43 @@
                                                         <VisualState x:Name="NoTypographyState" />
                                                         <VisualState x:Name="HasTypographyState">
                                                             <VisualState.Setters>
-                                                                <Setter Target="TypographyComboBox.Visibility" Value="Visible" />
+                                                                <Setter Target="TypographySelector.Visibility" Value="Visible" />
                                                             </VisualState.Setters>
                                                         </VisualState>
                                                     </VisualStateGroup>
                                                 </VisualStateManager.VisualStateGroups>
 
-                                                <StackPanel Spacing="12">
-                                                    <ComboBox
+                                                <StackPanel Margin="16" Spacing="12">
+                                                    <controls:UXComboBox
                                                         x:Name="FamilyComboBox"
+                                                        MaxWidth="400"
                                                         HorizontalAlignment="Stretch"
-                                                        Header="{core:Localizer Key=FontOptionsFamilyHeader}">
-                                                        <ComboBox.Resources>
+                                                        Header="{core:Localizer Key=FontOptionsFamilyHeader}"
+                                                        ItemsSource="{Binding FamilyItemsSource}">
+                                                        <controls:UXComboBox.Resources>
                                                             <converters:PreviewFontSourceConverter x:Key="PreviewFontSourceConverter" />
-                                                        </ComboBox.Resources>
-                                                        <ComboBox.ItemTemplate>
+                                                        </controls:UXComboBox.Resources>
+                                                        <controls:UXComboBox.ItemTemplate>
                                                             <DataTemplate>
                                                                 <TextBlock
                                                                     FontFamily="{Binding DefaultFace, Converter={StaticResource PreviewFontSourceConverter}}"
                                                                     Text="{Binding Name}"
                                                                     TextTrimming="CharacterEllipsis" />
                                                             </DataTemplate>
-                                                        </ComboBox.ItemTemplate>
-                                                    </ComboBox>
+                                                        </controls:UXComboBox.ItemTemplate>
+                                                    </controls:UXComboBox>
 
-                                                    <ComboBox
+                                                    <controls:UXComboBox
                                                         x:Name="FaceComboBox"
                                                         HorizontalAlignment="Stretch"
                                                         DisplayMemberPath="PreferredName"
-                                                        Header="{core:Localizer Key=FontFaceLabel/Text}" />
+                                                        Header="{core:Localizer Key=FontFaceLabel/Text}"
+                                                        IsEnabled="{Binding IsFaceSelectorEnabled}"
+                                                        ItemsSource="{Binding FaceItemsSource}" />
 
                                                     <StackPanel
                                                         x:Name="AxisPanel"
+                                                        x:Load="False"
                                                         Spacing="6"
                                                         Visibility="Collapsed">
                                                         <TextBlock
@@ -1614,7 +1642,7 @@
                                                             FontWeight="SemiBold"
                                                             Opacity="0.75"
                                                             Text="{core:Localizer Key=FontOptionsVariationAxesHeader}" />
-                                                        <ItemsControl x:Name="AxisItemsControl">
+                                                        <ItemsControl x:Name="AxisItemsControl" ItemsSource="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=TemplateSettings.AxisItems}">
                                                             <ItemsControl.ItemTemplate>
                                                                 <DataTemplate>
                                                                     <Grid Margin="0 0 0 2">
@@ -1625,8 +1653,8 @@
                                                                         <Slider
                                                                             Maximum="{Binding Maximum, Mode=OneTime}"
                                                                             Minimum="{Binding Minimum, Mode=OneTime}"
-                                                                            SmallChange="0.1"
-                                                                            StepFrequency="0.1"
+                                                                            SmallChange="{Binding StepFrequency, Mode=OneTime}"
+                                                                            StepFrequency="{Binding StepFrequency, Mode=OneTime}"
                                                                             Style="{StaticResource DefaultThemeSliderStyle}"
                                                                             Value="{Binding Value, Mode=TwoWay}">
                                                                             <Slider.Header>
@@ -1669,11 +1697,10 @@
                                                         d:OffContent="{core:Localizer Key=ColorGlyphToggle/OffContent}"
                                                         d:OnContent="{core:Localizer Key=ColorGlyphToggle/OnContent}" />
 
-                                                    <ComboBox
-                                                        x:Name="TypographyComboBox"
-                                                        HorizontalAlignment="Stretch"
-                                                        DisplayMemberPath="DisplayName"
-                                                        Header="{core:Localizer Key=FontOptionsTypographyHeader}"
+                                                    <controls:OpenTypeFeatureSelector
+                                                        x:Name="TypographySelector"
+                                                        x:Load="False"
+                                                        FeatureSet="{Binding TypographySet}"
                                                         Visibility="Collapsed" />
                                                 </StackPanel>
                                             </ScrollViewer>
@@ -1681,11 +1708,395 @@
                                     </ContentControl.Template>
                                 </ContentControl>
                             </Flyout>
-                        </Button.Flyout>
-                    </Button>
+                        </controls:UXButton.Flyout>
+                    </controls:UXButton>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
+
+    <Style TargetType="controls:GlyphBoundsSelector">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:GlyphBoundsSelector">
+                    <Grid
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="MetricsEnabledStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="0:0:0.15" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="MetricsEnabled" />
+                                <VisualState x:Name="MetricsDisabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="OpacityPanel.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <StackPanel>
+                            <StackPanel.Resources>
+                                <Style BasedOn="{StaticResource LongToggleSwitchStyle}" TargetType="ToggleSwitch">
+                                    <Setter Property="h:FluentAnimation.PointerOver" Value="HeaderContentPresenter" />
+                                    <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
+                                    <Setter Property="h:FluentAnimation.UsePointerOver" Value="True" />
+                                </Style>
+                            </StackPanel.Resources>
+
+                            <ToggleSwitch
+                                x:Name="MapGlyphBoundsToggle"
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Header="{core:Localizer Key=GlyphBoundsShowMetricsLabel}"
+                                IsOn="{Binding Options.IsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />
+
+                            <controls:LayoutPanel Margin="0 0 0 12" Visibility="{Binding TemplateSettings.OptionsVisibility, RelativeSource={RelativeSource Mode=TemplatedParent}, FallbackValue=Visible, TargetNullValue=Visible}">
+                                <controls:LayoutPanel.Layout>
+                                    <muxc:UniformGridLayout
+                                        ItemsStretch="Fill"
+                                        MaximumRowsOrColumns="2"
+                                        MinColumnSpacing="8"
+                                        MinRowSpacing="0" />
+                                </controls:LayoutPanel.Layout>
+                                <ToggleSwitch
+                                    x:Name="AscentToggle"
+                                    AutomationProperties.Name="{Binding Options.AscentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsOn="{Binding Options.ShowAscent, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.AscentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.AscentBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
+                                <ToggleSwitch
+                                    x:Name="CapHeightToggle"
+                                    AutomationProperties.Name="{Binding Options.CapHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsOn="{Binding Options.ShowCapHeight, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.CapHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.CapHeightBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
+                                <ToggleSwitch
+                                    x:Name="DescentToggle"
+                                    AutomationProperties.Name="{Binding Options.DescentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsOn="{Binding Options.ShowDescent, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.DescentLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.DescentBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
+                                <ToggleSwitch
+                                    x:Name="XHeightToggle"
+                                    AutomationProperties.Name="{Binding Options.XHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsOn="{Binding Options.ShowXHeight, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.XHeightLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.XHeightBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
+                                <ToggleSwitch
+                                    x:Name="AdvanceBoundsToggle"
+                                    AutomationProperties.Name="{Binding Options.AdvanceBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsOn="{Binding Options.ShowAdvanceBounds, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.AdvanceBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.AdvanceBoundsBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
+                                <ToggleSwitch
+                                    x:Name="InkBoundsToggle"
+                                    AutomationProperties.Name="{Binding Options.InkBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    IsOn="{Binding Options.ShowInkBounds, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}">
+                                    <ToggleSwitch.Header>
+                                        <StackPanel HorizontalAlignment="Left" Spacing="3">
+                                            <TextBlock Text="{Binding Options.InkBoundsLabel, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                            <Border
+                                                Height="2"
+                                                Background="{Binding Options.InkBoundsBrush, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                                CornerRadius="1" />
+                                        </StackPanel>
+                                    </ToggleSwitch.Header>
+                                </ToggleSwitch>
+                            </controls:LayoutPanel>
+
+                            <StackPanel
+                                x:Name="OpacityPanel"
+                                Margin="0 0 0 8"
+                                Visibility="{Binding TemplateSettings.OptionsVisibility, RelativeSource={RelativeSource Mode=TemplatedParent}, FallbackValue=Visible, TargetNullValue=Visible}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Text="{core:Localizer Key=GlyphBoundsOpacityLabel}" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Opacity="0.7"
+                                        Text="{Binding TemplateSettings.OpacityText, RelativeSource={RelativeSource Mode=TemplatedParent}}" />
+                                </Grid>
+                                <Slider
+                                    x:Name="OpacitySlider"
+                                    AutomationProperties.Name="{core:Localizer Key=GlyphBoundsOpacityLabel}"
+                                    IsEnabled="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    Maximum="100"
+                                    Minimum="10"
+                                    SnapsTo="StepValues"
+                                    StepFrequency="1"
+                                    Value="100" />
+                            </StackPanel>
+
+                            <!--<ToggleSwitch
+                                FontSize="14"
+                                FontWeight="Bold"
+                                Header="Enabled children"
+                                IsOn="{Binding TemplateSettings.ToggleIsEnabled, RelativeSource={RelativeSource Mode=TemplatedParent}, Mode=TwoWay, FallbackValue=False}" />-->
+
+                        </StackPanel>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="controls:OpenTypeFeatureSelector">
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:OpenTypeFeatureSelector">
+                    <Border
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}">
+                        <Border.Resources>
+                            <DataTemplate x:Key="ToggleHeaderTemplate">
+                                <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{Binding}" />
+                            </DataTemplate>
+
+                            <DataTemplate x:Key="ToggleOptionTemplate">
+                                <Grid
+                                    MinHeight="32"
+                                    Background="Transparent"
+                                    ToolTipService.ToolTip="{Binding Description}">
+                                    <!--<Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>-->
+                                    <!--<StackPanel
+                                        Margin="0 0 8 0"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="0">-->
+                                    <!--<TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="13"
+                                        Text=""
+                                        TextTrimming="CharacterEllipsis"
+                                        Typography.Capitals="SmallCaps" />-->
+                                    <!--<TextBlock
+                                            VerticalAlignment="Center"
+                                            FontFamily="Consolas"
+                                            FontSize="11"
+                                            Opacity="0.55"
+                                            Text="{Binding Tag}" />
+                                    </StackPanel>-->
+                                    <ToggleSwitch
+                                        Grid.Column="1"
+                                        MinWidth="0"
+                                        Padding="0"
+                                        VerticalAlignment="Center"
+                                        FontSize="13"
+                                        Header="{Binding DisplayName}"
+                                        IsOn="{Binding IsEnabled, Mode=TwoWay}"
+                                        OffContent=""
+                                        OnContent=""
+                                        Style="{StaticResource LongToggleSwitchStyle}" />
+                                </Grid>
+                            </DataTemplate>
+
+                            <DataTemplate x:Key="IndexedOptionTemplate">
+                                <Grid
+                                    MinHeight="36"
+                                    Margin="0 2"
+                                    Background="Transparent"
+                                    ToolTipService.ToolTip="{Binding Description}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <!--<StackPanel
+                                        Margin="0 0 8 0"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal"
+                                        Spacing="6">-->
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        FontSize="12.666"
+                                        Opacity="0.7"
+                                        Text="{Binding DisplayName}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <!--<TextBlock
+                                            VerticalAlignment="Center"
+                                            FontFamily="Consolas"
+                                            FontSize="11"
+                                            Opacity="0.55"
+                                            Text="{Binding Tag}" />
+                                    </StackPanel>-->
+                                    <controls:UXComboBox
+                                        Grid.Column="1"
+                                        MinWidth="96"
+                                        VerticalAlignment="Center"
+                                        DisplayMemberPath="DisplayName"
+                                        ItemsSource="{Binding ParameterChoices}"
+                                        SelectedItem="{Binding SelectedParameterChoice, Mode=TwoWay}" />
+                                </Grid>
+                            </DataTemplate>
+
+                            <controls:OpenTypeFeatureOptionTemplateSelector
+                                x:Key="OptionTemplateSelector"
+                                IndexedOptionTemplate="{StaticResource IndexedOptionTemplate}"
+                                ToggleOptionTemplate="{StaticResource ToggleOptionTemplate}" />
+
+                            <DataTemplate x:Key="ExclusiveGroupTemplate">
+                                <controls:UXComboBox
+                                    HorizontalAlignment="Stretch"
+                                    Header="{Binding Title}"
+                                    HeaderTemplate="{StaticResource ToggleHeaderTemplate}"
+                                    ItemsSource="{Binding ExclusiveChoices}"
+                                    SelectedItem="{Binding SelectedChoice, Mode=TwoWay}">
+                                    <controls:UXComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid>
+                                                <!--<Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>-->
+                                                <TextBlock
+                                                    VerticalAlignment="Center"
+                                                    Text="{Binding DisplayName}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                                <!--<TextBlock
+                                                    Grid.Column="1"
+                                                    Margin="8 0 0 0"
+                                                    VerticalAlignment="Center"
+                                                    FontFamily="Consolas"
+                                                    FontSize="11"
+                                                    Opacity="0.55"
+                                                    Text="{Binding Tag}"
+                                                    Visibility="{Binding TagVisibility}" />-->
+                                            </Grid>
+                                        </DataTemplate>
+                                    </controls:UXComboBox.ItemTemplate>
+                                </controls:UXComboBox>
+                            </DataTemplate>
+
+                            <DataTemplate x:Key="MultiSelectGroupTemplate">
+                                <StackPanel Spacing="0">
+                                    <Rectangle
+                                        Height="1"
+                                        Margin="0 4 0 10"
+                                        Fill="{ThemeResource ApplicationForegroundThemeBrush}"
+                                        Opacity="0.12"
+                                        Visibility="{Binding DescriptionVisibility}" />
+                                    <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{Binding Title}" />
+                                    <TextBlock
+                                        Margin="0 2 0 6"
+                                        FontSize="11"
+                                        Opacity="0.6"
+                                        Text="{Binding Description}"
+                                        TextWrapping="Wrap"
+                                        Visibility="{Binding DescriptionVisibility}" />
+                                    <ItemsControl ItemTemplateSelector="{StaticResource OptionTemplateSelector}" ItemsSource="{Binding Options}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="2" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+
+                            <controls:OpenTypeFeatureGroupTemplateSelector
+                                x:Key="GroupTemplateSelector"
+                                ExclusiveGroupTemplate="{StaticResource ExclusiveGroupTemplate}"
+                                MultiSelectGroupTemplate="{StaticResource MultiSelectGroupTemplate}" />
+                        </Border.Resources>
+
+                        <StackPanel Spacing="12">
+                            <Grid Visibility="{TemplateBinding HeaderVisibility}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    x:Uid="TypographyVariantsHeader"
+                                    Margin="0 4"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource TitleStyle}"
+                                    Text="{core:Localizer Key=TypographyVariantsHeader/Text}" />
+                                <Button
+                                    x:Uid="BtnReset"
+                                    Grid.Column="1"
+                                    Padding="12 2"
+                                    VerticalAlignment="Center"
+                                    Command="{Binding FeatureSet.ResetCommand, RelativeSource={RelativeSource Mode=TemplatedParent}}"
+                                    FontSize="12"
+                                    Style="{StaticResource ThemeTextBlockButtonStyle}"
+                                    Visibility="{Binding FeatureSet.ResetButtonVisibility, RelativeSource={RelativeSource Mode=TemplatedParent}, FallbackValue=Collapsed}"
+                                    d:Content="{core:Localizer Key=BtnReset/Content}" />
+                            </Grid>
+
+                            <ItemsControl ItemTemplateSelector="{StaticResource GroupTemplateSelector}" ItemsSource="{Binding FeatureSet.Groups, RelativeSource={RelativeSource Mode=TemplatedParent}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="12" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

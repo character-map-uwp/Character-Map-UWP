@@ -7,127 +7,284 @@ public partial class TypographySetter
 {
     public static void SetTypography(IXamlDirectObject o, DWriteTypographyFeatureName f, XamlDirect _xamlDirect)
     {
-        /* XAML Direct Helpers. Using XD is faster than setting Dependency Properties */
-        void Set(XamlPropertyIndex index, bool value)
-        {
-            _xamlDirect.SetBooleanProperty(o, index, value);
-        }
-        void SetE(XamlPropertyIndex index, uint e)
-        {
-            _xamlDirect.SetEnumProperty(o, index, e);
-        }
-        void SetI(XamlPropertyIndex index, bool val)
-        {
-            _xamlDirect.SetInt32Property(o, index, val ? 1 : 0);
-        }
-
-        /* TODO : ADD EASTASIAN TYPOGRAPY PROPERTIES */
-
-        /* Set CAPTIAL SPACING */
-        /* As Capital Spacing affects character spacing, it has no use when displaying single glyphs */
-        //Set(XamlPropertyIndex.Typography_CapitalSpacing, f == DWriteTypographyFeatureName.CapitalSpacing);
-
-        /* Set KERNING */
-        /* As Kerning affects character spacing, it has no use when displaying single glyphs */
-        //Set(XamlPropertyIndex.Typography_Kerning, f == DWriteTypographyFeatureName.Kerning);
-
-        /* Set SWASHES */
-        SetI(XamlPropertyIndex.Typography_StandardSwashes, f == DWriteTypographyFeatureName.Swash);
-        SetI(XamlPropertyIndex.Typography_ContextualSwashes, f == DWriteTypographyFeatureName.ContextualSwash);
-
-        /* Set ALTERNATES */
-        SetI(XamlPropertyIndex.Typography_AnnotationAlternates, f == DWriteTypographyFeatureName.AlternateAnnotationForms);
-        SetI(XamlPropertyIndex.Typography_StylisticAlternates, f == DWriteTypographyFeatureName.StylisticAlternates);
-        /* Contextual Alternates applies to combinations of characters, and as such has no purpose here yet */
-        Set(XamlPropertyIndex.Typography_ContextualAlternates, f == DWriteTypographyFeatureName.ContextualAlternates);
-
-        /* Set MATHEMATICAL GREEK */
-        Set(XamlPropertyIndex.Typography_MathematicalGreek, f == DWriteTypographyFeatureName.MathematicalGreek);
-
-        /* Set FORMS */
-        Set(XamlPropertyIndex.Typography_HistoricalForms, f == DWriteTypographyFeatureName.HistoricalForms);
-        Set(XamlPropertyIndex.Typography_CaseSensitiveForms, f == DWriteTypographyFeatureName.CaseSensitiveForms);
-        Set(XamlPropertyIndex.Typography_EastAsianExpertForms, f == DWriteTypographyFeatureName.ExpertForms);
-
-        /* Set SLASHED ZERO */
-        Set(XamlPropertyIndex.Typography_SlashedZero, f == DWriteTypographyFeatureName.SlashedZero);
-
-        /* Set LIGATURES */
-        /* Ligatures only apply to combinations of characters, and as such have no purpose here yet */
-        // Set(XamlPropertyIndex.Typography_StandardLigatures, f == DWriteTypographyFeatureName.StandardLigatures);
-        // Set(XamlPropertyIndex.Typography_ContextualLigatures, f == DWriteTypographyFeatureName.ContextualLigatures);
-        // Set(XamlPropertyIndex.Typography_HistoricalLigatures, f == DWriteTypographyFeatureName.HistoricalLigatures);
-        // Set(XamlPropertyIndex.Typography_DiscretionaryLigatures, f == DWriteTypographyFeatureName.DiscretionaryLigatures);
-
-        /* Set CAPITALS */
-        if (f == DWriteTypographyFeatureName.SmallCapitals)
-            SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.SmallCaps);
-        else if (f == DWriteTypographyFeatureName.SmallCapitalsFromCapitals)
-            SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.AllSmallCaps);
-        else if (f == DWriteTypographyFeatureName.PetiteCapitals)
-            SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.PetiteCaps);
-        else if (f == DWriteTypographyFeatureName.PetiteCapitalsFromCapitals)
-            SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.AllPetiteCaps);
-        else if (f == DWriteTypographyFeatureName.Titling)
-            SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.Titling);
-        else if (f == DWriteTypographyFeatureName.Unicase)
-            SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.Unicase);
+        if (f == DWriteTypographyFeatureName.None)
+            SetTypography(o, (IReadOnlyList<DWriteTypographyFeature>)[], _xamlDirect);
         else
-            SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.Normal);
+            SetTypography(o, [new DWriteTypographyFeature { Name = f, Parameter = 1u }], _xamlDirect);
+    }
 
-        /* Set NUMERAL ALIGNMENT */
-        /* Numeral Alignment only apply to combinations of characters, and as such have no purpose here yet */
-        //if (f == DWriteTypographyFeatureName.ProportionalFigures)
-        //    SetE(XamlPropertyIndex.Typography_NumeralAlignment, (uint)FontNumeralAlignment.Proportional);
-        //else if (f == DWriteTypographyFeatureName.TabularFigures)
-        //    SetE(XamlPropertyIndex.Typography_NumeralAlignment, (uint)FontNumeralAlignment.Tabular);
-        //else
+    public static void SetTypography(IXamlDirectObject o, DWriteTypographyCollection collection, XamlDirect _xamlDirect)
+    {
+        if (collection is null || collection.FeatureCount == 0)
+            SetTypography(o, (IReadOnlyList<DWriteTypographyFeature>)[], _xamlDirect);
+        else
+            SetTypography(o, collection.Features, _xamlDirect);
+    }
+
+    public static void SetTypography(IXamlDirectObject o, IReadOnlyList<TypographyFeatureInfo> features, XamlDirect _xamlDirect)
+    {
+        if (features is null || features.Count == 0)
+        {
+            SetTypography(o, (IReadOnlyList<DWriteTypographyFeature>)[], _xamlDirect);
+            return;
+        }
+
+        List<DWriteTypographyFeature> list = new(features.Count);
+        foreach (TypographyFeatureInfo f in features)
+        {
+            if (f is not null && f.Feature != DWriteTypographyFeatureName.None)
+                list.Add(new() { Name = f.Feature, Parameter = f.Parameter });
+        }
+
+        SetTypography(o, list, _xamlDirect);
+    }
+
+    public static void SetTypography(IXamlDirectObject o, IReadOnlyList<DWriteTypographyFeature> features, XamlDirect _xamlDirect)
+    {
+        void Set(XamlPropertyIndex index, bool value) => _xamlDirect.SetBooleanProperty(o, index, value);
+        void SetE(XamlPropertyIndex index, uint e) => _xamlDirect.SetEnumProperty(o, index, e);
+        void SetI(XamlPropertyIndex index, int val) => _xamlDirect.SetInt32Property(o, index, val);
+
+        // 1. Reset all XAML Typography properties to their OpenType / XAML defaults
+        Set(XamlPropertyIndex.Typography_CapitalSpacing, false);
+        Set(XamlPropertyIndex.Typography_Kerning, true);
+        SetI(XamlPropertyIndex.Typography_StandardSwashes, 0);
+        SetI(XamlPropertyIndex.Typography_ContextualSwashes, 0);
+        SetI(XamlPropertyIndex.Typography_AnnotationAlternates, 0);
+        SetI(XamlPropertyIndex.Typography_StylisticAlternates, 0);
+        Set(XamlPropertyIndex.Typography_ContextualAlternates, true);
+        Set(XamlPropertyIndex.Typography_MathematicalGreek, false);
+        Set(XamlPropertyIndex.Typography_HistoricalForms, false);
+        Set(XamlPropertyIndex.Typography_CaseSensitiveForms, false);
+        Set(XamlPropertyIndex.Typography_EastAsianExpertForms, false);
+        Set(XamlPropertyIndex.Typography_SlashedZero, false);
+        Set(XamlPropertyIndex.Typography_StandardLigatures, true);
+        Set(XamlPropertyIndex.Typography_ContextualLigatures, true);
+        Set(XamlPropertyIndex.Typography_HistoricalLigatures, false);
+        Set(XamlPropertyIndex.Typography_DiscretionaryLigatures, false);
+
+        SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.Normal);
+        SetE(XamlPropertyIndex.Typography_Fraction, (uint)FontFraction.Normal);
         SetE(XamlPropertyIndex.Typography_NumeralAlignment, (uint)FontNumeralAlignment.Normal);
+        SetE(XamlPropertyIndex.Typography_NumeralStyle, (uint)FontNumeralStyle.Normal);
+        SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Normal);
+        SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.Normal);
+        SetE(XamlPropertyIndex.Typography_EastAsianWidths, (uint)FontEastAsianWidths.Normal);
 
-        /* Set NUMERAL STYLE */
-        if (f == DWriteTypographyFeatureName.OldStyleFigures)
-            SetE(XamlPropertyIndex.Typography_NumeralStyle, (uint)FontNumeralStyle.OldStyle);
-        else if (f == DWriteTypographyFeatureName.LiningFigures)
-            SetE(XamlPropertyIndex.Typography_NumeralStyle, (uint)FontNumeralStyle.Lining);
-        else
-            SetE(XamlPropertyIndex.Typography_NumeralStyle, (uint)FontNumeralStyle.Normal);
+        Set(XamlPropertyIndex.Typography_StylisticSet1, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet2, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet3, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet4, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet5, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet6, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet7, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet8, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet9, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet10, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet11, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet12, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet13, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet14, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet15, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet16, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet17, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet18, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet19, false);
+        Set(XamlPropertyIndex.Typography_StylisticSet20, false);
 
-        /* Set VARIANTS */
-        if (f == DWriteTypographyFeatureName.Ordinals)
-            SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Ordinal);
-        else if (f == DWriteTypographyFeatureName.Superscript)
-            SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Superscript);
-        else if (f == DWriteTypographyFeatureName.Subscript)
-            SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Subscript);
-        else if (f == DWriteTypographyFeatureName.RubyNotationForms)
-            SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Ruby);
-        else if (f == DWriteTypographyFeatureName.ScientificInferiors)
-            SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Inferior);
-        else
-            SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Normal);
+        if (features is null || features.Count == 0)
+            return;
 
+        // 2. Cumulatively apply all active feature overrides
+        foreach (DWriteTypographyFeature item in features)
+        {
+            DWriteTypographyFeatureName f = item.Name;
+            bool enabled = item.Parameter != 0;
+            int paramInt = (int)item.Parameter;
 
-        /* Set STLYISTIC SETS */
-        Set(XamlPropertyIndex.Typography_StylisticSet1, f == DWriteTypographyFeatureName.StylisticSet1);
-        Set(XamlPropertyIndex.Typography_StylisticSet2, f == DWriteTypographyFeatureName.StylisticSet2);
-        Set(XamlPropertyIndex.Typography_StylisticSet3, f == DWriteTypographyFeatureName.StylisticSet3);
-        Set(XamlPropertyIndex.Typography_StylisticSet4, f == DWriteTypographyFeatureName.StylisticSet4);
-        Set(XamlPropertyIndex.Typography_StylisticSet5, f == DWriteTypographyFeatureName.StylisticSet5);
-        Set(XamlPropertyIndex.Typography_StylisticSet6, f == DWriteTypographyFeatureName.StylisticSet6);
-        Set(XamlPropertyIndex.Typography_StylisticSet7, f == DWriteTypographyFeatureName.StylisticSet7);
-        Set(XamlPropertyIndex.Typography_StylisticSet8, f == DWriteTypographyFeatureName.StylisticSet8);
-        Set(XamlPropertyIndex.Typography_StylisticSet9, f == DWriteTypographyFeatureName.StylisticSet9);
-        Set(XamlPropertyIndex.Typography_StylisticSet10, f == DWriteTypographyFeatureName.StylisticSet10);
-        Set(XamlPropertyIndex.Typography_StylisticSet11, f == DWriteTypographyFeatureName.StylisticSet11);
-        Set(XamlPropertyIndex.Typography_StylisticSet12, f == DWriteTypographyFeatureName.StylisticSet12);
-        Set(XamlPropertyIndex.Typography_StylisticSet13, f == DWriteTypographyFeatureName.StylisticSet13);
-        Set(XamlPropertyIndex.Typography_StylisticSet14, f == DWriteTypographyFeatureName.StylisticSet14);
-        Set(XamlPropertyIndex.Typography_StylisticSet15, f == DWriteTypographyFeatureName.StylisticSet15);
-        Set(XamlPropertyIndex.Typography_StylisticSet16, f == DWriteTypographyFeatureName.StylisticSet16);
-        Set(XamlPropertyIndex.Typography_StylisticSet17, f == DWriteTypographyFeatureName.StylisticSet17);
-        Set(XamlPropertyIndex.Typography_StylisticSet18, f == DWriteTypographyFeatureName.StylisticSet18);
-        Set(XamlPropertyIndex.Typography_StylisticSet19, f == DWriteTypographyFeatureName.StylisticSet19);
-        Set(XamlPropertyIndex.Typography_StylisticSet20, f == DWriteTypographyFeatureName.StylisticSet20);
+            switch (f)
+            {
+                case DWriteTypographyFeatureName.CapitalSpacing:
+                    Set(XamlPropertyIndex.Typography_CapitalSpacing, enabled);
+                    break;
+                case DWriteTypographyFeatureName.Kerning:
+                    Set(XamlPropertyIndex.Typography_Kerning, enabled);
+                    break;
+                case DWriteTypographyFeatureName.Swash:
+                    SetI(XamlPropertyIndex.Typography_StandardSwashes, paramInt);
+                    break;
+                case DWriteTypographyFeatureName.ContextualSwash:
+                    SetI(XamlPropertyIndex.Typography_ContextualSwashes, paramInt);
+                    break;
+                case DWriteTypographyFeatureName.AlternateAnnotationForms:
+                    SetI(XamlPropertyIndex.Typography_AnnotationAlternates, paramInt);
+                    break;
+                case DWriteTypographyFeatureName.StylisticAlternates:
+                    SetI(XamlPropertyIndex.Typography_StylisticAlternates, paramInt);
+                    break;
+                case DWriteTypographyFeatureName.ContextualAlternates:
+                    Set(XamlPropertyIndex.Typography_ContextualAlternates, enabled);
+                    break;
+                case DWriteTypographyFeatureName.MathematicalGreek:
+                    Set(XamlPropertyIndex.Typography_MathematicalGreek, enabled);
+                    break;
+                case DWriteTypographyFeatureName.HistoricalForms:
+                    Set(XamlPropertyIndex.Typography_HistoricalForms, enabled);
+                    break;
+                case DWriteTypographyFeatureName.CaseSensitiveForms:
+                    Set(XamlPropertyIndex.Typography_CaseSensitiveForms, enabled);
+                    break;
+                case DWriteTypographyFeatureName.ExpertForms:
+                    Set(XamlPropertyIndex.Typography_EastAsianExpertForms, enabled);
+                    break;
+                case DWriteTypographyFeatureName.SlashedZero:
+                    Set(XamlPropertyIndex.Typography_SlashedZero, enabled);
+                    break;
+
+                // Ligatures
+                case DWriteTypographyFeatureName.StandardLigatures:
+                    Set(XamlPropertyIndex.Typography_StandardLigatures, enabled);
+                    break;
+                case DWriteTypographyFeatureName.ContextualLigatures:
+                    Set(XamlPropertyIndex.Typography_ContextualLigatures, enabled);
+                    break;
+                case DWriteTypographyFeatureName.HistoricalLigatures:
+                    Set(XamlPropertyIndex.Typography_HistoricalLigatures, enabled);
+                    break;
+                case DWriteTypographyFeatureName.DiscretionaryLigatures:
+                    Set(XamlPropertyIndex.Typography_DiscretionaryLigatures, enabled);
+                    break;
+
+                // Capitals
+                case DWriteTypographyFeatureName.SmallCapitals when enabled:
+                    SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.SmallCaps);
+                    break;
+                case DWriteTypographyFeatureName.SmallCapitalsFromCapitals when enabled:
+                    SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.AllSmallCaps);
+                    break;
+                case DWriteTypographyFeatureName.PetiteCapitals when enabled:
+                    SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.PetiteCaps);
+                    break;
+                case DWriteTypographyFeatureName.PetiteCapitalsFromCapitals when enabled:
+                    SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.AllPetiteCaps);
+                    break;
+                case DWriteTypographyFeatureName.Titling when enabled:
+                    SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.Titling);
+                    break;
+                case DWriteTypographyFeatureName.Unicase when enabled:
+                    SetE(XamlPropertyIndex.Typography_Capitals, (uint)FontCapitals.Unicase);
+                    break;
+
+                // Fractions
+                case DWriteTypographyFeatureName.Fractions when enabled:
+                    SetE(XamlPropertyIndex.Typography_Fraction, (uint)FontFraction.Slashed);
+                    break;
+                case DWriteTypographyFeatureName.AlternativeFractions when enabled:
+                    SetE(XamlPropertyIndex.Typography_Fraction, (uint)FontFraction.Stacked);
+                    break;
+
+                // Numeral Alignment
+                case DWriteTypographyFeatureName.ProportionalFigures when enabled:
+                    SetE(XamlPropertyIndex.Typography_NumeralAlignment, (uint)FontNumeralAlignment.Proportional);
+                    break;
+                case DWriteTypographyFeatureName.TabularFigures when enabled:
+                    SetE(XamlPropertyIndex.Typography_NumeralAlignment, (uint)FontNumeralAlignment.Tabular);
+                    break;
+
+                // Numeral Style
+                case DWriteTypographyFeatureName.OldStyleFigures when enabled:
+                    SetE(XamlPropertyIndex.Typography_NumeralStyle, (uint)FontNumeralStyle.OldStyle);
+                    break;
+                case DWriteTypographyFeatureName.LiningFigures when enabled:
+                    SetE(XamlPropertyIndex.Typography_NumeralStyle, (uint)FontNumeralStyle.Lining);
+                    break;
+
+                // Variants
+                case DWriteTypographyFeatureName.Ordinals when enabled:
+                    SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Ordinal);
+                    break;
+                case DWriteTypographyFeatureName.Superscript when enabled:
+                    SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Superscript);
+                    break;
+                case DWriteTypographyFeatureName.Subscript when enabled:
+                    SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Subscript);
+                    break;
+                case DWriteTypographyFeatureName.RubyNotationForms when enabled:
+                    SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Ruby);
+                    break;
+                case DWriteTypographyFeatureName.ScientificInferiors when enabled:
+                    SetE(XamlPropertyIndex.Typography_Variants, (uint)FontVariants.Inferior);
+                    break;
+
+                // East Asian Language
+                case DWriteTypographyFeatureName.Jis78Forms when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.Jis78);
+                    break;
+                case DWriteTypographyFeatureName.Jis83Forms when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.Jis83);
+                    break;
+                case DWriteTypographyFeatureName.Jis90Forms when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.Jis90);
+                    break;
+                case DWriteTypographyFeatureName.Jis04Forms when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.Jis04);
+                    break;
+                case DWriteTypographyFeatureName.NlcKanjiForms when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.NlcKanji);
+                    break;
+                case DWriteTypographyFeatureName.HojoKanjiForms when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.HojoKanji);
+                    break;
+                case DWriteTypographyFeatureName.SimplifiedForms when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.Simplified);
+                    break;
+                case DWriteTypographyFeatureName.TraditionalForms when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.Traditional);
+                    break;
+                case DWriteTypographyFeatureName.TraditionalNameForms when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianLanguage, (uint)FontEastAsianLanguage.TraditionalNames);
+                    break;
+
+                // East Asian Widths
+                case DWriteTypographyFeatureName.FullWidth when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianWidths, (uint)FontEastAsianWidths.Full);
+                    break;
+                case DWriteTypographyFeatureName.HalfWidth when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianWidths, (uint)FontEastAsianWidths.Half);
+                    break;
+                case DWriteTypographyFeatureName.ProportionalWidths when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianWidths, (uint)FontEastAsianWidths.Proportional);
+                    break;
+                case DWriteTypographyFeatureName.ThirdWidths when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianWidths, (uint)FontEastAsianWidths.Third);
+                    break;
+                case DWriteTypographyFeatureName.QuarterWidths when enabled:
+                    SetE(XamlPropertyIndex.Typography_EastAsianWidths, (uint)FontEastAsianWidths.Quarter);
+                    break;
+
+                // Stylistic Sets
+                case DWriteTypographyFeatureName.StylisticSet1: Set(XamlPropertyIndex.Typography_StylisticSet1, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet2: Set(XamlPropertyIndex.Typography_StylisticSet2, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet3: Set(XamlPropertyIndex.Typography_StylisticSet3, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet4: Set(XamlPropertyIndex.Typography_StylisticSet4, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet5: Set(XamlPropertyIndex.Typography_StylisticSet5, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet6: Set(XamlPropertyIndex.Typography_StylisticSet6, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet7: Set(XamlPropertyIndex.Typography_StylisticSet7, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet8: Set(XamlPropertyIndex.Typography_StylisticSet8, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet9: Set(XamlPropertyIndex.Typography_StylisticSet9, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet10: Set(XamlPropertyIndex.Typography_StylisticSet10, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet11: Set(XamlPropertyIndex.Typography_StylisticSet11, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet12: Set(XamlPropertyIndex.Typography_StylisticSet12, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet13: Set(XamlPropertyIndex.Typography_StylisticSet13, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet14: Set(XamlPropertyIndex.Typography_StylisticSet14, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet15: Set(XamlPropertyIndex.Typography_StylisticSet15, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet16: Set(XamlPropertyIndex.Typography_StylisticSet16, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet17: Set(XamlPropertyIndex.Typography_StylisticSet17, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet18: Set(XamlPropertyIndex.Typography_StylisticSet18, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet19: Set(XamlPropertyIndex.Typography_StylisticSet19, enabled); break;
+                case DWriteTypographyFeatureName.StylisticSet20: Set(XamlPropertyIndex.Typography_StylisticSet20, enabled); break;
+            }
+        }
     }
 }
 
@@ -157,26 +314,17 @@ public partial class TypographySetter
         DWriteTypographyFeatureName.StylisticSet18,
         DWriteTypographyFeatureName.StylisticSet19,
         DWriteTypographyFeatureName.StylisticSet20,
-        //DWriteTypographyFeatureName.Kerning,
-        //DWriteTypographyFeatureName.CapitalSpacing,
         DWriteTypographyFeatureName.MathematicalGreek,
         DWriteTypographyFeatureName.HistoricalForms,
         DWriteTypographyFeatureName.CaseSensitiveForms,
         DWriteTypographyFeatureName.ExpertForms,
         DWriteTypographyFeatureName.SlashedZero,
-        //DWriteTypographyFeatureName.ContextualAlternates,
-        //DWriteTypographyFeatureName.StandardLigatures,
-        //DWriteTypographyFeatureName.ContextualLigatures,
-        //DWriteTypographyFeatureName.HistoricalLigatures,
-        //DWriteTypographyFeatureName.DiscretionaryLigatures,
         DWriteTypographyFeatureName.SmallCapitals,
         DWriteTypographyFeatureName.SmallCapitalsFromCapitals,
         DWriteTypographyFeatureName.PetiteCapitals,
         DWriteTypographyFeatureName.PetiteCapitalsFromCapitals,
         DWriteTypographyFeatureName.Titling,
         DWriteTypographyFeatureName.Unicase,
-        //DWriteTypographyFeatureName.ProportionalFigures,
-        //DWriteTypographyFeatureName.TabularFigures,
         DWriteTypographyFeatureName.OldStyleFigures,
         DWriteTypographyFeatureName.LiningFigures,
         DWriteTypographyFeatureName.Ordinals,
@@ -192,4 +340,10 @@ public partial class TypographySetter
 
     public static bool IsXamlSingleGlyphSupported(DWriteTypographyFeatureName feature)
         => _supportedSingleGlyphFeatures.Contains(feature);
+
+    public static bool IsXamlIndexedFeature(DWriteTypographyFeatureName feature)
+        => feature is DWriteTypographyFeatureName.Swash
+            or DWriteTypographyFeatureName.ContextualSwash
+            or DWriteTypographyFeatureName.AlternateAnnotationForms
+            or DWriteTypographyFeatureName.StylisticAlternates;
 }

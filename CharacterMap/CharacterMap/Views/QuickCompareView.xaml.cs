@@ -14,6 +14,7 @@ using Windows.UI.Xaml.Media.Animation;
 
 namespace CharacterMap.Views;
 
+[DependencyProperty<bool>("IsStandalone", true)]
 public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPresenter
 {
     public QuickCompareViewModel ViewModel { get; private set; }
@@ -23,8 +24,6 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
     private UWPNavigationHelper _navHelper { get; } = new();
 
     private ConnectedAnimation _titleAnimation;
-
-    public bool IsStandalone { get; set; } = true;
 
     public QuickCompareView(QuickCompareArgs args)
     {
@@ -50,16 +49,11 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
         this.Opacity = 0;
     }
 
-    protected override void OnLoading()
+    partial void OnIsStandaloneChanged(bool o, bool n)
     {
-
-        if (IsStandalone)
+        if (!n && ViewModel.Settings.UseMenuNavigationBar)
         {
-            ApplicationView.GetForCurrentView().SetDesiredBoundsMode(ApplicationViewBoundsMode.UseVisible);
-        }
-
-        if (IsStandalone is false && ViewModel.Settings.UseMenuNavigationBar)
-        {
+            Presenter.BackgroundTransition = null;
             Presenter.Background = null;
 
             if (ResourceHelper.AllowAnimation)
@@ -67,16 +61,26 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
         }
     }
 
+    protected override void OnLoading()
+    {
+        if (IsStandalone)
+            ApplicationView.GetForCurrentView().SetDesiredBoundsMode(ApplicationViewBoundsMode.UseVisible);
+    }
+
     protected override void OnLoaded(object sender, RoutedEventArgs e)
     {
         VisualStateManager.GoToState(this, NormalState.Name, false);
         _navHelper.Activate();
 
+        ViewModel.WindowTitle = Presenter.Title;
+
         if (IsStandalone)
         {
-            TitleBarHelper.SetTitle(Presenter.Title);
+            //TitleBarHelper.SetTitle(Presenter.Title);
             Register<AppNotificationMessage>(OnNotificationMessage);
         }
+        else
+            Presenter.SetTitleBar();
         
         Register<CollectionsUpdatedMessage>(HandleMessage);
         Register<CollectionRequestedMessage>(HandleMessage);
@@ -98,6 +102,9 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
     protected override void OnUnloaded(object sender, RoutedEventArgs e)
     {
         base.OnUnloaded(sender, e);
+
+        if (IsStandalone is false)
+            Presenter.RestoreTitleBar();
 
         // 0. Stop tracking bindings
         this.Bindings.StopTracking();
@@ -151,7 +158,7 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
 
         // 10. Title bar cleanup
         if (IsStandalone is false)
-            TitleBarHelper.RestoreDefaultTitleBar();
+            Presenter.RestoreTitleBar();
 
         // 11. Teardown ViewModel
         if (ViewModel is not null)
@@ -371,34 +378,6 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
         }
     }
 
-    private void Repeater_ElementPrepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
-    {
-        if (args.Element is SelectorItem b && b.Content is Panel g)
-        {
-            SetText(g, InputText.Text);
-            SetFlow(g, InputText.DetectedFlowDirection);
-            SetFontSize(g, FontSizeSlider.Value);
-        }
-        else if (args.Element is FrameworkElement p && GetTargets(p).FirstOrDefault() is DirectText d)
-        {
-            //if (t is DirectText d)
-            {
-                d.BlockUpdates = true;
-                SetText(d, InputText.Text);
-                SetFlow(d, InputText.DetectedFlowDirection);
-                d.FontSize = FontSizeSlider.Value;
-                d.SurfaceSize = GetTargetSurfaceSize(FontSizeSlider.Value);
-                d.Update();
-            }
-            //else
-            //{
-            //    SetText(t, InputText.Text);
-            //    SetFlow(t, InputText.DetectedFlowDirection);
-            //    SetFontSize(t, FontSizeSlider.Value);
-            //}
-        }
-    }
-
     private void Repeater_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
         if (args.InRecycleQueue)
@@ -413,7 +392,14 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
         }
 
         args.Handled = true;
+        args.ItemContainer.Tag = args.Item; // ContextMenu needs the source FontFamily, though the template wants FontFace
         object item = args.Item is CMFontFamily family ? family.DefaultFace : args.Item;
+
+        if (sender == DetailsRepeater)
+        {
+            Properties.SetSetContextFlyoutContext(args.ItemContainer, true);
+            Properties.SetTargetContextFlyout(args.ItemContainer, FaceContextFlyout);
+        }
 
         if (args.Phase == 1)
         {
@@ -534,7 +520,7 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
             ContextFlyout.SetItemsDataContext(b.Content);
             ContextFlyout.ShowAt(b);
         }
-        else if (sender is Button bu && bu.Content is CMFontFamily font)
+        else if (sender is SelectorItem bu && bu.Tag is CMFontFamily font)
         {
             // 1. Clear the context menu
             while (MainContextFlyout.Items.Count > 2)
@@ -547,7 +533,7 @@ public sealed partial class QuickCompareView : ViewBase, IInAppNotificationPrese
                 MainContextFlyout, font, ViewModel.SelectedCollection, ViewModel.FontListFilter);
 
             // 3. Show Flyout
-            MainContextFlyout.SetItemsDataContext(bu.Content);
+            MainContextFlyout.SetItemsDataContext(font);
             if (args.TryGetPosition(bu, out Point p))
                 MainContextFlyout.ShowAt(bu, p);
             else

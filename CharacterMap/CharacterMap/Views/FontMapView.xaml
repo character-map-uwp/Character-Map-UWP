@@ -64,8 +64,8 @@
                     <ColumnDefinition />
                     <ColumnDefinition />
                     <ColumnDefinition />
-                    <ColumnDefinition />
-                    <ColumnDefinition />
+                    <!--<ColumnDefinition />
+                    <ColumnDefinition />-->
                 </Grid.ColumnDefinitions>
                 <!--<AppBarButton
                     x:Name="MoreSwitchView"
@@ -103,24 +103,11 @@
                     core:Properties.ThemeIcon="EnableGrouping"
                     IsChecked="{x:Bind ViewModel.Settings.GroupCharacters, Mode=TwoWay}"
                     d:ToolTipService.ToolTip="{core:Localizer Key=CharacterGroupingToggle/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
-                <AppBarButton
-                    x:Name="IncreaseSizeButton"
-                    x:Uid="IncreaseSizeButton"
-                    Grid.Column="1"
-                    core:Properties.ThemeIcon="IncreaseFontSize"
-                    Click="{x:Bind ViewModel.IncreaseCharacterSize}"
-                    d:ToolTipService.ToolTip="{core:Localizer Key=IncreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
-                <AppBarButton
-                    x:Name="DecreaseSizeButton"
-                    x:Uid="DecreaseSizeButton"
-                    Grid.Column="2"
-                    core:Properties.ThemeIcon="DecreaseFontSize"
-                    Click="{x:Bind ViewModel.DecreaseCharacterSize}"
-                    d:ToolTipService.ToolTip="{core:Localizer Key=DecreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
+
                 <AppBarToggleButton
                     x:Name="ToggleCopyPaneButton"
                     x:Uid="ToggleCopyPaneButton"
-                    Grid.Column="3"
+                    Grid.Column="1"
                     core:Properties.ThemeIcon="BottomPane"
                     Checked="{x:Bind ViewModel.ShowCopyPane}"
                     Loaded="ToggleCopyPaneButton_Loaded"
@@ -129,7 +116,7 @@
                 <AppBarToggleButton
                     x:Name="TogglePaneButton"
                     x:Uid="TogglePaneButton"
-                    Grid.Column="4"
+                    Grid.Column="2"
                     core:Properties.ThemeIcon="RightPane"
                     Checked="{x:Bind ViewModel.ShowPane}"
                     Loaded="PaneButton_Loaded"
@@ -140,6 +127,32 @@
     </Control.Tag>
 
     <Control.Resources>
+
+        <SolidColorBrush
+            x:Key="SelectorFill"
+            x:Name="SelectorFill"
+            Color="{ThemeResource SystemAccentColor}" />
+
+        <cxc:GlyphBoundsOptions
+            x:Key="MapGlyphBoundsOptions"
+            x:Name="MapGlyphBoundsOptions"
+            AdvanceBoundsBrush="#80808080"
+            AdvanceBoundsLabel="{core:Localizer Key=GlyphBoundsLayoutBoundsLabel}"
+            AscentBrush="#FF107C10"
+            AscentLabel="{core:Localizer Key=GlyphBoundsAscentLabel}"
+            BaselineBrush="#FFE05286"
+            BaselineLabel="{core:Localizer Key=GlyphBoundsBaselineLabel}"
+            CapHeightBrush="#FF3B82F6"
+            CapHeightLabel="{core:Localizer Key=GlyphBoundsCapHeightLabel}"
+            DescentBrush="#FFF28C38"
+            DescentLabel="{core:Localizer Key=GlyphBoundsDescentLabel}"
+            DrawLinesOverGlyph="False"
+            InkBoundsBrush="#80E81123"
+            InkBoundsLabel="{core:Localizer Key=GlyphBoundsInkBoundsLabel}"
+            IsEnabled="{x:Bind ViewModel.Settings.DisplayMapGlyphBounds, Mode=TwoWay}"
+            LineThickness="1.5"
+            XHeightBrush="#FF00B7C3"
+            XHeightLabel="{core:Localizer Key=GlyphBoundsXHeightLabel}" />
 
         <DataTemplate x:Key="AxisItemTemplate" x:DataType="cx:DWriteFontAxis">
             <Grid Margin="0 0 0 2">
@@ -154,8 +167,8 @@
                     Grid.Column="1"
                     Maximum="{Binding Maximum, Mode=OneTime}"
                     Minimum="{Binding Minimum, Mode=OneTime}"
-                    SmallChange="0.1"
-                    StepFrequency="0.1"
+                    SmallChange="{Binding StepFrequency, Mode=OneTime}"
+                    StepFrequency="{Binding StepFrequency, Mode=OneTime}"
                     Style="{StaticResource DefaultThemeSliderStyle}"
                     ValueChanged="Slider_ValueChanged"
                     Value="{x:Bind Value, Mode=TwoWay}">
@@ -455,10 +468,10 @@
                 <!--  Left Content  -->
                 <ColumnDefinition Width="Auto" />
                 <!--  Font Name  -->
-                <ColumnDefinition Width="*" />
-                <!--  Font Import Button (Stand-alone Window)  -->
                 <ColumnDefinition Width="Auto" />
                 <!--  Search Box & Right Content  -->
+                <ColumnDefinition Width="*" />
+                <!--  Font Import Button (Stand-alone Window)  -->
                 <ColumnDefinition Width="Auto" />
                 <!--    -->
                 <ColumnDefinition Width="Auto" />
@@ -496,7 +509,7 @@
                 x:Name="ExternalPanel"
                 x:Load="{x:Bind ViewModel.IsExternalFile}"
                 Grid.Row="1"
-                Grid.Column="2"
+                Grid.Column="3"
                 Height="{StaticResource TitleRowHeight}"
                 HorizontalAlignment="Right"
                 core:Properties.UseStandardReposition="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
@@ -554,7 +567,7 @@
             <Grid
                 x:Name="SearchContainer"
                 Grid.Row="1"
-                Grid.Column="3"
+                Grid.Column="2"
                 HorizontalAlignment="Right"
                 VerticalAlignment="Top">
                 <Grid.ColumnDefinitions>
@@ -681,8 +694,8 @@
                 VerticalAlignment="Top"
                 Canvas.ZIndex="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
@@ -690,66 +703,38 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <controls:UXRadioButtons
-                    x:Name="ViewSelector"
-                    ColumnSpacing="0"
-                    Margin="12 0 0 0"
-                    VerticalAlignment="Center"
-                    MaxColumns="5"
-                    SelectedIndex="{x:Bind ToInt(ViewModel.DisplayMode), Mode=OneWay}"
-                    SelectedIndexChangedCommand="{x:Bind ViewModel.SetDisplayModeCommand}">
-                    <Control.Resources>
-                        <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton">
-                            <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
-                            <Setter Property="MinHeight" Value="40" />
-                            <Setter Property="MinWidth" Value="40" />
-                            <Setter Property="VerticalAlignment" Value="Stretch" />
-                            <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
-                        </Style>
-                    </Control.Resources>
-                    <FontIcon core:Properties.ThemeIcon="CharacterMapView">
-                        <FontIcon.Tag>
-                            <views:TitledDescription x:Uid="CharacterMapDescription" />
-                        </FontIcon.Tag>
-                    </FontIcon>
-                    <FontIcon core:Properties.ThemeIcon="GlyphMapView">
-                        <FontIcon.Tag>
-                            <views:TitledDescription x:Uid="GlyphMapDescription" />
-                        </FontIcon.Tag>
-                    </FontIcon>
-                    <FontIcon core:Properties.ThemeIcon="LigatureMapView">
-                        <FontIcon.Tag>
-                            <views:TitledDescription x:Uid="LigatureMapDescription" />
-                        </FontIcon.Tag>
-                    </FontIcon>
-                    <FontIcon core:Properties.ThemeIcon="OpenTypeView">
-                        <FontIcon.Tag>
-                            <views:TitledDescription Title="OpenType Substitutions" Description="See the OpenType glyph substitutions supported by this Font Face" />
-                        </FontIcon.Tag>
-                    </FontIcon>
-                    <FontIcon core:Properties.ThemeIcon="TypeRampView">
-                        <FontIcon.Tag>
-                            <views:TitledDescription x:Uid="TypeRampDescription" />
-                        </FontIcon.Tag>
-                    </FontIcon>
-                </controls:UXRadioButtons>
 
-                <Border Grid.Column="1" Style="{StaticResource ControlSurfaceBorderStyle}">
+
+                <controls:SmoothBorder
+                    Grid.Column="0"
+                    Margin="12 0 0 0"
+                    HorizontalAlignment="Left"
+                    Background="{ThemeResource DefaultHostBrush}"
+                    BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{ThemeResource ControlCornerRadius}">
+
                     <toolkit:WrapPanel
                         x:Name="OptionsPanel"
                         x:FieldModifier="public"
-                        HorizontalAlignment="Stretch"
-                        controls:PreviewTip.RegisterWith="{x:Bind PreviewTip}"
+                        HorizontalAlignment="Left"
                         Background="Transparent"
                         ChildrenTransitions="{x:Bind GetRepositionCollection(ViewModel.AllowAnimation), Mode=OneWay}"
-                        HorizontalSpacing="4"
                         Orientation="Horizontal">
+                        <Panel.Resources>
+                            <Style x:Key="KeyButton" BasedOn="{StaticResource MapInfoButtonStyle}" TargetType="controls:UXButton">
+                                <Setter Property="h:FluentAnimation.PointerOver" Value="FluentContentPresenter" />
+                                <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
+                                <Setter Property="VerticalAlignment" Value="Stretch" />
+                            </Style>
+                        </Panel.Resources>
+
                         <controls:UXComboBox
                             x:Name="WeightSelector"
+                            Height="40"
                             MinWidth="160"
                             VerticalAlignment="Center"
                             VerticalContentAlignment="Center"
-                            controls:PreviewTip.VerticalTranslation="2"
                             FontSize="12"
                             FontWeight="SemiBold"
                             IsEnabled="{Binding SelectedFont.Font.HasMultipleFaces}"
@@ -811,11 +796,60 @@
                             </ComboBox.ItemTemplateSelector>
                         </controls:UXComboBox>
 
+                        <AppBarSeparator controls:PreviewTip.Ignore="True" />
+
+                        <controls:UXRadioButtons
+                            x:Name="ViewSelector"
+                            ColumnSpacing="0"
+                            Margin="4 0 0 0"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            MaxColumns="5"
+                            SelectedIndex="{x:Bind ToInt(ViewModel.DisplayMode), Mode=OneWay}"
+                            SelectedIndexChangedCommand="{x:Bind ViewModel.SetDisplayModeCommand}">
+                            <controls:UXRadioButtons.ItemContainerStyle>
+                                <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem">
+                                    <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
+                                    <Setter Property="PointerOverBrush" Value="{StaticResource SelectorFill}" />
+                                    <Setter Property="MinHeight" Value="40" />
+                                    <Setter Property="MinWidth" Value="40" />
+                                    <Setter Property="VerticalAlignment" Value="Stretch" />
+                                    <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
+                                </Style>
+                            </controls:UXRadioButtons.ItemContainerStyle>
+                            <FontIcon core:Properties.ThemeIcon="CharacterMapView" FontSize="16">
+                                <FontIcon.Tag>
+                                    <views:TitledDescription x:Uid="CharacterMapDescription" />
+                                </FontIcon.Tag>
+                            </FontIcon>
+                            <FontIcon core:Properties.ThemeIcon="GlyphMapView" FontSize="16">
+                                <FontIcon.Tag>
+                                    <views:TitledDescription x:Uid="GlyphMapDescription" />
+                                </FontIcon.Tag>
+                            </FontIcon>
+                            <FontIcon core:Properties.ThemeIcon="LigatureMapView" FontSize="16">
+                                <FontIcon.Tag>
+                                    <views:TitledDescription x:Uid="LigatureMapDescription" />
+                                </FontIcon.Tag>
+                            </FontIcon>
+                            <FontIcon core:Properties.ThemeIcon="OpenTypeView" FontSize="16">
+                                <FontIcon.Tag>
+                                    <views:TitledDescription x:Uid="OpenTypeMapDescription" />
+                                </FontIcon.Tag>
+                            </FontIcon>
+                            <FontIcon core:Properties.ThemeIcon="TypeRampView" FontSize="16">
+                                <FontIcon.Tag>
+                                    <views:TitledDescription x:Uid="TypeRampDescription" />
+                                </FontIcon.Tag>
+                            </FontIcon>
+                        </controls:UXRadioButtons>
+
+                        <AppBarSeparator controls:PreviewTip.Ignore="True" />
+
                         <controls:UXButton
                             x:Name="FontPropertiesButton"
-                            VerticalAlignment="Stretch"
-                            controls:PreviewTip.VerticalTranslation="2"
-                            Style="{ThemeResource MapInfoButtonStyle}"
+                            Style="{ThemeResource KeyButton}"
                             ToolTipService.ToolTip="{x:Null}"
                             d:Label="Info"
                             d:ToolTipService.ToolTip="{core:Localizer Key=FontPropertiesButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
@@ -827,23 +861,20 @@
                                 Margin="0,0,-2,0"
                                 VerticalAlignment="Center"
                                 core:Properties.ThemeIcon="FontInfo"
-                                FontSize="18" />
+                                FontSize="16.333" />
 
                             <Button.Flyout>
                                 <Flyout
+                                    core:Properties.ResetScrollOnOpen="True"
                                     core:Properties.UseExpandContractAnimation="True"
-                                    win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
-                                    Opened="InfoFlyout_Opened"
-                                    Opening="InfoFlyout_Opening">
+                                    win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}">
                                     <ScrollViewer x:Name="InfoScroller">
                                         <Border MinWidth="300" MaxWidth="400">
                                             <StackPanel Padding="12 24" Spacing="12">
                                                 <Panel.Resources>
-                                                    <Style BasedOn="{StaticResource BaseTextStyle}" TargetType="TextBlock">
-                                                        <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
-                                                        <Setter Property="Opacity" Value="0.5" />
-                                                        <Setter Property="TextWrapping" Value="Wrap" />
-                                                        <Setter Property="VerticalAlignment" Value="Top" />
+                                                    <Style BasedOn="{StaticResource SubHeaderStyle}" TargetType="TextBlock">
+                                                        <!--<Setter Property="Opacity" Value="0.5" />
+                                                        <Setter Property="FontWeight" Value="Normal" />-->
                                                     </Style>
                                                     <Style x:Key="Value" BasedOn="{StaticResource BaseTextStyle}" TargetType="TextBlock">
                                                         <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
@@ -856,10 +887,7 @@
                                                 </Panel.Resources>
                                                 <TextBlock
                                                     x:Uid="FontPropTitle"
-                                                    FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                                    FontSize="14"
-                                                    FontWeight="Bold"
-                                                    Opacity="1"
+                                                    Style="{StaticResource TitleStyle}"
                                                     d:Text="{core:Localizer Key=FontPropTitle/Text}" />
                                                 <controls:AutoGrid RowSpacing="8">
                                                     <Grid.ColumnDefinitions>
@@ -885,8 +913,8 @@
                                                     <!--<TextBlock Text="Ligature Count" />
                                                     <TextBlock Style="{StaticResource Value}" Text="{x:Bind ViewModel.SelectedFace.CharacterLigatureCount, Mode=OneWay}" />-->
 
-                                                    <TextBlock x:Uid="FontPropType" d:Text="{core:Localizer Key=FontPropType/Text}" />
-                                                    <TextBlock Style="{StaticResource Value}" Text="{Binding SelectedFace.Face.FileFormatType}" />
+                                                    <!--<TextBlock x:Uid="FontPropType" d:Text="{core:Localizer Key=FontPropType/Text}" />
+                                                    <TextBlock Style="{StaticResource Value}" Text="{Binding SelectedFace.Face.FileFormatType}" />-->
 
                                                     <TextBlock x:Uid="FontPropSymbol" d:Text="{core:Localizer Key=FontPropSymbol/Text}" />
                                                     <TextBlock Style="{StaticResource Value}" Text="{Binding SelectedFace.DirectWriteProperties.IsSymbolFont}" />
@@ -995,10 +1023,7 @@
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <StackPanel>
-                                                                <TextBlock
-                                                                    Opacity="0.5"
-                                                                    Style="{StaticResource BaseTextStyle}"
-                                                                    Text="{Binding Key}" />
+                                                                <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{Binding Key}" />
                                                                 <TextBlock
                                                                     IsTextSelectionEnabled="True"
                                                                     Style="{StaticResource Value}"
@@ -1027,10 +1052,7 @@
                                                                     <ColumnDefinition Width="*" />
                                                                     <ColumnDefinition Width="*" />
                                                                 </Grid.ColumnDefinitions>
-                                                                <TextBlock
-                                                                    Opacity="0.5"
-                                                                    Style="{StaticResource BaseTextStyle}"
-                                                                    Text="{Binding Key}" />
+                                                                <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{Binding Key}" />
                                                                 <TextBlock
                                                                     IsTextSelectionEnabled="True"
                                                                     Style="{StaticResource Value}"
@@ -1047,104 +1069,13 @@
                             </Button.Flyout>
                         </controls:UXButton>
 
-                        <controls:UXButton
-                            x:Name="FontOptionsButton"
-                            VerticalAlignment="Stretch"
-                            controls:PreviewTip.VerticalTranslation="2"
-                            h:FluentAnimation.PointerOver="DropDownGlyph"
-                            Style="{ThemeResource MapInfoButtonStyle}"
-                            Visibility="Collapsed"
-                            d:Label="{core:Localizer Key=FontOptionsButton/Label}"
-                            d:Visibility="Visible">
-
-                            <controls:PreviewTip.DisplayContent>
-                                <views:TitledDescription x:Uid="FaceOpenTypeFeaturesDescription" Title="{core:Localizer Key=FontOptionsButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
-                            </controls:PreviewTip.DisplayContent>
-
-                            <FontIcon
-                                Margin="0,0,-2,0"
-                                FontSize="18"
-                                Glyph="{core:ThemeIconGlyph Icon=RenderingOptions}"
-                                Style="{StaticResource ThemeFontIconStyle}" />
-                            <Button.Flyout>
-                                <Flyout
-                                    core:Properties.UseExpandContractAnimation="True"
-                                    win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
-                                    Placement="Bottom">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="*" />
-                                        </Grid.RowDefinitions>
-
-                                        <controls:ExtendedListView
-                                            x:Name="OptionsList"
-                                            Grid.Row="1"
-                                            Width="300"
-                                            Padding="0"
-                                            ItemContainerTransitions="{StaticResource NoTransitions}"
-                                            ItemsSource="{x:Bind ViewModel.TypographyFeatures, Mode=OneWay}"
-                                            SelectedItem="{Binding SelectedTypography, Mode=TwoWay}"
-                                            SelectionMode="Single"
-                                            ShowsScrollingPlaceholders="False"
-                                            SingleSelectionFollowsFocus="True">
-                                            <!--<ListView.ItemContainerStyle>
-                                            <Style BasedOn="{StaticResource DefaultThemeListViewItemStyle}" TargetType="ListViewItem">
-                                                <Setter Property="core:Properties.PointerOverAnimation" Value="Name" />
-                                                <Setter Property="VerticalContentAlignment" Value="Center" />
-                                            </Style>
-                                        </ListView.ItemContainerStyle>-->
-                                            <ListView.Header>
-                                                <StackPanel Margin="12,4" Spacing="12">
-                                                    <TextBlock
-                                                        x:Name="ColorHeader"
-                                                        x:Load="{x:Bind ViewModel.SelectedFaceAnalysis.Analysis.ContainsVectorColorGlyphs, Mode=OneWay}"
-                                                        x:Uid="FontDisplayHeader"
-                                                        Margin="0,12,0,0"
-                                                        FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                                        FontSize="14"
-                                                        FontWeight="Bold"
-                                                        d:Text="{core:Localizer Key=FontDisplayHeader/Text}" />
-                                                    <ToggleSwitch
-                                                        x:Name="ColorGlyphToggle"
-                                                        x:Load="{x:Bind ViewModel.SelectedFaceAnalysis.Analysis.ContainsVectorColorGlyphs, Mode=OneWay}"
-                                                        x:Uid="ColorGlyphToggle"
-                                                        VerticalAlignment="Bottom"
-                                                        IsOn="{Binding ShowColorGlyphs, Mode=TwoWay}"
-                                                        d:OffContent="{core:Localizer Key=ColorGlyphToggle/OffContent}"
-                                                        d:OnContent="{core:Localizer Key=ColorGlyphToggle/OnContent}" />
-                                                    <TextBlock
-                                                        x:Uid="TypographyVariantsHeader"
-                                                        Margin="0,12,0,0"
-                                                        FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                                        FontSize="14"
-                                                        FontWeight="Bold"
-                                                        Visibility="{x:Bind ViewModel.SelectedFace.HasXamlTypographyFeatures, Mode=OneWay}"
-                                                        d:Text="{core:Localizer Key=TypographyVariantsHeader/Text}" />
-                                                </StackPanel>
-                                            </ListView.Header>
-                                            <ListView.ItemTemplate>
-                                                <DataTemplate x:DataType="viewmodels:TypographyVariation">
-                                                    <TextBlock
-                                                        x:Name="TemplateContent"
-                                                        Margin="12 0"
-                                                        Text="{x:Bind DisplayName}" />
-                                                </DataTemplate>
-                                            </ListView.ItemTemplate>
-                                        </controls:ExtendedListView>
-                                    </Grid>
-                                </Flyout>
-                            </Button.Flyout>
-                        </controls:UXButton>
-
-                        <Border x:Name="VariationsButtonContainer">
+                        <Border x:Name="VariationsButtonContainer" controls:PreviewTip.ContentTarget="Child">
                             <controls:UXButton
                                 x:Name="VariationsButton"
                                 x:Load="{x:Bind ViewModel.SelectedFaceAnalysis.Analysis.HasVariationAxis, Mode=OneWay, FallbackValue=False, TargetNullValue=False}"
                                 controls:PreviewTip.RegisterWith="{x:Bind PreviewTip}"
                                 h:FluentAnimation.PointerOver="FluentContentPresenter"
                                 h:FluentAnimation.PointerOverOffset="-2"
-                                Loaded="{x:Bind h:CompositionFactory.SetStandardFadeInOut}"
                                 Style="{ThemeResource MapInfoButtonStyle}">
                                 <controls:PreviewTip.DisplayContent>
                                     <views:TitledDescription x:Uid="FaceVariationsDescription" />
@@ -1153,25 +1084,21 @@
                                 <FontIcon
                                     Margin="0,0,-2,0"
                                     core:Properties.ThemeIcon="VariableAxis"
-                                    FontSize="18"
                                     Style="{StaticResource ThemeFontIconStyle}" />
 
                                 <Button.Flyout>
                                     <Flyout
+                                        core:Properties.ResetScrollOnOpen="True"
                                         core:Properties.UseExpandContractAnimation="True"
                                         win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
-                                        Opened="InfoFlyout_Opened"
-                                        Opening="InfoFlyout_Opening"
+                                        Opening="VariableAxisFlyout_Opening"
                                         Placement="Bottom">
                                         <ScrollViewer
                                             x:Name="VariationScrollerPopup"
                                             MinWidth="400"
                                             MaxWidth="440">
                                             <StackPanel Padding="8 16 8 8" Spacing="12">
-                                                <TextBlock
-                                                    FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                                    FontWeight="Bold"
-                                                    Text="Variable Font Axis" />
+                                                <TextBlock Style="{StaticResource TitleStyle}" Text="{core:Localizer Key=FaceVariationsDescription/Title}" />
 
                                                 <ItemsControl
                                                     x:Name="VariableAxisPopup"
@@ -1193,24 +1120,177 @@
                         </Border>
 
                         <controls:UXButton
+                            x:Name="DisplayOptionsButton"
+                            Style="{ThemeResource KeyButton}"
+                            Visibility="Visible"
+                            d:Label="{core:Localizer Key=FontOptionsButton/Label}"
+                            d:Visibility="Visible">
+
+                            <controls:PreviewTip.DisplayContent>
+                                <views:TitledDescription x:Uid="DisplayOptionsDescription" />
+                            </controls:PreviewTip.DisplayContent>
+
+                            <SymbolIcon Margin="0 -2 0 0" Symbol="View" />
+
+                            <!--<FontIcon
+                                Margin="0,0,-2,0"
+                                FontSize="16"
+                                Glyph="{core:ThemeIconGlyph Icon=RenderingOptions}"
+                                Style="{StaticResource ThemeFontIconStyle}" />-->
+                            <Button.Flyout>
+                                <Flyout
+                                    core:Properties.ResetScrollOnOpen="True"
+                                    core:Properties.UseExpandContractAnimation="True"
+                                    Placement="Bottom"
+                                    ShouldConstrainToRootBounds="False">
+                                    <Flyout.FlyoutPresenterStyle>
+                                        <Style BasedOn="{StaticResource ThemeFlyoutStyle}" TargetType="FlyoutPresenter">
+                                            <Setter Property="MaxWidth" Value="360" />
+                                        </Style>
+                                    </Flyout.FlyoutPresenterStyle>
+                                    <StackPanel
+                                        Margin="12,4"
+                                        ChildrenTransitions="{x:Bind GetRepositionCollection(ViewModel.AllowAnimation), Mode=OneWay}"
+                                        Spacing="4">
+                                        <TextBlock
+                                            Margin="0 16 0 0"
+                                            Style="{StaticResource TitleStyle}"
+                                            Text="{core:Localizer Key='DisplayOptionsDescription/Title'}" />
+
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource SubHeaderStyle}" Text="{core:Localizer Key=FontSizeLabel}" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition />
+                                                    <ColumnDefinition />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.Resources>
+                                                    <Style BasedOn="{StaticResource MapInfoButtonStyle}" TargetType="controls:UXButton">
+                                                        <Setter Property="Background" Value="Transparent" />
+                                                        <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                                        <Setter Property="VerticalAlignment" Value="Stretch" />
+                                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                                        <Setter Property="IsLabelVisible" Value="True" />
+                                                        <Setter Property="Height" Value="60" />
+                                                        <Setter Property="Foreground" Value="{ThemeResource ContentDialogContentForegroundBrush}" />
+                                                        <Setter Property="h:FluentAnimation.PointerOver" Value="FluentContentPresenter" />
+                                                        <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
+                                                        <Setter Property="h:FluentAnimation.UsePointerOver" Value="True" />
+                                                    </Style>
+                                                </Grid.Resources>
+
+                                                <controls:UXButton
+                                                    x:Name="IncreaseSizeButton"
+                                                    x:Uid="IncreaseSizeButton"
+                                                    Grid.Column="0"
+                                                    Click="{x:Bind ViewModel.IncreaseCharacterSize}"
+                                                    FontSize="12"
+                                                    Label="{core:Localizer Key=IncreaseSizeButton/Label}"
+                                                    d:ToolTipService.ToolTip="{core:Localizer Key=IncreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
+                                                    <FontIcon
+                                                        core:Properties.ThemeIcon="IncreaseFontSize"
+                                                        h:ElementVisual.TranslationXY="0 6"
+                                                        FontSize="18" />
+                                                </controls:UXButton>
+                                                <controls:UXButton
+                                                    x:Name="DecreaseSizeButton"
+                                                    x:Uid="DecreaseSizeButton"
+                                                    Grid.Column="1"
+                                                    core:Properties.ThemeIcon="DecreaseFontSize"
+                                                    Click="{x:Bind ViewModel.DecreaseCharacterSize}"
+                                                    Label="{core:Localizer Key=DecreaseSizeButton/Label}"
+                                                    d:ToolTipService.ToolTip="{core:Localizer Key=DecreaseSizeButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <FontIcon
+                                                            core:Properties.ThemeIcon="DecreaseFontSize"
+                                                            h:ElementVisual.TranslationXY="0 6"
+                                                            FontSize="18" />
+                                                    </StackPanel>
+                                                </controls:UXButton>
+                                            </Grid>
+                                        </StackPanel>
+
+
+                                        <StackPanel
+                                            x:Name="ColorPanel"
+                                            x:Load="{x:Bind ViewModel.SelectedFaceAnalysis.Analysis.ContainsVectorColorGlyphs, Mode=OneWay}"
+                                            Spacing="12">
+                                            <TextBlock
+                                                x:Name="ColorHeader"
+                                                x:Uid="FontDisplayHeader"
+                                                Margin="0,12,0,0"
+                                                FontFamily="{StaticResource ContentControlThemeFontFamily}"
+                                                FontSize="14"
+                                                FontWeight="Bold"
+                                                d:Text="{core:Localizer Key=FontDisplayHeader/Text}" />
+                                            <ToggleSwitch
+                                                x:Name="ColorGlyphToggle"
+                                                x:Uid="ColorGlyphToggle"
+                                                VerticalAlignment="Bottom"
+                                                IsOn="{Binding ShowColorGlyphs, Mode=TwoWay}"
+                                                d:OffContent="{core:Localizer Key=ColorGlyphToggle/OffContent}"
+                                                d:OnContent="{core:Localizer Key=ColorGlyphToggle/OnContent}" />
+                                        </StackPanel>
+
+                                        <controls:GlyphBoundsSelector Options="{StaticResource MapGlyphBoundsOptions}" />
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </controls:UXButton>
+
+                        <controls:UXButton
+                            x:Name="FontOptionsButton"
+                            IsActive="{x:Bind ViewModel.HasActiveTypographyCustomizations, Mode=OneWay}"
+                            Style="{ThemeResource KeyButton}"
+                            Visibility="Collapsed"
+                            d:Label="{core:Localizer Key=FontOptionsButton/Label}"
+                            d:Visibility="Visible">
+
+                            <controls:PreviewTip.DisplayContent>
+                                <views:TitledDescription x:Uid="FaceOpenTypeFeaturesDescription" Title="{core:Localizer Key=FontOptionsButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
+                            </controls:PreviewTip.DisplayContent>
+
+                            <FontIcon
+                                Margin="0,0,-2,0"
+                                FontSize="16"
+                                Glyph="{core:ThemeIconGlyph Icon=RenderingOptions}"
+                                Style="{StaticResource ThemeFontIconStyle}" />
+                            <Button.Flyout>
+                                <Flyout
+                                    core:Properties.ResetScrollOnOpen="True"
+                                    core:Properties.UseExpandContractAnimation="True"
+                                    win1903:FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
+                                    Opening="OpenTypeFlyout_Opening"
+                                    Placement="Bottom"
+                                    ShouldConstrainToRootBounds="False">
+                                    <ScrollViewer Width="280" VerticalScrollBarVisibility="Auto">
+                                        <controls:OpenTypeFeatureSelector
+                                            x:Name="OpenTypeOptionsSelector"
+                                            Margin="16 14 16 16"
+                                            FeatureSet="{x:Bind ViewModel.TypographySet, Mode=OneWay}" />
+                                    </ScrollViewer>
+                                </Flyout>
+                            </Button.Flyout>
+                        </controls:UXButton>
+
+                        <controls:UXButton
                             x:Name="CharacterFilterButton"
-                            VerticalAlignment="Stretch"
-                            controls:PreviewTip.VerticalTranslation="2"
                             IsActive="{x:Bind ViewModel.IsFiltered, Mode=OneWay}"
-                            Style="{ThemeResource MapInfoButtonStyle}"
+                            Style="{ThemeResource KeyButton}"
                             d:Label="{core:Localizer Key=CharacterFilterButton/Label}"
                             d:ToolTipService.ToolTip="{core:Localizer Key=CharacterFilterButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
                             <controls:PreviewTip.DisplayContent>
                                 <views:TitledDescription x:Uid="CharacterFilterDescription" Title="{core:Localizer Key=CharacterFilterButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}" />
                             </controls:PreviewTip.DisplayContent>
                             <FontIcon
-                                Margin="0,0,-2,0"
-                                FontSize="18"
+                                Margin="0,0,0,0"
+                                FontSize="16.333"
                                 Glyph="{core:ThemeIconGlyph Icon=Filter}"
                                 Style="{StaticResource ThemeFontIconStyle}" />
                             <Button.Flyout>
                                 <Flyout
                                     x:Name="CatFlyout"
+                                    core:Properties.ResetScrollOnOpen="True"
                                     core:Properties.UseExpandContractAnimation="True"
                                     FlyoutPresenterStyle="{StaticResource ThemeFlyoutStyle}"
                                     Opened="{x:Bind CatFlyoutContent.OnOpening}">
@@ -1222,13 +1302,16 @@
                                 </Flyout>
                             </Button.Flyout>
                         </controls:UXButton>
+
                     </toolkit:WrapPanel>
-                </Border>
+                </controls:SmoothBorder>
+
 
                 <controls:UXButton
                     x:Name="MoreOptionsButton"
                     x:Uid="BtnMoreIcon"
                     Grid.Column="2"
+                    Margin="-4 0 0 0"
                     VerticalAlignment="Top"
                     h:CompositionFactory.UseWindowAwareSynchronisedReposition="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
                     h:FluentAnimation.PointerOver="FluentContentPresenter"
@@ -1239,11 +1322,12 @@
                     <Button.Flyout>
                         <MenuFlyout
                             x:Name="MoreMenu"
-                            AreOpenCloseAnimationsEnabled="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
                             Opening="MenuFlyout_Opening"
                             Placement="BottomEdgeAlignedRight">
                             <MenuFlyout.MenuFlyoutPresenterStyle>
-                                <Style BasedOn="{StaticResource DefaultFlyoutStyle}" TargetType="MenuFlyoutPresenter" />
+                                <Style BasedOn="{StaticResource DefaultFlyoutStyle}" TargetType="MenuFlyoutPresenter">
+                                    <Setter Property="RenderTransformOrigin" Value="1 0" />
+                                </Style>
                             </MenuFlyout.MenuFlyoutPresenterStyle>
                         </MenuFlyout>
                     </Button.Flyout>
@@ -1252,7 +1336,6 @@
                         Glyph="{core:ThemeIconGlyph Icon=More}"
                         Style="{StaticResource ThemeFontIconStyle}" />
                 </controls:UXButton>
-
 
                 <!--  Notifications  -->
                 <StackPanel
@@ -1273,11 +1356,12 @@
                 Width="Auto"
                 MaxWidth="350"
                 Canvas.ZIndex="40"
-                HorizontalOffset="24"
+                DelayHide="True"
+                HorizontalOffset="0"
                 Placement="BottomEdgeLeftAligned"
                 Style="{StaticResource PreviewTipHighContrastStyle}"
-                Target="{x:Bind ViewSelector}"
-                VerticalOffset="44">
+                Target="{x:Bind OptionsPanel}"
+                VerticalOffset="42">
                 <controls:PreviewTip.ContentTemplate>
                     <DataTemplate>
                         <StackPanel Margin="0 2 0 0" Spacing="4">
@@ -1320,6 +1404,7 @@
                     ContainerContentChanging="CharGrid_ContainerContentChanging"
                     ContextRequested="Grid_ContextRequested"
                     EnableResizeAnimation="{x:Bind ViewModel.AllowExpensiveAnimation, Mode=OneWay}"
+                    GlyphBoundsOptions="{StaticResource MapGlyphBoundsOptions}"
                     IsItemClickEnabled="False"
                     ItemAnnotation="{x:Bind ViewModel.Settings.GlyphAnnotation, Mode=OneTime}"
                     ItemContainerTransitions="{StaticResource NoTransitions}"
@@ -1327,7 +1412,7 @@
                     ItemFaceAnalysis="{x:Bind ViewModel.SelectedFaceAnalysis, Mode=OneWay, FallbackValue={x:Null}}"
                     ItemFontFace="{x:Bind ViewModel.SelectedFaceAnalysis.ActiveFace, Mode=OneWay, FallbackValue={x:Null}}"
                     ItemFontFamily="{x:Bind ViewModel.SelectedFaceAnalysis.FontFamily, Mode=OneWay, FallbackValue={x:Null}}"
-                    ItemTypography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                    ItemTypographyCollection="{x:Bind ViewModel.ActiveTypographyCollection, Mode=OneWay}"
                     ItemsSource="{x:Bind ViewModel.GroupedChars, Mode=OneWay}"
                     SelectedItem="{x:Bind GetChar(ViewModel.SelectedChar), BindBack=ToModel, Mode=TwoWay}"
                     SelectionMode="Single"
@@ -1424,9 +1509,9 @@
                                                     Margin="{TemplateBinding Padding}"
                                                     Content="{TemplateBinding Content}"
                                                     ContentTemplate="{TemplateBinding ContentTemplate}"
-                                                    FontSize="12"
+                                                    FontSize="13.333"
                                                     FontWeight="SemiBold"
-                                                    Opacity="0.6" />
+                                                    Opacity="0.7" />
                                             </ControlTemplate>
                                         </Setter.Value>
                                     </Setter>
@@ -1448,6 +1533,8 @@
                                     x:Load="False"
                                     Margin="0 -2 0 8"
                                     Foreground="{ThemeResource ApplicationForegroundThemeBrush}"
+                                    GlyphBoundsOptions="{StaticResource MapGlyphBoundsOptions}"
+                                    IsBackgroundRenderEnabled="True"
                                     IsTextShapingEnabled="True" />
                                 <TextBlock Style="{StaticResource CharItemUnicodeStyle}" />
                             </Grid>
@@ -1502,7 +1589,7 @@
                             IsColorFontEnabled="{x:Bind ViewModel.ShowColorGlyphs, Mode=OneWay}"
                             StyleSimulations="{x:Bind ViewModel.SelectedFace.DirectWriteProperties.Simulations, Mode=OneWay}"
                             Text="{x:Bind ViewModel.Sequence, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            Typography="{x:Bind ViewModel.RenderingOptions.TypographyCollection, Mode=OneWay}" />
+                            Typography="{x:Bind ViewModel.ActiveTypographyCollection, Mode=OneWay}" />
 
                         <!--<RichEditBox
                             x:Name="CopySequenceText"
@@ -1603,12 +1690,16 @@
                     ContainerContentChanging="GlyphGrid_ContainerContentChanging"
                     ContextRequested="Grid_ContextRequested"
                     EnableRepositionAnimations="{x:Bind ViewModel.AllowExpensiveAnimation, Mode=OneWay}"
+                    ItemContainerTransitions="{StaticResource NoTransitions}"
                     ItemsSource="{x:Bind ViewModel.SelectedFaceAnalysis.Glyphs, Mode=OneWay}"
                     SelectionChanged="GlyphRepeater_SelectionChanged"
                     SelectionMode="Single"
                     ShowsScrollingPlaceholders="False"
                     Tag="{x:Bind ViewRoot}"
                     Transform3D="{StaticResource Perspective}">
+                    <core:Properties.ZoomHelper>
+                        <h:ZoomHelper ZoomInRequested="{x:Bind ViewModel.IncreaseCharacterSize}" ZoomOutRequested="{x:Bind ViewModel.DecreaseCharacterSize}" />
+                    </core:Properties.ZoomHelper>
                     <ListViewBase.ItemContainerStyle>
                         <Style BasedOn="{StaticResource SmallCardGridViewItem}" TargetType="controls:ExtendedGridViewItem">
                             <Setter Property="Padding" Value="0" />
@@ -1632,7 +1723,11 @@
                         <DataTemplate x:DataType="sys:UInt32">
                             <!--  Bindings in code due to memory leak  -->
                             <Grid x:Name="Target" Padding="4">
-                                <cxc:FontGlyphs x:Name="Text" Foreground="{ThemeResource ApplicationForegroundThemeBrush}" />
+                                <cxc:FontGlyphs
+                                    x:Name="Text"
+                                    Foreground="{ThemeResource ApplicationForegroundThemeBrush}"
+                                    GlyphBoundsOptions="{StaticResource MapGlyphBoundsOptions}"
+                                    IsBackgroundRenderEnabled="True" />
                                 <TextBlock Style="{StaticResource CharItemUnicodeStyle}" />
                             </Grid>
                         </DataTemplate>
@@ -1757,16 +1852,19 @@
                                         Text="{x:Bind FontSize}" />
                                     <TextBlock
                                         x:Name="Framework"
-                                        x:Load="{x:Bind core:Converters.False(Option.RequiresNativeRender), FallbackValue=False, Mode=OneWay}"
+                                        x:Load="{x:Bind core:Converters.False(UseNativeRender), FallbackValue=False, Mode=OneWay}"
                                         core:Properties.Options="{x:Bind Option, Mode=OneWay}"
                                         FontSize="{x:Bind FontSize}"
                                         Text="{Binding ElementName=TypeRampRoot, Path=DataContext.TypeRampText}" />
                                     <cxc:DirectText
                                         x:Name="Native"
-                                        x:Load="{x:Bind Option.RequiresNativeRender, FallbackValue=False, Mode=OneWay}"
+                                        x:Load="{x:Bind UseNativeRender, FallbackValue=False, Mode=OneWay}"
                                         core:Properties.Options="{x:Bind Option, Mode=OneWay}"
                                         FontSize="{Binding FontSize, TargetNullValue=12.0, FallbackValue=12.0}"
+                                        GlyphBoundsOptions="{StaticResource MapGlyphBoundsOptions}"
+                                        IsBackgroundRenderEnabled="True"
                                         IsOverwriteCompensationEnabled="True"
+                                        RenderGlyphBounds="True"
                                         Text="{Binding ElementName=TypeRampRoot, Path=DataContext.TypeRampText}" />
                                 </StackPanel>
                             </DataTemplate>
@@ -1815,7 +1913,6 @@
                     SelectionMode="Single"
                     StretchContainersForSingleRowEnabled="True"
                     Transform3D="{StaticResource Perspective}">
-
                     <ListViewBase.Resources>
                         <DataTemplate x:Key="GlyphComponentToolTipTemplate" x:DataType="models:LigatureComponent">
                             <StackPanel Orientation="Vertical" Spacing="4">
@@ -1919,13 +2016,19 @@
                             </GroupStyle.HeaderContainerStyle>
                             <GroupStyle.HeaderTemplate>
                                 <DataTemplate>
-                                    <TextBlock
-                                        FontSize="12"
-                                        FontStretch="Normal"
-                                        FontStyle="Normal"
-                                        FontWeight="SemiBold"
-                                        Opacity="0.6"
-                                        Text="{Binding Key}" />
+                                    <Border
+                                        Padding="0 4 0 0"
+                                        HorizontalAlignment="Left"
+                                        Background="Transparent"
+                                        CornerRadius="4">
+                                        <TextBlock
+                                            FontSize="13.333"
+                                            FontStretch="Normal"
+                                            FontStyle="Normal"
+                                            FontWeight="SemiBold"
+                                            Opacity="0.7"
+                                            Text="{Binding Key}" />
+                                    </Border>
                                 </DataTemplate>
                             </GroupStyle.HeaderTemplate>
                         </GroupStyle>
@@ -1952,10 +2055,13 @@
                                         CornerRadius="{ThemeResource ControlCornerRadius}">
                                         <!--  Center: Ligature Glyph  -->
                                         <cxc:FontGlyphs
+                                            Margin="2"
                                             FontFace="{Binding ElementName=LigaturesRepeater, Path=(core:Properties.Footer)}"
                                             FontSize="44"
                                             Foreground="{ThemeResource ApplicationForegroundThemeBrush}"
+                                            GlyphBoundsOptions="{StaticResource MapGlyphBoundsOptions}"
                                             Indices="{x:Bind LigatureGlyph}"
+                                            IsBackgroundRenderEnabled="True"
                                             IsColorFontEnabled="{Binding ElementName=LigaturesRepeater, Path=(core:Properties.Boolean)}"
                                             StyleSimulations="{Binding ElementName=LigaturesRepeater, Path=(core:Properties.Tag)}" />
                                         <!--  Bottom-Left: 0 (left bearing indicator)  -->
@@ -2068,7 +2174,7 @@
                     FontWeight="{x:Bind ViewModel.SelectedFace.DirectWriteProperties.Weight, Mode=OneWay}"
                     ItemContainerStyle="{StaticResource SmallCardGridViewItem}"
                     ItemsSource="{Binding Source={StaticResource OpenTypeSource}}"
-                    SelectionChanged="LigaturesRepeater_SelectionChanged"
+                    SelectionChanged="OpenTypeRepeater_SelectionChanged"
                     SelectionMode="Single"
                     StretchContainersForSingleRowEnabled="True"
                     Transform3D="{StaticResource Perspective}">
@@ -2121,7 +2227,7 @@
                                 x:Name="NoOpenTypeFeraturesMessage"
                                 x:Load="{x:Bind core:Converters.False(ViewModel.SelectedFaceAnalysis.HasOpenTypeFeatures), Mode=OneWay, FallbackValue=False}"
                                 Margin="0 0 0 4"
-                                Content="n0 0p3n TyPe Feturreee"
+                                Content="{core:Localizer Key=NoOpenTypeFeatures}"
                                 FontStretch="Normal"
                                 FontStyle="Normal"
                                 FontWeight="Normal"
@@ -2134,7 +2240,7 @@
                                 FontStyle="Normal"
                                 FontWeight="Bold"
                                 Style="{ThemeResource SubtitleTextBlockStyle}"
-                                Text="{x:Bind ViewModel.SelectedFaceAnalysis.OpenTypeFeatureCount, Mode=OneWay}"
+                                Text="{x:Bind ViewModel.SelectedFaceAnalysis.OpenTypeSummary, Mode=OneWay}"
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </controls:ExtendedGridView.Header>
@@ -2170,13 +2276,20 @@
                             </GroupStyle.HeaderContainerStyle>
                             <GroupStyle.HeaderTemplate>
                                 <DataTemplate>
-                                    <TextBlock
-                                        FontSize="12"
-                                        FontStretch="Normal"
-                                        FontStyle="Normal"
-                                        FontWeight="SemiBold"
-                                        Opacity="0.6"
-                                        Text="{Binding Key}" />
+                                    <Border
+                                        Padding="0 4 0 0"
+                                        HorizontalAlignment="Left"
+                                        Background="Transparent"
+                                        CornerRadius="4">
+                                        <TextBlock
+                                            FontSize="13.333"
+                                            FontStretch="Normal"
+                                            FontStyle="Normal"
+                                            FontWeight="SemiBold"
+                                            Opacity="0.7"
+                                            Text="{Binding Key}" />
+                                    </Border>
+
                                 </DataTemplate>
                             </GroupStyle.HeaderTemplate>
                         </GroupStyle>
@@ -2199,7 +2312,6 @@
                                         </Grid.RowDefinitions>
 
                                         <Grid
-                                            x:Name="Target"
                                             Width="60"
                                             Height="60"
                                             VerticalAlignment="Top"
@@ -2213,6 +2325,7 @@
                                                 FontSize="30"
                                                 Foreground="{ThemeResource ApplicationForegroundThemeBrush}"
                                                 Indices="{x:Bind Input.GlyphIndex}"
+                                                IsBackgroundRenderEnabled="True"
                                                 IsColorFontEnabled="{Binding ElementName=OpenTypeRepeater, Path=(core:Properties.Boolean)}"
                                                 Opacity="0.6"
                                                 StyleSimulations="{Binding ElementName=OpenTypeRepeater, Path=(core:Properties.Tag)}" />
@@ -2238,9 +2351,10 @@
                                     <!--  Right: Details (Name & Component Badges)  -->
                                     <Grid Grid.Column="2" VerticalAlignment="Stretch">
                                         <Grid
-                                            x:Name="TargetOutput"
+                                            x:Name="Target"
                                             Width="84"
                                             Height="84"
+                                            Padding="2"
                                             VerticalAlignment="Top"
                                             Background="{ThemeResource LayerFillColorDefaultBrush}"
                                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
@@ -2251,7 +2365,9 @@
                                                 FontFace="{Binding ElementName=OpenTypeRepeater, Path=(core:Properties.Footer)}"
                                                 FontSize="44"
                                                 Foreground="{ThemeResource ApplicationForegroundThemeBrush}"
+                                                GlyphBoundsOptions="{StaticResource MapGlyphBoundsOptions}"
                                                 Indices="{x:Bind Substitute.GlyphIndex}"
+                                                IsBackgroundRenderEnabled="True"
                                                 IsColorFontEnabled="{Binding ElementName=OpenTypeRepeater, Path=(core:Properties.Boolean)}"
                                                 StyleSimulations="{Binding ElementName=OpenTypeRepeater, Path=(core:Properties.Tag)}" />
                                         </Grid>
@@ -2345,14 +2461,14 @@
                         ForceSelection="True"
                         MaxColumns="3"
                         Visibility="Collapsed">
-                        <Control.Resources>
-                            <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton">
+                        <controls:UXRadioButtons.ItemContainerStyle>
+                            <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem">
                                 <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-2" />
                                 <!--<Setter Property="MinHeight" Value="40" />-->
                                 <Setter Property="MinWidth" Value="60" />
                                 <Setter Property="VerticalAlignment" Value="Stretch" />
                             </Style>
-                        </Control.Resources>
+                        </controls:UXRadioButtons.ItemContainerStyle>
                         <controls:UXRadioButtons.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock Text="{Binding DisplayName}" />
@@ -2362,34 +2478,163 @@
 
                     <!--  Character Preview  -->
                     <Grid Grid.Row="0">
-                        <Border x:Name="PreviewBorder" />
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <controls:UXButton
+                            x:Name="PreviewOptionsButton"
+                            HorizontalAlignment="Center"
+                            IsLabelVisible="True"
+                            Style="{StaticResource MapInfoButtonStyle}">
+                            <StackPanel
+                                HorizontalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="8">
+                                <SymbolIcon Symbol="View" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource SystemControlForegroundBaseMediumBrush}"
+                                    Text="{core:Localizer Key=DisplayOptionsDescription/Title}"
+                                    TextLineBounds="Tight" />
+                            </StackPanel>
+
+                            <controls:UXButton.Flyout>
+                                <Flyout
+                                    core:Properties.UseExpandContractAnimation="True"
+                                    Placement="Bottom"
+                                    ShouldConstrainToRootBounds="False">
+                                    <Flyout.FlyoutPresenterStyle>
+                                        <Style BasedOn="{StaticResource ThemeFlyoutStyle}" TargetType="FlyoutPresenter">
+                                            <Setter Property="h:ElementVisual.TranslationXY" Value="-16 0" />
+                                        </Style>
+                                    </Flyout.FlyoutPresenterStyle>
+
+                                    <controls:GlyphBoundsSelector
+                                        MaxWidth="300"
+                                        Margin="12"
+                                        Options="{x:Bind TxtPreview.GlyphBoundsOptions, Mode=OneWay}" />
+
+                                    <!--<StackPanel Padding="8">
+                                        <StackPanel.Resources>
+                                            <Style BasedOn="{StaticResource LongToggleSwitchStyle}" TargetType="ToggleSwitch" />
+                                        </StackPanel.Resources>
+                                        <ToggleSwitch
+                                            x:Name="GlyphBoundsToggle"
+                                            FontWeight="Bold"
+                                            Header="Show Glyph Metrics"
+                                            IsOn="{x:Bind ViewModel.Settings.DisplayGlyphBounds, Mode=TwoWay}" />
+
+                                        <controls:LayoutPanel Width="320">
+                                            <controls:LayoutPanel.Layout>
+                                                <muxc:UniformGridLayout
+                                                    ItemsStretch="Fill"
+                                                    MaximumRowsOrColumns="2"
+                                                    MinColumnSpacing="8"
+                                                    MinRowSpacing="0" />
+                                            </controls:LayoutPanel.Layout>
+                                            <ToggleSwitch
+                                                x:Name="AscentToggle"
+                                                Header="{core:Localizer Key=GlyphBoundsAscentLabel}"
+                                                IsEnabled="{Binding ElementName=GlyphBoundsToggle, Path=IsOn}"
+                                                IsOn="True" />
+                                            <ToggleSwitch
+                                                x:Name="CapHeightToggle"
+                                                Header="{core:Localizer Key=GlyphBoundsCapHeightLabel}"
+                                                IsEnabled="{Binding ElementName=GlyphBoundsToggle, Path=IsOn}"
+                                                IsOn="True" />
+                                    -->
+                                    <!--<ToggleSwitch
+                                                x:Name="BaselineToggle"
+                                                Header="{core:Localizer Key=GlyphBoundsBaselineLabel}"
+                                                IsEnabled="{Binding ElementName=GlyphBoundsToggle, Path=IsOn}"
+                                                IsOn="True" />-->
+                                    <!--
+                                            <ToggleSwitch
+                                                x:Name="DescentToggle"
+                                                Header="{core:Localizer Key=GlyphBoundsDescentLabel}"
+                                                IsEnabled="{Binding ElementName=GlyphBoundsToggle, Path=IsOn}"
+                                                IsOn="True" />
+                                            <ToggleSwitch
+                                                x:Name="XHeightToggle"
+                                                Header="{core:Localizer Key=GlyphBoundsXHeightLabel}"
+                                                IsEnabled="{Binding ElementName=GlyphBoundsToggle, Path=IsOn}"
+                                                IsOn="False" />
+                                            <ToggleSwitch
+                                                x:Name="AdvanceToggle"
+                                                Header="{core:Localizer Key=GlyphBoundsLayoutBoundsLabel}"
+                                                IsEnabled="{Binding ElementName=GlyphBoundsToggle, Path=IsOn}"
+                                                IsOn="False" />
+                                            <ToggleSwitch
+                                                x:Name="InkToggle"
+                                                Header="{core:Localizer Key=GlyphBoundsInkBoundsLabel}"
+                                                IsEnabled="{Binding ElementName=GlyphBoundsToggle, Path=IsOn}"
+                                                IsOn="False" />
+                                        </controls:LayoutPanel>
+                                    </StackPanel>-->
+                                </Flyout>
+                            </controls:UXButton.Flyout>
+                        </controls:UXButton>
+
+
+
+                        <Border x:Name="PreviewBorder" Grid.Row="1" />
                         <Border
                             x:Name="TxtPreviewViewBox"
                             x:FieldModifier="public"
+                            Grid.Row="1"
                             Margin="24 12 24 4"
                             Padding="24 12"
                             HorizontalAlignment="Stretch"
-                            VerticalAlignment="Stretch"
-                            IsHitTestVisible="False">
+                            VerticalAlignment="Stretch">
                             <cxc:DirectText
                                 x:Name="TxtPreview"
                                 VerticalAlignment="Center"
+                                Background="Transparent"
                                 ColorRenderOption="{Binding ElementName=ColrSelector, Path=SelectedItem.Tag, FallbackValue=Default, TargetNullValue=Default}"
+                                ContextRequested="TxtPreview_ContextRequested"
                                 FontFace="{Binding SelectedFaceAnalysis.ActiveFace}"
                                 FontSize="48"
                                 Foreground="{ThemeResource SystemControlForegroundBaseHighBrush}"
                                 IsCharacterFitEnabled="True"
                                 IsOverwriteCompensationEnabled="True"
                                 IsTextScaleFactorEnabled="False"
+                                RenderGlyphBounds="True"
                                 Text="{Binding SelectedChar.Char}"
+                                TrimLeadingLineGap="True"
                                 Typography="{Binding SelectedCharTypography}"
-                                d:Text="a" />
+                                TypographyCollection="{Binding SelectedCharTypographyCollection}"
+                                d:Text="a">
+                                <cxc:DirectText.GlyphBoundsOptions>
+                                    <cxc:GlyphBoundsOptions
+                                        x:Name="PreviewGlyphBoundsOptions"
+                                        AdvanceBoundsBrush="#80808080"
+                                        AdvanceBoundsLabel="{core:Localizer Key=GlyphBoundsLayoutBoundsLabel}"
+                                        AscentBrush="#FF107C10"
+                                        AscentLabel="{core:Localizer Key=GlyphBoundsAscentLabel}"
+                                        BaselineBrush="#FFE05286"
+                                        BaselineLabel="{core:Localizer Key=GlyphBoundsBaselineLabel}"
+                                        CapHeightBrush="#FF3B82F6"
+                                        CapHeightLabel="{core:Localizer Key=GlyphBoundsCapHeightLabel}"
+                                        DescentBrush="#FFF28C38"
+                                        DescentLabel="{core:Localizer Key=GlyphBoundsDescentLabel}"
+                                        DrawLinesOverGlyph="True"
+                                        InkBoundsBrush="#80E81123"
+                                        InkBoundsLabel="{core:Localizer Key=GlyphBoundsInkBoundsLabel}"
+                                        IsEnabled="{x:Bind ViewModel.Settings.DisplayGlyphBounds, Mode=TwoWay}"
+                                        LineThickness="1.5"
+                                        XHeightBrush="#FF00B7C3"
+                                        XHeightLabel="{core:Localizer Key=GlyphBoundsXHeightLabel}" />
+                                </cxc:DirectText.GlyphBoundsOptions>
+                            </cxc:DirectText>
                         </Border>
 
                         <Border
                             x:Name="BorderCopiedMessage"
                             x:Load="False"
-                            Grid.Row="0"
+                            Grid.Row="1"
                             Grid.RowSpan="5"
                             Margin="12 12 12 12"
                             Padding="12"
@@ -2839,7 +3084,10 @@
                                                         Visibility="{x:Bind ViewModel.SelectedChar.Analysis.HasColorGlyphs, Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=ColoredGlyphLabel/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.GlyphColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.GlyphColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -2850,7 +3098,10 @@
                                                         Visibility="{x:Bind core:Converters.FalseToVis(ViewModel.SelectedChar.Analysis.ContainsBitmapGlyphs), Mode=OneWay, FallbackValue=Collapsed}"
                                                         d:Text="{core:Localizer Key=BlackFill/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.BlackColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.BlackColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -2861,7 +3112,10 @@
                                                         Visibility="{x:Bind core:Converters.FalseToVis(ViewModel.SelectedChar.Analysis.ContainsBitmapGlyphs), Mode=OneWay, FallbackValue=Collapsed}"
                                                         d:Text="{core:Localizer Key=WhiteFill/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.WhiteColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.WhiteColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
 
@@ -2879,7 +3133,10 @@
                                                         Visibility="{x:Bind ViewModel.SelectedChar.IsSvgChar, Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=ExportSVGGlyphLabel/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.GlyphColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.GlyphColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -2890,7 +3147,10 @@
                                                         Visibility="{x:Bind core:Converters.TrueAndTrueAndFalseToVis(ViewModel.SelectedChar.Analysis.HasColorGlyphs, ViewModel.SelectedChar.Analysis.IsFullVectorBased, ViewModel.SelectedChar.IsSvgChar), Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=ColoredGlyphLabel/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.GlyphColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.GlyphColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -2901,7 +3161,10 @@
                                                         Visibility="{x:Bind core:Converters.TrueAndFalseToVis(ViewModel.SelectedChar.Analysis.IsFullVectorBased, ViewModel.SelectedChar.IsSvgChar), Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=BlackFill/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.BlackColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.BlackColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                     <MenuFlyoutItem
@@ -2912,7 +3175,10 @@
                                                         Visibility="{x:Bind core:Converters.TrueAndFalseToVis(ViewModel.SelectedChar.Analysis.IsFullVectorBased, ViewModel.SelectedChar.IsSvgChar), Mode=OneWay}"
                                                         d:Text="{core:Localizer Key=WhiteFill/Text}">
                                                         <MenuFlyoutItem.CommandParameter>
-                                                            <models:ExportParameters Style="{x:Bind ViewModel.WhiteColor}" Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}" />
+                                                            <models:ExportParameters
+                                                                Style="{x:Bind ViewModel.WhiteColor}"
+                                                                Typography="{x:Bind ViewModel.SelectedTypography.Feature, Mode=OneWay}"
+                                                                TypographyCollection="{x:Bind ViewModel.SelectedCharTypographyCollection, Mode=OneWay}" />
                                                         </MenuFlyoutItem.CommandParameter>
                                                     </MenuFlyoutItem>
                                                 </MenuFlyout>
@@ -3002,7 +3268,7 @@
 
                             <Rectangle
                                 Height="1"
-                                Margin="0 6 0 0"
+                                Margin="0 6 4 0"
                                 HorizontalAlignment="Stretch"
                                 Fill="{ThemeResource ApplicationForegroundThemeBrush}"
                                 Opacity="0.15" />
@@ -3215,6 +3481,11 @@
                         From="CharacterMapState"
                         To="LigatureMapState" />
                     <VisualTransition
+                        x:Name="GridToOpenTypeTransition"
+                        GeneratedDuration="00:00:00"
+                        From="CharacterMapState"
+                        To="OpenTypeMapState" />
+                    <VisualTransition
                         x:Name="GlyphToGridTransition"
                         GeneratedDuration="00:00:00"
                         From="GlyphMapState"
@@ -3229,6 +3500,11 @@
                         GeneratedDuration="00:00:00"
                         From="GlyphMapState"
                         To="LigatureMapState" />
+                    <VisualTransition
+                        x:Name="GlyphToOpenTypeTransition"
+                        GeneratedDuration="00:00:00"
+                        From="GlyphMapState"
+                        To="OpenTypeMapState" />
                     <VisualTransition
                         x:Name="RampToGlyphTransition"
                         GeneratedDuration="00:00:00"
@@ -3245,6 +3521,11 @@
                         From="TypeRampState"
                         To="LigatureMapState" />
                     <VisualTransition
+                        x:Name="RampToOpenTypeTransition"
+                        GeneratedDuration="00:00:00"
+                        From="TypeRampState"
+                        To="OpenTypeMapState" />
+                    <VisualTransition
                         x:Name="LigatureToGlyphTransition"
                         GeneratedDuration="00:00:00"
                         From="LigatureMapState"
@@ -3255,9 +3536,34 @@
                         From="LigatureMapState"
                         To="CharacterMapState" />
                     <VisualTransition
+                        x:Name="LigatureToOpenTypeTransition"
+                        GeneratedDuration="00:00:00"
+                        From="LigatureMapState"
+                        To="OpenTypeMapState" />
+                    <VisualTransition
                         x:Name="LigatureToRampTransition"
                         GeneratedDuration="00:00:00"
                         From="LigatureMapState"
+                        To="TypeRampState" />
+                    <VisualTransition
+                        x:Name="OpenTypeToGridTransition"
+                        GeneratedDuration="00:00:00"
+                        From="OpenTypeMapState"
+                        To="CharacterMapState" />
+                    <VisualTransition
+                        x:Name="OpenTypeToGlyphTransition"
+                        GeneratedDuration="00:00:00"
+                        From="OpenTypeMapState"
+                        To="GlyphMapState" />
+                    <VisualTransition
+                        x:Name="OpenTypeToLigaturesTransition"
+                        GeneratedDuration="00:00:00"
+                        From="OpenTypeMapState"
+                        To="LigatureMapState" />
+                    <VisualTransition
+                        x:Name="OpenTypeToRampTransition"
+                        GeneratedDuration="00:00:00"
+                        From="OpenTypeMapState"
                         To="TypeRampState" />
                 </VisualStateGroup.Transitions>
                 <VisualState x:Name="CharacterMapState" />
@@ -3481,7 +3787,7 @@
             <VisualStateGroup x:Name="OptionsStates">
                 <VisualState x:Name="HasOptionsState">
                     <VisualState.StateTriggers>
-                        <StateTrigger IsActive="{x:Bind core:Converters.TrueFalseFalse(ViewModel.SelectedFaceAnalysis.HasFontOptions, ViewModel.SelectedFont.IsGlyphMap, ViewModel.SelectedFont.IsLigatures), FallbackValue=False, Mode=OneWay}" />
+                        <StateTrigger IsActive="{x:Bind core:Converters.TrueFalseFalseFalse(ViewModel.HasTypographyOptions, ViewModel.SelectedFont.IsGlyphMap, ViewModel.SelectedFont.IsLigatures, ViewModel.SelectedFont.IsOpenType), FallbackValue=False, Mode=OneWay}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="FontOptionsButton.Visibility" Value="Visible" />
@@ -3489,6 +3795,11 @@
                 </VisualState>
             </VisualStateGroup>
             <VisualStateGroup x:Name="VisualThemeState">
+                <VisualState x:Name="DefaultThemeState">
+                    <VisualState.Setters>
+                        <Setter Target="SelectorFill.Color" Value="White" />
+                    </VisualState.Setters>
+                </VisualState>
                 <VisualState x:Name="FUIThemeState">
                     <VisualState.Setters>
                         <!--<Setter Target="CopySequenceRoot.CornerRadius" Value="8" />
@@ -3514,7 +3825,6 @@
                 <VisualState x:Name="ZuneThemeState">
                     <VisualState.Setters>
                         <Setter Target="InfoHeader.RequestedTheme" Value="Light" />
-                        <Setter Target="OptionsList.FontWeight" Value="SemiBold" />
                         <Setter Target="SelectorLabel.IsHitTestVisible" Value="False" />
                         <Setter Target="SelectorLabel.FontSize" Value="11" />
                         <Setter Target="SelectorLabel.FontWeight" Value="SemiBold" />

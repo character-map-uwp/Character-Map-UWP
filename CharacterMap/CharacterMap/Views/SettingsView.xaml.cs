@@ -1,4 +1,4 @@
-﻿using CharacterMap.Controls;
+using CharacterMap.Controls;
 using Microsoft.UI.Xaml.Controls;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -64,6 +64,7 @@ public sealed partial class SettingsView : ViewBase
 
     public void Show(CharacterRenderingOptions options, CMFontFamily font, int idx = 0)
     {
+        ViewModel.IsActiveView = true;
         if (IsOpen)
         {
             SetIndex(idx);
@@ -108,12 +109,14 @@ public sealed partial class SettingsView : ViewBase
 
     public void Hide()
     {
+        ViewModel.IsActiveView = false;
         UpdateAnimation();
         _navHelper.Deactivate();
 
-        TitleBarHelper.RestoreDefaultTitleBar();
         IsOpen = false;
         this.Visibility = Visibility.Collapsed;
+        Presenter.ClearTitleBar();
+        Presenter.RestoreTitleBar();
         ViewMessenger.Send(new ModalClosedMessage());
         Closed?.Invoke(this, EventArgs.Empty);
     }

@@ -10,6 +10,7 @@
 #include "GlyphAtlasManager.h"
 #include <vector>
 #include <algorithm>
+#include <mutex>
 
 using namespace Microsoft::WRL;
 using namespace Windows::Foundation;
@@ -99,33 +100,45 @@ namespace CharacterMapCX
 
 		void ReleaseResources()
 		{
-			if (m_face != nullptr)
+			ComPtr<IDWriteFontFace3> oldFace;
 			{
-				GlyphAtlasManager::EvictFontFace(m_face.Get());
+				std::lock_guard<std::mutex> lock(m_faceMutex);
+				oldFace = m_face;
+				m_fontResource = nullptr;
+				m_face = nullptr;
 			}
-			m_fontResource = nullptr;
-			m_face = nullptr;
+
+			if (oldFace != nullptr)
+			{
+				GlyphAtlasManager::EvictFontFace(oldFace.Get());
+			}
 		}
 
 		void ReleaseFontFace()
 		{
-			if (m_face != nullptr)
+			ComPtr<IDWriteFontFace3> oldFace;
 			{
-				GlyphAtlasManager::EvictFontFace(m_face.Get());
-			}
+				std::lock_guard<std::mutex> lock(m_faceMutex);
+				oldFace = m_face;
 
-			if (m_fontResource == nullptr && m_face != nullptr)
-			{
-				try
+				if (m_fontResource == nullptr && m_face != nullptr)
 				{
-					ComPtr<IDWriteFontFaceReference> ref;
-					if (SUCCEEDED(m_face->GetFontFaceReference(&ref)))
-						m_fontResource = ref;
+					try
+					{
+						ComPtr<IDWriteFontFaceReference> ref;
+						if (SUCCEEDED(m_face->GetFontFaceReference(&ref)))
+							m_fontResource = ref;
+					}
+					catch (...) {}
 				}
-				catch (...) {}
+
+				m_face = nullptr;
 			}
 
-			m_face = nullptr;
+			if (oldFace != nullptr)
+			{
+				GlyphAtlasManager::EvictFontFace(oldFace.Get());
+			}
 		}
 
 		property UINT32 GlyphCount
@@ -607,70 +620,39 @@ namespace CharacterMapCX
 
 		ComPtr<IDWriteFontFaceReference> GetReference()
 		{
-			if (m_fontResource == nullptr)
-			{
-				ComPtr<IDWriteFontFaceReference> ref;
+			std::lock_guard<std::mutex> lock(m_faceMutex);
+			return GetReferenceLocked();
+		}
 
-				if (m_face != nullptr)
-					ThrowIfFailed(m_face->GetFontFaceReference(&ref));
-				else
-					ThrowIfFailed(m_font->GetFontFaceReference(&ref));
-
-				m_fontResource = ref;
-			}
-
-			return m_fontResource;
+		ComPtr<IDWriteFontFace3> TryGetExistingFontFace()
+		{
+			std::lock_guard<std::mutex> lock(m_faceMutex);
+			return m_face;
 		}
 
 		ComPtr<IDWriteFontFace3> GetTemporaryFontFace()
 		{
+			std::lock_guard<std::mutex> lock(m_faceMutex);
 			if (m_face != nullptr)
 				return m_face;
 
-			return CreateFontFaceCore();
+			return CreateFontFaceCoreLocked();
 		}
 
 		ComPtr<IDWriteFontFace3> GetFontFace()
 		{
+			std::lock_guard<std::mutex> lock(m_faceMutex);
 			if (m_face != nullptr)
 				return m_face;
 
-			m_face = CreateFontFaceCore();
+			m_face = CreateFontFaceCoreLocked();
 			return m_face;
 		}
 
 		ComPtr<IDWriteFontFace3> CreateFontFaceCore()
 		{
-			ComPtr<IDWriteFontFaceReference> faceRef = GetReference();
-			if (faceRef != nullptr)
-			{
-				if (m_isVariant)
-				{
-					ComPtr<IDWriteFontFaceReference1> faceRef1;
-					if (SUCCEEDED(faceRef.As(&faceRef1)))
-					{
-						ComPtr<IDWriteFontFace5> face5;
-						if (SUCCEEDED(faceRef1->CreateFontFace(&face5)) && face5 != nullptr)
-						{
-							ComPtr<IDWriteFontFace3> f3;
-							if (SUCCEEDED(face5.As(&f3)))
-								return f3;
-						}
-					}
-				}
-
-				ComPtr<IDWriteFontFace3> face;
-				if (m_dwProperties != nullptr && m_dwProperties->Simulations != Windows::UI::Xaml::Media::StyleSimulations::None)
-				{
-					if (SUCCEEDED(faceRef->CreateFontFaceWithSimulations(ToDWriteFontSimulations(m_dwProperties->Simulations), &face)))
-						return face;
-				}
-
-				if (SUCCEEDED(faceRef->CreateFontFace(&face)))
-					return face;
-			}
-
-			return nullptr;
+			std::lock_guard<std::mutex> lock(m_faceMutex);
+			return CreateFontFaceCoreLocked();
 		}
 
 		DWRITE_FONT_METRICS1 GetMetrics()
@@ -776,10 +758,108 @@ namespace CharacterMapCX
 			return Platform::ArrayReference<DWriteUnicodeRange>(&s_emptyDummy, 0);
 		}
 
+		ComPtr<IDWriteFontFaceReference> GetReferenceLocked()
+		{
+			if (m_fontResource == nullptr)
+			{
+				ComPtr<IDWriteFontFaceReference> ref;
+
+				if (m_face != nullptr)
+					ThrowIfFailed(m_face->GetFontFaceReference(&ref));
+				else
+					ThrowIfFailed(m_font->GetFontFaceReference(&ref));
+
+				m_fontResource = ref;
+			}
+
+			return m_fontResource;
+		}
+
+		ComPtr<IDWriteFontFace3> CreateFontFaceCoreLocked()
+		{
+			if (m_isVariant)
+			{
+				if (m_fontResource != nullptr)
+				{
+					ComPtr<IDWriteFontFaceReference1> faceRef1;
+					if (SUCCEEDED(m_fontResource.As(&faceRef1)))
+					{
+						ComPtr<IDWriteFontFace5> face5;
+						if (SUCCEEDED(faceRef1->CreateFontFace(&face5)) && face5 != nullptr)
+						{
+							ComPtr<IDWriteFontFace3> f3;
+							if (SUCCEEDED(face5.As(&f3)))
+								return f3;
+						}
+					}
+				}
+
+				if (m_font != nullptr && !m_axisValues.empty())
+				{
+					DWRITE_FONT_SIMULATIONS sim = m_dwProperties != nullptr
+						? ToDWriteFontSimulations(m_dwProperties->Simulations)
+						: DWRITE_FONT_SIMULATIONS_NONE;
+
+					ComPtr<IDWriteFontFaceReference> baseRef;
+					if (SUCCEEDED(m_font->GetFontFaceReference(&baseRef)) && baseRef != nullptr)
+					{
+						ComPtr<IDWriteFontFace3> baseFace;
+						if (SUCCEEDED(baseRef->CreateFontFace(&baseFace)) && baseFace != nullptr)
+						{
+							ComPtr<IDWriteFontFace5> baseFace5;
+							ComPtr<IDWriteFontResource> resource;
+							if (SUCCEEDED(baseFace.As(&baseFace5)) && baseFace5 != nullptr &&
+								SUCCEEDED(baseFace5->GetFontResource(&resource)) && resource != nullptr)
+							{
+								ComPtr<IDWriteFontFace5> varFace5;
+								if (SUCCEEDED(resource->CreateFontFace(
+									sim,
+									m_axisValues.data(),
+									static_cast<UINT32>(m_axisValues.size()),
+									&varFace5)) && varFace5 != nullptr)
+								{
+									ComPtr<IDWriteFontFaceReference1> varRef1;
+									if (SUCCEEDED(resource->CreateFontFaceReference(
+										sim,
+										m_axisValues.data(),
+										static_cast<UINT32>(m_axisValues.size()),
+										&varRef1)) && varRef1 != nullptr)
+									{
+										m_fontResource = varRef1;
+									}
+
+									ComPtr<IDWriteFontFace3> f3;
+									if (SUCCEEDED(varFace5.As(&f3)))
+										return f3;
+								}
+							}
+						}
+					}
+				}
+			}
+
+			ComPtr<IDWriteFontFaceReference> faceRef = GetReferenceLocked();
+			if (faceRef != nullptr)
+			{
+				ComPtr<IDWriteFontFace3> face;
+				if (m_dwProperties != nullptr && m_dwProperties->Simulations != Windows::UI::Xaml::Media::StyleSimulations::None)
+				{
+					if (SUCCEEDED(faceRef->CreateFontFaceWithSimulations(ToDWriteFontSimulations(m_dwProperties->Simulations), &face)))
+						return face;
+				}
+
+				if (SUCCEEDED(faceRef->CreateFontFace(&face)))
+					return face;
+			}
+
+			return nullptr;
+		}
+
 		bool m_isVariant = false;
 		bool m_loadedEmbed = false;
 
 		FontEmbeddingType m_embeddingType = FontEmbeddingType::Installable;
 		ComPtr<IDWriteFontFaceReference> m_fontResource = nullptr;
+		std::mutex m_faceMutex;
 	};
 }

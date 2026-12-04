@@ -324,8 +324,7 @@ public static partial class ExportManager
         if (selectedChar is GlyphCharacter gc)
             return DirectWrite.GetGlyphPNGStream(e.Options.ActiveFontFace, (ushort)gc.GlyphIndex, size, textColor, e.PreferredColorType);
 
-        IReadOnlyList<uint> typographyTags = e.Options.Typography?.Select(t => (uint)t.Feature).ToList() ?? [];
-        return DirectWrite.GetCharacterPNGStream(e.Options.ActiveFontFace, selectedChar.Char, size, textColor, e.PreferredColorType, typographyTags);
+        return DirectWrite.GetCharacterPNGStream(e.Options.ActiveFontFace, selectedChar.Char, size, textColor, e.PreferredColorType, e.Options.TypographyCollection);
     }
 
 
@@ -367,7 +366,7 @@ public static partial class ExportManager
         if (selectedChar is GlyphCharacter gc)
             data = interop.GetGlyphPath(options.ActiveFontFace, (ushort)gc.GlyphIndex, fontSize);
         else
-            data = interop.GetTextPath(options.ActiveFontFace, selectedChar.Char, fontSize, (options.Typography.FirstOrDefault() ?? TypographyFeatureInfo.None).Feature);
+            data = interop.GetTextPath(options.ActiveFontFace, selectedChar.Char, fontSize, options.TypographyCollection);
 
         Rect bounds = data?.Bounds ?? new Rect(0, 0, fontSize, fontSize);
         if (!bounds.HasDimensions())
@@ -402,7 +401,7 @@ public static partial class ExportManager
 
                 DWriteTextLayoutAnalysis analysis = c is GlyphCharacter gc
                     ? interop.AnalyzeGlyphLayout(e.Options.ActiveFontFace, (ushort)gc.GlyphIndex)
-                    : interop.AnalyzeCharacter(e.Options.ActiveFontFace, c.Char, (e.Options.Typography.FirstOrDefault() ?? TypographyFeatureInfo.None).Feature);
+                    : interop.AnalyzeCharacter(e.Options.ActiveFontFace, c.Char, e.Options.TypographyCollection);
 
                 e = e with { 
                     Options = e.Options with { Analysis = analysis } 

@@ -2583,4 +2583,320 @@ Web 字體在安裝前將轉換為 OTF 格式。</value>
   <data name="SubsetterMetadataHeader" xml:space="preserve">
     <value>中繼資料</value>
   </data>
+  <data name="OpenTypeSummaryString" xml:space="preserve">
+    <value>在 {1} 個 OpenType 功能中包含 {0} 個替換</value>
+    <comment>{0} = total number of substitutions across all features, {1} = number of features</comment>
+  </data>
+  <data name="NoOpenTypeFeatures" xml:space="preserve">
+    <value>此字型樣式不包含可識別的 OpenType 功能</value>
+  </data>
+  <data name="GlyphBoundsAscentLabel" xml:space="preserve">
+    <value>上行高度</value>
+  </data>
+  <data name="GlyphBoundsCapHeightLabel" xml:space="preserve">
+    <value>大寫字母高度</value>
+  </data>
+  <data name="GlyphBoundsXHeightLabel" xml:space="preserve">
+    <value>x 高度</value>
+  </data>
+  <data name="GlyphBoundsBaselineLabel" xml:space="preserve">
+    <value>基線</value>
+  </data>
+  <data name="GlyphBoundsDescentLabel" xml:space="preserve">
+    <value>下行深度</value>
+  </data>
+  <data name="GlyphBoundsLayoutBoundsLabel" xml:space="preserve">
+    <value>版面邊界</value>
+  </data>
+  <data name="GlyphBoundsInkBoundsLabel" xml:space="preserve">
+    <value>墨跡邊界</value>
+  </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>顯示字形度量</value>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>OpenType 替換</value>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>檢視此字體外觀支援的 OpenType 字形替換</value>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>顯示選項</value>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>調整字體大小、字形度量和轉譯選項。</value>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>字體</value>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>導覽選單列</value>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>切換應用程式左側的導覽選單列。如果停用，可從主應用程式選單存取「比較」和「書法」。</value>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>變更字體大小</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>字體大小</value>
+  </data>
+  <data name="OpenTypeDefaultOption" xml:space="preserve">
+    <value>預設</value>
+  </data>
+  <data name="OpenTypeGroupCapitals" xml:space="preserve">
+    <value>大寫形式</value>
+  </data>
+  <data name="OpenTypeGroupNumeralStyle" xml:space="preserve">
+    <value>數字樣式</value>
+  </data>
+  <data name="OpenTypeGroupNumeralWidth" xml:space="preserve">
+    <value>數字寬度</value>
+  </data>
+  <data name="OpenTypeGroupFractions" xml:space="preserve">
+    <value>分數</value>
+  </data>
+  <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
+    <value>數字垂直位置</value>
+  </data>
+  <data name="OpenTypeGroupLigatures" xml:space="preserve">
+    <value>連字</value>
+  </data>
+  <data name="OpenTypeGroupStylisticSets" xml:space="preserve">
+    <value>樣式集</value>
+  </data>
+  <data name="OpenTypeGroupCharacterVariants" xml:space="preserve">
+    <value>字元變體</value>
+  </data>
+  <data name="OpenTypeGroupAlternates" xml:space="preserve">
+    <value>替換與形式</value>
+  </data>
+  <data name="OpenTypeGroupEastAsianLanguage" xml:space="preserve">
+    <value>東亞字形</value>
+  </data>
+  <data name="OpenTypeGroupEastAsianWidth" xml:space="preserve">
+    <value>東亞寬度</value>
+  </data>
+  <data name="OpenTypeGroupEastAsianOther" xml:space="preserve">
+    <value>東亞</value>
+  </data>
+  <data name="OpenTypeGroupOther" xml:space="preserve">
+    <value>其他功能</value>
+  </data>
+  <data name="OpenTypeGroupInternal" xml:space="preserve">
+    <value>內部及必需</value>
+  </data>
+  <data name="OpenTypeGroupInternalDescription" xml:space="preserve">
+    <value>由文字塑形引擎自動管理。並非為一般用戶控制而設，但可在此切換以供探索。</value>
+  </data>
+  <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
+    <value>線條不透明度</value>
+  </data>
+  <data name="OpenTypeDesc_kern" xml:space="preserve">
+    <value>調整特定字形對之間的間距，使排版更均衡。</value>
+  </data>
+  <data name="OpenTypeDesc_cpsp" xml:space="preserve">
+    <value>調整全大寫文字的字形間距。</value>
+  </data>
+  <data name="OpenTypeDesc_ccmp" xml:space="preserve">
+    <value>組合或分解字形以正確顯示重音及附加符號。</value>
+  </data>
+  <data name="OpenTypeDesc_mark" xml:space="preserve">
+    <value>相對於基礎字形定位組合標記。</value>
+  </data>
+  <data name="OpenTypeDesc_mkmk" xml:space="preserve">
+    <value>相對於其他組合標記定位組合標記。</value>
+  </data>
+  <data name="OpenTypeDesc_curs" xml:space="preserve">
+    <value>使用入口及出口錨點連接連筆字形。</value>
+  </data>
+  <data name="OpenTypeDesc_half" xml:space="preserve">
+    <value>在印度語系文字中生成輔音的半形。</value>
+  </data>
+  <data name="OpenTypeDesc_haln" xml:space="preserve">
+    <value>在印度語系文字中生成輔音的哈蘭特形。</value>
+  </data>
+  <data name="OpenTypeDesc_vert" xml:space="preserve">
+    <value>轉換字形以適應直排文字版面。</value>
+  </data>
+  <data name="OpenTypeDesc_vrt2" xml:space="preserve">
+    <value>以旋轉或直排替代字形替換字形以用於直排版面。</value>
+  </data>
+  <data name="OpenTypeDesc_mgrk" xml:space="preserve">
+    <value>將希臘字母替換為專為數學符號設計的形式。</value>
+  </data>
+  <data name="OpenTypeDesc_expt" xml:space="preserve">
+    <value>將標準日文字形替換為傳統專家字形。</value>
+  </data>
+  <data name="OpenTypeDesc_ruby" xml:space="preserve">
+    <value>選擇專為東亞文字小號注音符號設計的字形。</value>
+  </data>
+  <data name="OpenTypeDesc_hkna" xml:space="preserve">
+    <value>替換為專為橫排設計的假名字形。</value>
+  </data>
+  <data name="OpenTypeDesc_vkna" xml:space="preserve">
+    <value>替換為專為直排設計的假名字形。</value>
+  </data>
+  <data name="OpenTypeDesc_fwid" xml:space="preserve">
+    <value>將字形替換為全形形式。</value>
+  </data>
+  <data name="OpenTypeDesc_hwid" xml:space="preserve">
+    <value>將字形替換為半形形式。</value>
+  </data>
+  <data name="OpenTypeDesc_pwid" xml:space="preserve">
+    <value>將等寬字形替換為比例寬度形式。</value>
+  </data>
+  <data name="OpenTypeDesc_twid" xml:space="preserve">
+    <value>將字形替換為三分之一寬度形式。</value>
+  </data>
+  <data name="OpenTypeDesc_qwid" xml:space="preserve">
+    <value>將字形替換為四分之一寬度形式。</value>
+  </data>
+  <data name="OpenTypeDesc_halt" xml:space="preserve">
+    <value>重新定位字形以配合半形度量。</value>
+  </data>
+  <data name="OpenTypeDesc_palt" xml:space="preserve">
+    <value>重新定位字形以配合比例寬度度量。</value>
+  </data>
+  <data name="OpenTypeDesc_jp78" xml:space="preserve">
+    <value>將預設日文字形替換為 JIS C 6226-1978 字形。</value>
+  </data>
+  <data name="OpenTypeDesc_jp83" xml:space="preserve">
+    <value>將預設日文字形替換為 JIS X 0208-1983 字形。</value>
+  </data>
+  <data name="OpenTypeDesc_jp90" xml:space="preserve">
+    <value>將預設日文字形替換為 JIS X 0208-1990 字形。</value>
+  </data>
+  <data name="OpenTypeDesc_jp04" xml:space="preserve">
+    <value>將預設日文字形替換為 JIS X 0213:2004 字形。</value>
+  </data>
+  <data name="OpenTypeDesc_nlck" xml:space="preserve">
+    <value>將字形替換為日本國語審議會 (NLC) 漢字字形。</value>
+  </data>
+  <data name="OpenTypeDesc_hojo" xml:space="preserve">
+    <value>將字形替換為 JIS X 0212-1990（補助）漢字字形。</value>
+  </data>
+  <data name="OpenTypeDesc_smpl" xml:space="preserve">
+    <value>將繁體中文字元替換為簡體形式。</value>
+  </data>
+  <data name="OpenTypeDesc_trad" xml:space="preserve">
+    <value>將簡體中文字元替換為繁體形式。</value>
+  </data>
+  <data name="OpenTypeDesc_tnam" xml:space="preserve">
+    <value>將字元替換為日文人名中使用的傳統字形。</value>
+  </data>
+  <data name="OpenTypeDesc_afrc" xml:space="preserve">
+    <value>將斜線分隔的數字替換為上下疊排分數。</value>
+  </data>
+  <data name="OpenTypeDesc_init" xml:space="preserve">
+    <value>在詞首將字形替換為詞首形式。</value>
+  </data>
+  <data name="OpenTypeDesc_medi" xml:space="preserve">
+    <value>在詞中將字形替換為詞中形式。</value>
+  </data>
+  <data name="OpenTypeDesc_fina" xml:space="preserve">
+    <value>在詞尾將字形替換為詞尾形式。</value>
+  </data>
+  <data name="OpenTypeDesc_isol" xml:space="preserve">
+    <value>在獨立出現時將字形替換為獨立形式。</value>
+  </data>
+  <data name="OpenTypeDesc_dist" xml:space="preserve">
+    <value>調整複雜文字中字形之間的水平間距。</value>
+  </data>
+  <data name="OpenTypeDesc_abvm" xml:space="preserve">
+    <value>在基礎字形上方定位標記。</value>
+  </data>
+  <data name="OpenTypeDesc_blwm" xml:space="preserve">
+    <value>在基礎字形下方定位標記。</value>
+  </data>
+  <data name="OpenTypeDesc_abvs" xml:space="preserve">
+    <value>為基礎字形及其上方標記替換連字。</value>
+  </data>
+  <data name="OpenTypeDesc_blws" xml:space="preserve">
+    <value>為基礎字形及其下方標記替換連字。</value>
+  </data>
+  <data name="OpenTypeDesc_psts" xml:space="preserve">
+    <value>為基礎字形及其後置形式替換連字。</value>
+  </data>
+  <data name="OpenTypeDesc_pres" xml:space="preserve">
+    <value>為基礎字形及其前置形式替換連字。</value>
+  </data>
+  <data name="OpenTypeDesc_akhn" xml:space="preserve">
+    <value>在印度語系文字中生成強制性的阿坎德連字。</value>
+  </data>
+  <data name="OpenTypeDesc_rphf" xml:space="preserve">
+    <value>在印度語系文字中為詞首 Ra 生成 Reph 形式。</value>
+  </data>
+  <data name="OpenTypeDesc_rkrf" xml:space="preserve">
+    <value>在印度語系文字中為 Ra 生成 Rakar 形式。</value>
+  </data>
+  <data name="OpenTypeDesc_pref" xml:space="preserve">
+    <value>在印度語系文字中生成前置形式。</value>
+  </data>
+  <data name="OpenTypeDesc_cjct" xml:space="preserve">
+    <value>在印度語系文字中生成輔音群的合體形式。</value>
+  </data>
+  <data name="OpenTypeDesc_vatu" xml:space="preserve">
+    <value>在印度語系文字中生成 Vattu 變體。</value>
+  </data>
+  <data name="OpenTypeDesc_nukt" xml:space="preserve">
+    <value>在印度語系文字中生成 Nukta 形式。</value>
+  </data>
+  <data name="OpenTypeDesc_rclt" xml:space="preserve">
+    <value>套用文字塑形所需的上下文替代字形。</value>
+  </data>
+  <data name="OpenTypeDesc_rvrn" xml:space="preserve">
+    <value>套用可變字型設計軸所需的字形替換。</value>
+  </data>
+  <data name="OpenTypeDesc_rand" xml:space="preserve">
+    <value>隨機選擇替代字形以營造手寫風格。</value>
+  </data>
+  <data name="OpenTypeDesc_pstf" xml:space="preserve">
+    <value>在印度語系文字中生成後置形式。</value>
+  </data>
+  <data name="OpenTypeDesc_blwf" xml:space="preserve">
+    <value>在印度語系文字中生成下置形式。</value>
+  </data>
+  <data name="OpenTypeDesc_abvf" xml:space="preserve">
+    <value>在印度語系文字中生成上置形式。</value>
+  </data>
+  <data name="OpenTypeDesc_cfar" xml:space="preserve">
+    <value>在高棉文中生成 Ro 之後的合體形式。</value>
+  </data>
+  <data name="OpenTypeDesc_med2" xml:space="preserve">
+    <value>在敘利亞文中套用替代詞中形式。</value>
+  </data>
+  <data name="OpenTypeDesc_fin2" xml:space="preserve">
+    <value>在敘利亞文中套用替代詞尾形式。</value>
+  </data>
+  <data name="OpenTypeDesc_fin3" xml:space="preserve">
+    <value>在敘利亞文中套用替代詞尾形式。</value>
+  </data>
+  <data name="OpenTypeDesc_stch" xml:space="preserve">
+    <value>分解可拉伸字形，例如敘利亞文縮寫標記。</value>
+  </data>
+  <data name="OpenTypeDesc_ltra" xml:space="preserve">
+    <value>為由左至右文字套用替代字形。</value>
+  </data>
+  <data name="OpenTypeDesc_ltrm" xml:space="preserve">
+    <value>為由左至右文字套用鏡像字形。</value>
+  </data>
+  <data name="OpenTypeDesc_rtla" xml:space="preserve">
+    <value>為由右至左文字套用替代字形。</value>
+  </data>
+  <data name="OpenTypeDesc_rtlm" xml:space="preserve">
+    <value>為由右至左文字套用鏡像字形。</value>
+  </data>
+  <data name="OpenTypeDesc_cv" xml:space="preserve">
+    <value>將預設字形替換為字元變體 {0} 形式。</value>
+  </data>
+  <data name="OpenTypeDesc_ss" xml:space="preserve">
+    <value>將預設字形替換為樣式集 {0} 變體。</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>增大</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>減小</value>
+  </data>
 </root>

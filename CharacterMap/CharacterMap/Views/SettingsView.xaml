@@ -34,8 +34,10 @@
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Margin" Value="0 12 0 4" />
         </Style>
+        <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem">
+            <Setter Property="MinWidth" Value="100" />
+        </Style>
 
-        <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton" />
     </UserControl.Resources>
 
     <Grid x:Name="Root">
@@ -111,7 +113,7 @@
 
         <controls:ModalPagePresenter
             x:Name="Presenter"
-            Title="{core:Localizer Key=SettingsHeader/Text}"
+            Title="{x:Bind ViewModel.WindowTitle}"
             CloseClicked="{x:Bind Hide}"
             TitleBarHeight="{x:Bind TitleBarHeight, Mode=OneWay}">
             <Grid>
@@ -252,6 +254,13 @@
                                     x:Uid="SettingsUIHeader"
                                     Style="{StaticResource SectionHeaderTextBlockStyle}"
                                     d:Text="{core:Localizer Key=SettingsUIHeader/Text}" />
+
+                                <controls:SettingsPresenter
+                                    x:Uid="SettingsNavMenuBar"
+                                    d:Description="{core:Localizer Key=SettingsNavMenuBar/Description}"
+                                    d:Title="{core:Localizer Key=SettingsNavMenuBar/Title}">
+                                    <ToggleSwitch MinWidth="0" IsOn="{x:Bind Settings.UseMenuNavigationBar, Mode=TwoWay}" />
+                                </controls:SettingsPresenter>
 
                                 <controls:SettingsPresenter
                                     x:Uid="SettingsCharGrouping"
@@ -397,24 +406,24 @@
                                                 x:Name="FontTypeRadios"
                                                 MaxColumns="2"
                                                 SelectionChanged="FontTypeRadios_SelectionChanged">
-                                                <RadioButton x:Uid="RbUseActualFont" />
-                                                <RadioButton x:Uid="RbUseSystemFont" />
+                                                <controls:UXRadioButtonsItem x:Uid="RbUseActualFont" />
+                                                <controls:UXRadioButtonsItem x:Uid="RbUseSystemFont" />
                                             </controls:UXRadioButtons>
                                         </Grid>
 
                                         <ContentPresenter
                                             Margin="0 12 0 8"
-                                            Content="Change the font size"
+                                            Content="{core:Localizer Key=SettingsFontListSizeDescription}"
                                             Style="{StaticResource DescriptionContentStyle}"
-                                            d:Content="{core:Localizer Key=SettingsFontImportDescription/Text}" />
+                                            d:Content="{core:Localizer Key=SettingsFontListSizeDescription}" />
 
                                         <controls:UXRadioButtons
                                             x:Name="FontListFontSizeRadios"
                                             MaxColumns="3"
                                             SelectedIndex="{Binding Settings.FontListFontSizeIndex, Mode=TwoWay}">
-                                            <RadioButton Content="{core:Localizer Key=FontListSizeNormal}" />
-                                            <RadioButton Content="{core:Localizer Key=FontListSizeLarge}" />
-                                            <RadioButton Content="{core:Localizer Key=FontListSizeLarger}" />
+                                            <controls:UXRadioButtonsItem Content="{core:Localizer Key=FontListSizeNormal}" />
+                                            <controls:UXRadioButtonsItem Content="{core:Localizer Key=FontListSizeLarge}" />
+                                            <controls:UXRadioButtonsItem Content="{core:Localizer Key=FontListSizeLarger}" />
                                         </controls:UXRadioButtons>
 
                                         <ListView
@@ -455,9 +464,6 @@
                                     <ToggleSwitch MinWidth="0" IsOn="{x:Bind Settings.EnablePreviewPane, Mode=TwoWay}" />
                                 </controls:SettingsPresenter>
 
-                                <controls:SettingsPresenter Title="Navigation Menu Bar" Description="Toggle the application left navigation menu bar. Is disabled, Compare and Calligraphy can be accessed from the main application menu.">
-                                    <ToggleSwitch MinWidth="0" IsOn="{x:Bind Settings.UseMenuNavigationBar, Mode=TwoWay}" />
-                                </controls:SettingsPresenter>
 
                                 <controls:SettingsPresenter Title="{core:Localizer Key=SettingsLanguageHeader/Text}">
                                     <StackPanel>

@@ -70,6 +70,8 @@
                 Text="{x:Bind Name}"
                 TextWrapping="Wrap" />
             <cx:DirectText
+                Margin="-8"
+                Padding="8"
                 core:Properties.PreviewStringTrigger="{x:Bind DefaultFace}"
                 FontFace="{x:Bind DefaultFace.Face}"
                 FontSize="32"
@@ -94,6 +96,8 @@
                 Text="{x:Bind Tooltip}"
                 TextWrapping="Wrap" />
             <cx:DirectText
+                Margin="-8"
+                Padding="8"
                 FontFace="{x:Bind Selected.Face}"
                 FontSize="32"
                 IsBackgroundRenderEnabled="True"
@@ -120,7 +124,7 @@
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center"
                 core:Properties.EnableAutoScaleAnimation="True"
-                h:CompositionFactory.RelativeCenterPoint="0 0.5"
+                h:ElementVisual.RelativeCenterPoint="0 0.5"
                 styles:ItemTemplates.TextChangeBlock="True"
                 FontFamily="{x:Bind core:Converters.GetPreviewFontSource(DefaultFace)}"
                 FontSize="{Binding ElementName=LstFontFamily, Path=FontSize, TargetNullValue={ThemeResource FontListFontSize}, FallbackValue={ThemeResource FontListFontSize}}"

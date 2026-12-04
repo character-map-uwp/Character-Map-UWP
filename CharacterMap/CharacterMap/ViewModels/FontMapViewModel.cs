@@ -20,8 +20,16 @@ public enum FontDisplayMode
 public partial class RampOption : ObservableObject
 {
     public int FontSize { get; set; } = 12;
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseNativeRender))]
     CharacterRenderingOptions _option;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseNativeRender))]
+    bool _showGlyphBounds;
+
+    public bool UseNativeRender => Option?.RequiresNativeRender == true || ShowGlyphBounds;
 }
 
 
@@ -30,6 +38,9 @@ public partial class FontMapViewModel : ViewModelBase
     #region Properties
 
     private bool _blockChar = false;
+    private bool _isCharTypographyOverridden = false;
+    private bool _isSyncingTypography = false;
+    private CMFontFamily _lastTypographyFamily = null;
 
     protected override bool TrackAnimation => true;
 
@@ -61,6 +72,12 @@ public partial class FontMapViewModel : ViewModelBase
     public FontMapSearchModel Search { get; } = new();
 
     [ObservableProperty] CharacterRenderingOptions _renderingOptions;
+    [ObservableProperty] TypographyFeatureSet _typographySet = TypographyFeatureSet.Empty;
+    [ObservableProperty] DWriteTypographyCollection _activeTypographyCollection = new();
+    [ObservableProperty] DWriteTypographyCollection _selectedCharTypographyCollection = new();
+
+    public bool HasTypographyOptions => TypographySet?.HasFeatures == true;
+    public bool HasActiveTypographyCustomizations => TypographySet?.HasCustomizations == true;
 
     [ObservableProperty] IReadOnlyList<Character> _chars;
     [ObservableProperty] IReadOnlyList<DevProviderBase> _providers;
@@ -136,7 +153,6 @@ public partial class FontMapViewModel : ViewModelBase
                 OnPropertyChanged();
                 UpdateTypography();
                 SetDefaultChar(idx);
-                SelectedTypography = TypographyFeatures.FirstOrDefault() ?? TypographyVariation.None;
                 UpdateDevValues();
                 
                 if (value is not null)
@@ -160,6 +176,8 @@ public partial class FontMapViewModel : ViewModelBase
             field = value;
             if (value is { Char: not null })
                 Settings.LastSelectedCharIndex = (int)value.Char.UnicodeIndex;
+            _isCharTypographyOverridden = false;
+            SelectedCharTypographyCollection = ActiveTypographyCollection;
             OnPropertyChanged();
             UpdateDevValues();
         }
@@ -197,8 +215,22 @@ public partial class FontMapViewModel : ViewModelBase
         Register<RampOptionsUpdatedMessage>(m => UpdateTextOptions());
     }
 
+    public void Activated()
+    {
+        if (TypographySet is not null)
+        {
+            TypographySet.Changed -= TypographySet_Changed;
+            TypographySet.Changed += TypographySet_Changed;
+        }
+
+        Messenger.Unregister<RampOptionsUpdatedMessage>(this);
+        Register<RampOptionsUpdatedMessage>(m => UpdateTextOptions());
+    }
+
     public void Deactivated()
     {
+        if (TypographySet is not null)
+            TypographySet.Changed -= TypographySet_Changed;
         Messenger.UnregisterAll(this);
     }
 
@@ -207,11 +239,20 @@ public partial class FontMapViewModel : ViewModelBase
         switch (propertyName)
         {
             case nameof(SelectedTypography):
-                SelectedCharTypography = SelectedTypography.Feature;
+                if (!_isSyncingTypography)
+                {
+                    if (SelectedTypography.IsNone)
+                        TypographySet?.Reset();
+                    else
+                        TypographySet?.ApplyFrom([SelectedTypography.Feature]);
+                }
                 break;
             case nameof(SelectedCharTypography):
-                SelectedChar?.UpdateAnalysis(SelectedCharTypography);
-                UpdateDevValues();
+                if (!_isSyncingTypography)
+                {
+                    SelectedChar?.UpdateAnalysis(SelectedCharTypographyCollection);
+                    UpdateDevValues();
+                }
                 break;
             case nameof(DisplayMode) when SelectedFont is not null:
                 SelectedFont.DisplayMode = DisplayMode;
@@ -301,8 +342,6 @@ public partial class FontMapViewModel : ViewModelBase
             // 3. Update characters
             UpdateCharacters();
 
-            SelectedTypography = TypographyVariation.None;
-
             Search.Clear();
             Search.SetContext(SelectedFaceAnalysis, SelectedGlyphCategories);
             Search.DebounceSearch(Search.Query, 100);
@@ -332,7 +371,7 @@ public partial class FontMapViewModel : ViewModelBase
     internal void UpdateVariations()
     {
         SelectedFaceAnalysis?.UpdateVariations();
-        SelectedChar?.UpdateAnalysis(SelectedCharTypography);
+        SelectedChar?.UpdateAnalysis(SelectedCharTypographyCollection);
 
         if (SelectedFace is not null && SelectedChar is not null)
             UpdateDevValues();
@@ -349,23 +388,117 @@ public partial class FontMapViewModel : ViewModelBase
             UpdateRampOptions();
     }
 
+    private void TypographySet_Changed(object sender, EventArgs e)
+    {
+        SyncFromTypographySet();
+    }
+
+    private void SyncFromTypographySet()
+    {
+        _isSyncingTypography = true;
+        try
+        {
+            _isCharTypographyOverridden = false;
+            DWriteTypographyCollection col = TypographySet?.ToDWriteCollection() ?? new();
+            ActiveTypographyCollection = col;
+            SelectedCharTypographyCollection = col;
+
+            List<TypographyFeatureInfo> effective = GetEffectiveFeatureInfos();
+            TypographyFeatureInfo primary = effective.FirstOrDefault(f => f is not null && f.Feature != DWriteTypographyFeatureName.None)
+                ?? TypographyFeatureInfo.None;
+            TypographyVariation matched = TypographyFeatures?.FirstOrDefault(t => t.Feature == primary)
+                ?? (primary.Feature == DWriteTypographyFeatureName.None ? TypographyVariation.None : new(primary));
+
+            SelectedTypography = matched;
+            SelectedCharTypography = primary;
+            OnPropertyChanged(nameof(HasActiveTypographyCustomizations));
+            OnPropertyChanged(nameof(SelectedTypography));
+        }
+        finally
+        {
+            _isSyncingTypography = false;
+        }
+
+        SelectedChar?.UpdateAnalysis(SelectedCharTypographyCollection);
+        UpdateDevValues();
+    }
+
+    public void SetPreviewTypographyOverride(TypographyVariation tv)
+    {
+        _isSyncingTypography = true;
+        try
+        {
+            if (tv is null || tv.IsNone)
+            {
+                if (TypographySet?.HasCustomizations == true)
+                {
+                    _isCharTypographyOverridden = true;
+                    SelectedCharTypographyCollection = new();
+                }
+                else
+                {
+                    _isCharTypographyOverridden = false;
+                    SelectedCharTypographyCollection = ActiveTypographyCollection;
+                }
+                SelectedCharTypography = TypographyFeatureInfo.None;
+            }
+            else
+            {
+                _isCharTypographyOverridden = true;
+                SelectedCharTypography = tv.Feature;
+                SelectedCharTypographyCollection = new(tv.Feature.Feature, tv.Feature.Parameter);
+            }
+        }
+        finally
+        {
+            _isSyncingTypography = false;
+        }
+
+        SelectedChar?.UpdateAnalysis(SelectedCharTypographyCollection);
+        UpdateDevValues();
+    }
+
+    public List<TypographyFeatureInfo> GetEffectiveFeatureInfos()
+        => TypographySet?.ToFeatureInfoList() ?? [TypographyFeatureInfo.None];
+
+    public List<TypographyFeatureInfo> GetEffectiveCharFeatureInfos()
+        => _isCharTypographyOverridden ? [SelectedCharTypography] : GetEffectiveFeatureInfos();
+
     private void UpdateTypography()
     {
-        var current = this.SelectedTypography;
+        TypographyFeatureSet previous = TypographySet;
+        bool sameFamily = SelectedFont?.Font is not null && ReferenceEquals(_lastTypographyFamily, SelectedFont.Font);
+        _lastTypographyFamily = SelectedFont?.Font;
+
+        if (previous is not null)
+            previous.Changed -= TypographySet_Changed;
 
         if (SelectedFace == null)
+        {
             TypographyFeatures = [];
-        else if (DisplayMode == FontDisplayMode.TypeRampState)
-            TypographyFeatures = SelectedFace.TypographyFeatures.Select(f => new TypographyVariation(f)).ToList();
+            TypographySet = TypographyFeatureSet.Empty;
+        }
         else
-            TypographyFeatures = SelectedFace.XamlTypographyFeatures.Select(f => new TypographyVariation(f)).ToList();
+        {
+            bool singleGlyphOnly = DisplayMode != FontDisplayMode.TypeRampState;
+            TypographyFeatures = (singleGlyphOnly ? SelectedFace.XamlTypographyFeatures : SelectedFace.TypographyFeatures)
+                .Select(f => new TypographyVariation(f))
+                .ToList();
 
-        // Ensure ColorFont option propagates
-        if (DisplayMode is FontDisplayMode.TypeRampState)
-            UpdateRampOptions();
+            TypographyFeatureSet next = TypographyFeatureSet.Create(SelectedFace, singleGlyphOnly);
+            if (sameFamily && previous is { HasCustomizations: true })
+                next.ApplyFrom(previous);
 
-        this.SelectedTypography = TypographyFeatures.FirstOrDefault(t => t.Feature == current.Feature) ?? TypographyVariation.None;
-        OnPropertyChanged(nameof(SelectedTypography)); // Required.
+            TypographySet = next;
+        }
+
+        if (TypographySet is not null)
+            TypographySet.Changed += TypographySet_Changed;
+
+        OnPropertyChanged(nameof(HasTypographyOptions));
+        OnPropertyChanged(nameof(HasActiveTypographyCustomizations));
+
+        SyncFromTypographySet();
     }
 
     public void UpdateRenderingOptions()
@@ -375,12 +508,13 @@ public partial class FontMapViewModel : ViewModelBase
 
         RenderingOptions = new CharacterRenderingOptions(
             SelectedFace,
-            [SelectedCharTypography],
+            GetEffectiveCharFeatureInfos(),
             Settings.GridSize / 2f,
             SelectedChar.Analysis,
             SelectedFaceAnalysis.VariationAxis)
         {
-            ActiveFontFace = SelectedFaceAnalysis.ActiveFace
+            ActiveFontFace = SelectedFaceAnalysis.ActiveFace,
+            ColorRenderOption = ShowColorGlyphs ? DWriteColorRenderOption.Default : DWriteColorRenderOption.Monochrome
         };
     }
 
@@ -392,7 +526,7 @@ public partial class FontMapViewModel : ViewModelBase
         UpdateRenderingOptions();
         UpdateRampOptions();
 
-        Providers = (RenderingOptions with { FontSize= 64 }).GetDevProviders(SelectedChar.Char);
+        Providers = (RenderingOptions with { FontSize = 64 }).GetDevProviders(SelectedChar.Char);
         DevProviderType t = SelectedProvider?.Type ?? Settings.SelectedDevProvider;
         SetDev(t);
 
@@ -404,15 +538,21 @@ public partial class FontMapViewModel : ViewModelBase
         if (RenderingOptions is null)
             return;
 
-        //SelectedFaceAnalysis?.UpdateRampOptions();
-
         CharacterRenderingOptions ops = RenderingOptions with
         {
+            Typography = GetEffectiveFeatureInfos(),
             Axis = SelectedFaceAnalysis.VariationAxis,
-            ActiveFontFace = SelectedFaceAnalysis.ActiveFace
+            ActiveFontFace = SelectedFaceAnalysis.ActiveFace,
+            ColorRenderOption = ShowColorGlyphs ? DWriteColorRenderOption.Default : DWriteColorRenderOption.Monochrome
         };
         foreach (RampOption ramp in Ramps)
             ramp.Option = ops;
+    }
+
+    public void UpdateRampGlyphBounds(bool isEnabled)
+    {
+        foreach (RampOption ramp in Ramps)
+            ramp.ShowGlyphBounds = isEnabled;
     }
 
     private Character FindCharacterByUnicodeIndex(uint unicodeIndex)
@@ -490,8 +630,9 @@ public partial class FontMapViewModel : ViewModelBase
         DisplayMode = DisplayMode switch
         {
             FontDisplayMode.CharacterMapState => FontDisplayMode.GlyphMapState,
-            FontDisplayMode.GlyphMapState => FontDisplayMode.TypeRampState,
-            FontDisplayMode.TypeRampState => FontDisplayMode.LigaturesState,
+            FontDisplayMode.GlyphMapState => FontDisplayMode.LigaturesState,
+            FontDisplayMode.LigaturesState => FontDisplayMode.OpenTypeState,
+            FontDisplayMode.OpenTypeState => FontDisplayMode.TypeRampState,
             _ => FontDisplayMode.CharacterMapState
         };
     }
@@ -550,6 +691,18 @@ public partial class FontMapViewModel : ViewModelBase
             analysis = SelectedChar.GetCharAnalysis(args.Character, SelectedFaceAnalysis.ActiveFace);
         }
 
+        List<TypographyFeatureInfo> exportTypography;
+        if (args.TypographyCollection is { FeatureCount: > 0 } col)
+        {
+            exportTypography = new((int)col.FeatureCount);
+            foreach (DWriteTypographyFeature f in col.Features)
+                exportTypography.Add(new(f.Name, parameter: f.Parameter));
+        }
+        else if (args.Typography is { Feature: not DWriteTypographyFeatureName.None } single)
+            exportTypography = [single];
+        else
+            exportTypography = GetEffectiveCharFeatureInfos();
+
         ExportResult result = await ExportManager.ExportGlyphAsync(
             new(format, args.Style)
             {
@@ -557,7 +710,7 @@ public partial class FontMapViewModel : ViewModelBase
                 Options = RenderingOptions with
                 {
                     Analysis = analysis,
-                    Typography = [args.Typography],
+                    Typography = exportTypography,
                     ActiveFontFace = SelectedFaceAnalysis?.ActiveFace ?? RenderingOptions.ActiveFontFace,
                     Axis = SelectedFaceAnalysis?.VariationAxis ?? RenderingOptions.Axis,
                 },

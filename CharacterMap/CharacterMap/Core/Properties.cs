@@ -41,6 +41,7 @@ public enum MaterialCornerStyle
 [Bindable]
 [AttachedProperty<BasicFontFilter>("Filter")]  // Used to apply a filter to MenuFlyoutItem's on the filter list */
 [AttachedProperty<TypographyFeatureInfo>("Typography")] // Helper to apply TypographyFeatureInfo to a TextBlock */
+[AttachedProperty<DWriteTypographyCollection>("TypographyCollection")] // Helper to apply DWriteTypographyCollection to a TextBlock */
 [AttachedProperty<CharacterRenderingOptions>("Options")] // Applies CharacterRenderingOptions to a DirectText control
 [AttachedProperty<bool>("ClipToBounds")] // Clips an element using a blank Composition InsetClip
 [AttachedProperty<Thickness>("InsetClip")] // Applies a composition InsetClip with the given insets
@@ -67,6 +68,7 @@ public enum MaterialCornerStyle
 [AttachedProperty<string>("PointerOverAnimation")] // Enables pointer animations
 [AttachedProperty<string>("PointerPressedAnimation")] // Enables pointer animations
 [AttachedProperty<bool>("UseExpandContractAnimation")] // Enables Expand/Contract animation on Flyout controls
+[AttachedProperty<bool>("ResetScrollOnOpen")] // Scrolls Flyout to top when opened
 [AttachedProperty<FlyoutBase>("Flyout")] // Attaches a Flyout on any ButtonBase that opens on click
 [AttachedProperty<bool>("IsCompact")] // Sets a TabViewItem to compact state
 [AttachedProperty<bool>("IsTabOpenAnimationEnabled")] // Sets a tab open animation on a TabView
@@ -112,6 +114,7 @@ public enum MaterialCornerStyle
 [AttachedProperty<Uri>("FontUri")] // Sets Glyphs.FontUri which cannot be set in XAML
 [AttachedProperty<bool>("CloseOnInvoke")]
 [AttachedProperty<bool>("EnableAutoScaleAnimation")]
+[AttachedProperty<SolidColorBrush>] // Generic property store
 [AttachedProperty<Color>] // Generic property store
 [AttachedProperty<Double>] // Generic property store
 [AttachedProperty<Boolean>] // Generic property store
@@ -162,9 +165,106 @@ public partial class Properties : DependencyObject
         if (d is TextBlock t)
         {
             TypographyFeatureInfo i = e.NewValue as TypographyFeatureInfo;
-            var x = XamlDirect.GetDefault();
+            XamlDirect x = XamlDirect.GetDefault();
             IXamlDirectObject p = x.GetXamlDirectObject(t);
             CharacterGridView.UpdateTypography(x, p, i);
+        }
+    }
+
+    static partial void OnTypographyCollectionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is TextBlock t)
+        {
+            DWriteTypographyCollection col = e.NewValue as DWriteTypographyCollection;
+            XamlDirect x = XamlDirect.GetDefault();
+            IXamlDirectObject p = x.GetXamlDirectObject(t);
+            CharacterGridView.UpdateTypography(x, p, col);
+
+            // Clear default-on Typography attached properties via DependencyObject.ClearValue
+            // (XamlDirect.ClearProperty throws ArgumentException for Typography_* indices)
+            // when they are not explicitly overridden in the collection.
+            ClearDefaultOnTypographyIfUnset(t, col);
+
+            // UWP CTextBlock keeps a stale DWrite shaping cache when default-on Typography
+            // properties (like StandardLigatures) revert to default until Text changes.
+            RefreshTextBlockShaping(t);
+            t.InvalidateMeasure();
+        }
+    }
+
+    internal static void ClearDefaultOnTypographyIfUnset(TextBlock t, DWriteTypographyCollection col)
+    {
+        bool hasStandardLigatures = false;
+        bool hasContextualLigatures = false;
+        bool hasContextualAlternates = false;
+        bool hasKerning = false;
+
+        if (col is { FeatureCount: > 0 })
+        {
+            foreach (DWriteTypographyFeature item in col.Features)
+            {
+                switch (item.Name)
+                {
+                    case DWriteTypographyFeatureName.StandardLigatures:
+                        hasStandardLigatures = true;
+                        break;
+                    case DWriteTypographyFeatureName.ContextualLigatures:
+                        hasContextualLigatures = true;
+                        break;
+                    case DWriteTypographyFeatureName.ContextualAlternates:
+                        hasContextualAlternates = true;
+                        break;
+                    case DWriteTypographyFeatureName.Kerning:
+                        hasKerning = true;
+                        break;
+                }
+            }
+        }
+
+        if (!hasStandardLigatures)
+            t.ClearValue(Typography.StandardLigaturesProperty);
+        if (!hasContextualLigatures)
+            t.ClearValue(Typography.ContextualLigaturesProperty);
+        if (!hasContextualAlternates)
+            t.ClearValue(Typography.ContextualAlternatesProperty);
+        if (!hasKerning)
+            t.ClearValue(Typography.KerningProperty);
+    }
+
+    internal static void RefreshTextBlockShaping(TextBlock t)
+    {
+        if (t.GetBindingExpression(TextBlock.TextProperty) is { ParentBinding: Binding b } be)
+        {
+            if (!string.IsNullOrEmpty(b.ElementName) && be.DataItem is null)
+                return;
+
+            Binding rebound = new()
+            {
+                Path = b.Path,
+                Mode = b.Mode,
+                Converter = b.Converter,
+                ConverterParameter = b.ConverterParameter,
+                ConverterLanguage = b.ConverterLanguage,
+                FallbackValue = b.FallbackValue,
+                TargetNullValue = b.TargetNullValue,
+                UpdateSourceTrigger = b.UpdateSourceTrigger
+            };
+
+            if (!string.IsNullOrEmpty(b.ElementName))
+                rebound.Source = be.DataItem;
+            else if (b.Source is not null)
+                rebound.Source = b.Source;
+            else if (b.RelativeSource is not null)
+                rebound.RelativeSource = b.RelativeSource;
+
+            t.ClearValue(TextBlock.TextProperty);
+            t.SetBinding(TextBlock.TextProperty, rebound);
+        }
+        else if (!string.IsNullOrEmpty(t.Text))
+        {
+            string current = t.Text;
+            t.Text = string.Empty;
+            t.Text = current;
         }
     }
 
@@ -239,6 +339,7 @@ public partial class Properties : DependencyObject
                 d.FontWeight = o.FontFace.Properties.Weight;
                 d.StyleSimulations = o.FontFace.Properties.Simulations;
                 d.Typography = o.DXTypography;
+                d.TypographyCollection = o.TypographyCollection;
                 d.ColorRenderOption = o.ColorRenderOption;
             }
             else
@@ -253,6 +354,7 @@ public partial class Properties : DependencyObject
                 d.ClearValue(DirectText.StyleSimulationsProperty);
                 d.ClearValue(DirectText.IsColorFontEnabledProperty);
                 d.ClearValue(DirectText.TypographyProperty);
+                d.ClearValue(DirectText.TypographyCollectionProperty);
                 d.ClearValue(DirectText.ColorRenderOptionProperty);
             }
 
@@ -267,11 +369,12 @@ public partial class Properties : DependencyObject
                 t.FontStyle = o.Face.DirectWriteProperties.Style;
                 t.FontWeight = o.Face.DirectWriteProperties.Weight;
                 t.IsColorFontEnabled = o.ColorRenderOption != DWriteColorRenderOption.Monochrome;
-                SetTypography(t, o.DefaultTypography);
+                SetTypographyCollection(t, o.TypographyCollection);
             }
             else
             {
                 t.ClearValue(Properties.TypographyProperty);
+                t.ClearValue(Properties.TypographyCollectionProperty);
                 t.ClearValue(TextBlock.FontFamilyProperty);
                 t.ClearValue(TextBlock.FontStretchProperty);
                 t.ClearValue(TextBlock.FontStyleProperty);
@@ -287,7 +390,7 @@ public partial class Properties : DependencyObject
                 f.FontSize = o.FontSize;
                 f.StyleSimulations = o.FontFace.Properties.Simulations;
                 f.IsColorFontEnabled = o.ColorRenderOption != DWriteColorRenderOption.Monochrome;
-                f.Typography = new(o.DXTypography.Feature);
+                f.Typography = o.TypographyCollection;
             }
             else
             {
@@ -471,7 +574,12 @@ public partial class Properties : DependencyObject
             if (GetTargetContextFlyout(sender) is FlyoutBase f)
             {
                 if (GetSetContextFlyoutContext(sender) && f is MenuFlyout menu)
-                    menu.SetItemsDataContext(((FrameworkElement)sender).DataContext);
+                {
+                    object dataContext = ((FrameworkElement)sender).DataContext;
+                    if (dataContext is null && sender is SelectorItem item)
+                        dataContext = item.Content;
+                    menu.SetItemsDataContext(dataContext);
+                }
                 
                 args.TryGetPosition(sender, out Windows.Foundation.Point p);
                 f.ShowAt(sender, new() { Position = p });
@@ -487,6 +595,8 @@ public partial class Properties : DependencyObject
     {
         if (d is FlyoutBase f)
         {
+            f.ShouldConstrainToRootBounds = false;
+
             f.Opened -= F_Opened;
             f.Opened += F_Opened;
 
@@ -521,7 +631,8 @@ public partial class Properties : DependencyObject
 
             p.Tag = "Closing";
 
-            Visual v = p.GetElementVisual();
+            var target = (FrameworkElement)VisualTreeHelper.GetChild(p, 0);
+            Visual v = target.GetElementVisual();
 
             v.Compositor.CreateScopedBatch(CompositionBatchTypes.Animation,
                 b =>
@@ -565,7 +676,10 @@ public partial class Properties : DependencyObject
                 return;
 
             Visual v = presenter.GetElementVisual();
-            presenter.Tag = "Opening";
+            presenter.Tag = "Opening"; 
+            
+            var target = (FrameworkElement)VisualTreeHelper.GetChild(presenter, 0);
+            v = target.GetElementVisual();
 
             // 1. Disable animation if turned off
             if (GetUseExpandContractAnimation(flyout) is false
@@ -587,14 +701,18 @@ public partial class Properties : DependencyObject
                         v, (float)presenter.RenderTransformOrigin.X, (float)presenter.RenderTransformOrigin.Y);
                 }
             }
+            
+           
 
             // 3. Create Expand animation and play it
             var popOpen = v.GetCached("UECPopupExpand", () =>
             {
+                BackEase ease = new BackEase { Amplitude = 0.2, EasingMode = EasingMode.EaseOut };
+
                 var scale = v.CreateVector3KeyFrameAnimation(nameof(Visual.Scale))
                         .AddKeyFrame(0.0f, "Vector3(Min(0.01, 20.0 / this.Target.Size.X), Min(0.01, 20.0 / this.Target.Size.Y), 1.0)")
-                        .AddScaleKeyFrame(1, 1, v.Compositor.GetCachedEntranceEase())
-                        .SetDuration(0.3);
+                        .AddScaleKeyFrame(1, 1, v.Compositor.CreateEase(ease))
+                        .SetDuration(0.35);
 
                 var op = v.CreateScalarKeyFrameAnimation(nameof(Visual.Opacity))
                     .SetDuration(0.1)
@@ -605,6 +723,52 @@ public partial class Properties : DependencyObject
             });
 
             v.StartAnimation(popOpen);
+
+
+            //double startScaleX = target.ActualWidth > 0 ? Math.Min(0.01, 20.0 / target.ActualWidth) : 0.01;
+            //double startScaleY = target.ActualHeight > 0 ? Math.Min(0.01, 20.0 / target.ActualHeight) : 0.01;
+
+            //BackEase ease = new() { Amplitude = 0.2, EasingMode = EasingMode.EaseOut };
+
+            //Storyboard sb = new();
+            //sb.CreateTimeline<DoubleAnimationUsingKeyFrames>(target, Helpers.TargetProperty.CompositeTransform.ScaleX)
+            //    .AddKeyFrame(0, startScaleX)
+            //    .AddKeyFrame(0.35, 1, ease);
+
+            //sb.CreateTimeline<DoubleAnimationUsingKeyFrames>(target, Helpers.TargetProperty.CompositeTransform.ScaleY)
+            //    .AddKeyFrame(0, startScaleY)
+            //    .AddKeyFrame(0.35, 1, ease);
+
+            //sb.CreateTimeline<DoubleAnimationUsingKeyFrames>(target, Helpers.TargetProperty.Opacity)
+            //    .AddKeyFrame(0, 1)
+            //    .AddKeyFrame(0.1, 1);
+
+            //sb.Begin();
+        }
+    }
+
+    #endregion
+
+    #region ResetScrollOnOpen
+
+    static partial void OnResetScrollOnOpenChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is FlyoutBase f)
+        {
+            f.Opening -= F_Opened;
+
+            if (e.NewValue is bool b && b)
+                f.Opening += F_Opened;
+        }
+
+        static void F_Opened(object sender, object e)
+        {
+            if (sender is FlyoutBase flyout
+                && flyout.GetRoot() is FrameworkElement content)
+            {
+                ScrollViewer scroll = content as ScrollViewer ?? content.GetFirstDescendantOfType<ScrollViewer>();
+                scroll?.ScrollToVerticalOffset(0);
+            }
         }
     }
 
