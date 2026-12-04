@@ -220,18 +220,46 @@ public class UWPWindowService : IViewService
 
     public Dictionary<int, IViewInformation> ChildViews => _childWindows;
 
+    private readonly object _childWindowsLock = new();
+
     private Dictionary<int, IViewInformation> _childWindows { get; } = [];
 
-    public bool HasWindows => MainView != null || _childWindows.Count > 0;
+    public bool HasWindows
+    {
+        get
+        {
+            lock (_childWindowsLock)
+                return MainView != null || _childWindows.Count > 0;
+        }
+    }
 
     public void AddChildWindow(UWPWindowInformation information)
     {
         if (!information.CoreView.IsMain)
-            _childWindows.Add(information.View.Id, information);
+        {
+            lock (_childWindowsLock)
+                _childWindows[information.View.Id] = information;
+        }
+    }
+
+    private List<UWPWindowInformation> GetChildWindowsSnapshot()
+    {
+        lock (_childWindowsLock)
+            return _childWindows.Values.OfType<UWPWindowInformation>().ToList();
     }
 
     public async Task<IViewInformation> CreateViewAsync(Func<FrameworkElement> a, bool mainView)
     {
+        CoreApplicationView callerView = null;
+        try
+        {
+            callerView = CoreApplication.GetCurrentView();
+        }
+        catch
+        {
+            // Called from a non-view thread
+        }
+
         UWPWindowInformation info = null;
         CoreApplicationView view = null;
         if (mainView)
@@ -242,18 +270,22 @@ public class UWPWindowService : IViewService
         }
         else
         {
-            TaskCompletionSource<CoreApplicationView> tcs = new();
-
-            await CoreApplication.MainView.DispatcherQueue.EnqueueAsync(() =>
+            void ResolveView()
             {
                 if (CoreApplication.MainView.DispatcherQueue.HasThreadAccess &&
                     CoreApplication.MainView.Properties.ContainsKey(nameof(MainView)))
-                    tcs.SetResult(CoreApplication.CreateNewView());
+                    view = CoreApplication.CreateNewView();
                 else
-                    tcs.SetResult(CoreApplication.MainView);
-            });
+                    view = CoreApplication.MainView;
+            }
 
-            view = await tcs.Task;
+            if (CoreApplication.MainView.DispatcherQueue.HasThreadAccess)
+                ResolveView();
+            else
+                await CoreApplication.MainView.DispatcherQueue.EnqueueAsync(ResolveView);
+
+            if (view == null)
+                return null;
         }
 
         FrameworkElement Create()
@@ -279,7 +311,7 @@ public class UWPWindowService : IViewService
                     MainView = info;
             }
 
-            var settings = ResourceHelper.AppSettings;
+            AppSettings settings = ResourceHelper.AppSettings;
             settings.UpdateTransparency(settings.IsTransparencyEnabled);
             return content;
         }
@@ -289,11 +321,10 @@ public class UWPWindowService : IViewService
             Window.Current.Content = Create();
             Window.Current.Activate();
 
-
             if (Window.Current.Content is FrameworkElement f)
                 f.RequestedTheme = ResourceHelper.GetEffectiveTheme();
 
-            await TrySwitchToViewAsync(info, mainView);
+            await TrySwitchToViewAsync(info, mainView, callerView);
         }
 
         if (view.DispatcherQueue.HasThreadAccess)
@@ -326,15 +357,18 @@ public class UWPWindowService : IViewService
         info.CoreView.CoreWindow.SizeChanged += Current_SizeChanged;
     }
 
-    public async Task TrySwitchToViewAsync(IViewInformation iinfo, bool main)
+    public Task TrySwitchToViewAsync(IViewInformation iinfo, bool main)
+        => TrySwitchToViewAsync(iinfo, main, null);
+
+    private async Task TrySwitchToViewAsync(IViewInformation iinfo, bool main, CoreApplicationView preferredHostView)
     {
-        UWPWindowInformation info = ((UWPWindowInformation)iinfo);
+        UWPWindowInformation info = (UWPWindowInformation)iinfo;
 
         if (main && !CoreApplication.MainView.DispatcherQueue.HasThreadAccess)
         {
             // Awaiter here is screwed without a *PROPER* dispatcher awaiter
             await CoreApplication.MainView.DispatcherQueue.EnqueueAsync(
-                () => TrySwitchToViewAsync(info, main));
+                () => TrySwitchToViewAsync(info, main, preferredHostView));
 
             return;
         }
@@ -352,17 +386,66 @@ public class UWPWindowService : IViewService
         if (iinfo == MainView)
             await this.ActivateMainWindowAsync();
 
-        //await info.CoreView.Dispatcher.ExecuteAsync(() =>
-        //{
-        //    info.CoreView.Activated -= CoreView_Activated;
-        //    info.CoreView.Activated += CoreView_Activated;
-        //});
-
-        var view = CoreApplication.Views.FirstOrDefault(v => v != CoreApplication.MainView) ?? CoreApplication.MainView;
-        await view.DispatcherQueue.EnqueueAsync(async () =>
+        async Task<bool> TryShowOnViewAsync(CoreApplicationView candidate, bool requireVisible)
         {
-            await ApplicationViewSwitcher.TryShowAsStandaloneAsync(info.View.Id, ViewSizePreference.Default);
-        });
+            if (candidate == null)
+                return false;
+
+            bool shown = false;
+
+            async Task ShowCoreAsync()
+            {
+                if (requireVisible && candidate.CoreWindow is not { Visible: true })
+                    return;
+
+                shown = await ApplicationViewSwitcher.TryShowAsStandaloneAsync(info.View.Id, ViewSizePreference.Default);
+            }
+
+            try
+            {
+                if (candidate.DispatcherQueue.HasThreadAccess)
+                    await ShowCoreAsync();
+                else
+                    await candidate.DispatcherQueue.EnqueueAsync(ShowCoreAsync);
+            }
+            catch (Exception ex)
+            {
+                Utils.AppendDiagnostics("WindowService TryShowOnViewAsync", ex);
+            }
+
+            return shown;
+        }
+
+        // Build ordered list of host candidates, preferring the active caller view, then MainView, then live child views.
+        List<CoreApplicationView> candidates = [];
+        void AddCandidate(CoreApplicationView v)
+        {
+            if (v != null && v != info.CoreView && !candidates.Contains(v))
+                candidates.Add(v);
+        }
+
+        AddCandidate(preferredHostView);
+        AddCandidate(CoreApplication.MainView);
+        foreach (UWPWindowInformation child in GetChildWindowsSnapshot())
+            AddCandidate(child.CoreView);
+
+        // Pass 1: prefer a currently visible host view (required by ApplicationViewSwitcher when other windows are open).
+        foreach (CoreApplicationView candidate in candidates)
+        {
+            if (await TryShowOnViewAsync(candidate, requireVisible: true))
+                return;
+        }
+
+        // Pass 2: fallback when no existing view is visible (e.g. cold file activation).
+        if (await TryShowOnViewAsync(CoreApplication.MainView, requireVisible: false))
+            return;
+
+        if (await TryShowOnViewAsync(info.CoreView, requireVisible: false))
+            return;
+
+        // Avoid leaving an invisible orphaned view in CoreApplication.Views.
+        if (info.CoreView != CoreApplication.MainView)
+            info.Manager.StopViewInUse();
     }
 
     public async Task TryShowAsync(IViewInformation info)
@@ -419,8 +502,18 @@ public class UWPWindowService : IViewService
         ViewLifetimeManager manager = (ViewLifetimeManager)sender;
         manager.Released -= Manager_Released;
 
-        UWPWindowInformation info = (UWPWindowInformation)_childWindows[manager.Id];
-        _childWindows.Remove(manager.Id);
+        UWPWindowInformation info = null;
+        lock (_childWindowsLock)
+        {
+            if (_childWindows.TryGetValue(manager.Id, out IViewInformation value))
+            {
+                info = (UWPWindowInformation)value;
+                _childWindows.Remove(manager.Id);
+            }
+        }
+
+        if (info == null)
+            return;
 
         info.CoreView.Activated -= CoreView_Activated;
 
