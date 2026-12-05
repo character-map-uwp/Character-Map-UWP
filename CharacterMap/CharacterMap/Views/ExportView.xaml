@@ -639,7 +639,7 @@
                                 <TextBlock
                                     x:Uid="PrintViewCharSize"
                                     Margin="0 16 0 0"
-                                    Style="{StaticResource HeaderStyle}"
+                                    Style="{StaticResource SubHeaderStyle}"
                                     d:Text="{core:Localizer Key=PrintViewCharSize/Text}" />
                                 <Slider
                                     x:Name="SldResolution"

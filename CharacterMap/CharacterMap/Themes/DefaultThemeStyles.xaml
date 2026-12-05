@@ -654,7 +654,7 @@
                                 <VisualState x:Name="Checked">
                                     <VisualState.Setters>
                                         <Setter Target="ContentPresenter.FontWeight" Value="Bold" />
-                                        <Setter Target="IconPresenter.Foreground" Value="{ThemeResource SystemAccentColor}" />
+                                        <!--<Setter Target="IconPresenter.Foreground" Value="{ThemeResource SystemAccentColor}" />-->
                                     </VisualState.Setters>
                                 </VisualState>
                                 <VisualState x:Name="Unchecked" />

@@ -7,6 +7,7 @@
 #include "PostTableReader.h"
 #include "FontPalette.h"
 #include "CpalTableReader.h"
+#include "DWriteOpenType.h"
 //#include "CmapTableReader.h"
 
 using namespace Microsoft::WRL;
@@ -16,6 +17,7 @@ using namespace Platform;
 
 namespace CharacterMapCX
 {
+	[Windows::Foundation::Metadata::WebHostHidden]
 	public ref class FontAnalysis sealed
 	{
 	public:
@@ -25,6 +27,8 @@ namespace CharacterMapCX
 		property bool HasCOLRGlyphs { bool get() { ReadTables(); return m_hasCOLR; } }
 
 		property bool HasSVGGlyphs { bool get() { ReadTables(); return m_hasSVG; } }
+
+		property bool HasBitmapSVGGlyphs { bool get() { ReadTables(); return m_hasBitmapSVG; } }
 
 		property bool ContainsVectorColorGlyphs { bool get() { ReadTables(); return m_hasSVG || m_hasCOLR; } }
 		
@@ -82,6 +86,19 @@ namespace CharacterMapCX
 		/// </summary>
 		property IMapView<int, String^>^ GlyphNameMappings { IMapView<int, String^>^ get() { ReadTables(); return m_mappings; } }
 
+		/// <summary>
+		/// OpenType features with alternates or substitutes.
+		/// Lazily parsed on demand from GSUB table.
+		/// </summary>
+		property IVectorView<DWriteOpenTypeFeatureGroup^>^ OpenTypeFeatures
+		{
+			IVectorView<DWriteOpenTypeFeatureGroup^>^ get()
+			{
+				ReadOpenTypeFeatures();
+				return m_openTypeFeatures;
+			}
+		}
+
 		FontAnalysis()
 		{
 		}
@@ -98,6 +115,7 @@ namespace CharacterMapCX
 		bool m_hasBitmap = false;
 		bool m_hasCOLR = false;
 		bool m_hasSVG = false;
+		bool m_hasBitmapSVG = false;
 		bool m_hasGlyphNames = false;
 		int m_colrVersion = -1;
 		String^ m_dlng = nullptr;
@@ -114,6 +132,17 @@ namespace CharacterMapCX
 
 		bool m_tables = false;
 		bool m_var = false;
+		bool m_otLoaded = false;
+		IVectorView<DWriteOpenTypeFeatureGroup^>^ m_openTypeFeatures;
+
+		void ReadOpenTypeFeatures()
+		{
+			if (m_otLoaded)
+				return;
+
+			m_otLoaded = true;
+			m_openTypeFeatures = DirectWrite::GetOpenTypeFeatures(m_ref);
+		}
 
 		void ReadTables()
 		{
@@ -201,11 +230,7 @@ namespace CharacterMapCX
 			// Determines if a font contains SVG glyphs
 			face->TryGetFontTable(DWRITE_MAKE_OPENTYPE_TAG('S', 'V', 'G', ' '), &tableData, &tableSize, &context, &exists);
 			if (exists)
-			{
-				auto svgreader = ref new SvgTableReader(tableData, tableSize);
-				m_hasSVG = svgreader->EntryCount > 0;
-				delete svgreader;
-			}
+				SvgTableReader::InspectTable(tableData, tableSize, m_hasSVG, m_hasBitmapSVG);
 			face->ReleaseFontTable(context);
 
 			// COLR

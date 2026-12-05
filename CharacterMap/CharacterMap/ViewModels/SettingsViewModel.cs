@@ -57,6 +57,7 @@ public partial class SettingsViewModel : ViewModelBase
     public SettingsViewModel()
     {
         _originalDesign = Settings.ApplicationDesignTheme;
+        WindowTitle = Localization.Get("SettingsHeader/Text");
     }
 
     public void UpdatePreviews(CMFontFamily font, CharacterRenderingOptions options)
@@ -125,7 +126,15 @@ public partial class SettingsViewModel : ViewModelBase
         // is to expose features people may not be aware exist inside the
         // application rather than bug-fixes or visual changes.
         return [
-            new("Latest Update (October 2026)", // October 2026
+            new("Latest Update (December 2026)", // December 2026
+                """
+                - Added OpenType Features map view
+                - Added option to display glyph bounds in maps and character preview
+                - Added optional Navigation Menu bar in Settings, allowing extended single window use
+                - Added font selector to Calligraphy view
+                - OpenType typography features now supports applying multiple features at once, and supports feature parameters
+                """),
+            new("2026.8.0.0 (October 2026)", // October 2026
                 """
                 - Added Ligatures Map view
                 - Added ability to view variable axis in Character Map view

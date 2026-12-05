@@ -12,8 +12,6 @@
 #include <shlwapi.h>
 #pragma comment(lib, "shlwapi.lib")
 
-using namespace Microsoft::Graphics::Canvas;
-using namespace Microsoft::Graphics::Canvas::Text;
 using namespace Microsoft::WRL;
 using namespace Windows::Foundation;
 using namespace Windows::Foundation::Collections;
@@ -24,27 +22,6 @@ using namespace Windows::Storage;
 using namespace Windows::Storage::Streams;
 using namespace concurrency;
 
-
-CanvasFontSet^ DirectWrite::CreateFontSet(String^ path)
-{
-	/*
-		We need to validate the font has a family name.
-		Although other platforms and font renderers can read and understand fonts
-		without a FamilyName set in the 'name' table (for example, WOFF fonts),
-		XAML font rendering engine does not support these types of fonts.
-		Our basic WOFF conversion may give us fonts that are perfectly fine
-		except for this missing field.
-
-		WOFF2 fonts may also give the same problem.
-	*/
-
-	ComPtr<IDWriteFontSet> dwFontSet = CreateIDWriteFontSet(path);
-	if (!dwFontSet)
-		ThrowHR(E_INVALIDARG);
-
-	CanvasFontSet^ fontSet = GetOrCreate<CanvasFontSet>(dwFontSet.Get());
-	return fontSet;
-}
 
 ComPtr<IDWriteFontSet> DirectWrite::CreateIDWriteFontSet(String^ path)
 {
@@ -275,6 +252,124 @@ String^ DirectWrite::GetFeatureName(String^ tag)
 	return GetTagName(tag);
 }
 
+String^ DirectWrite::GetFeatureDescription(UINT32 tag)
+{
+	return GetFeatureDescription(GetFeatureTag(tag));
+}
+
+String^ DirectWrite::GetFeatureDescription(String^ tag)
+{
+	if (tag == "aalt") return "Only used by layout applications like InDesign to show/access the alternate characters.";
+	if (tag == "dnom") return "Replaces default figures with denominator figures.";
+	if (tag == "frac") return "Creating fractions can be complex, the results you see might not make any sense...";
+	if (tag == "locl") return "These substitutes work in combination with language settings of the browser or system. So the effect might not be visible.";
+	if (tag == "numr") return "Replaces default figures with numerator figures.";
+	if (tag == "ordn") return "Replaces default alphabetic glyphs with the corresponding ordinal forms.";
+	if (tag == "salt") return "Replaces default glyphs with stylistic alternate glyphs.";
+	if (tag == "smcp") return "Turns lowercase characters into small capitals.";
+	if (tag == "c2sc") return "Turns capital letters into small capitals.";
+	if (tag == "c2pc") return "Turns capital letters into petite capitals.";
+	if (tag == "pcap") return "Turns lowercase characters into petite capitals.";
+	if (tag == "unic") return "Substitutes uppercase or lowercase glyphs with unicase forms.";
+	if (tag == "titl") return "Replaces standard characters with forms designed for display and titling sizes.";
+	if (tag == "swsh") return "Replaces default glyphs with swash glyphs.";
+	if (tag == "cswh") return "Replaces default character glyphs with contextual swash glyphs.";
+	if (tag == "calt") return "Substitutes alternate glyphs in specified contexts for better typography.";
+	if (tag == "hist") return "Substitutes historical forms for standard glyphs.";
+	if (tag == "onum") return "Replaces lining figures with numbers varying in height and alignment.";
+	if (tag == "lnum") return "Replaces oldstyle figures with full-height lining figures.";
+	if (tag == "pnum") return "Replaces tabular figures with proportional glyphs of varying widths.";
+	if (tag == "tnum") return "Replaces proportional figures with fixed-width tabular figures.";
+	if (tag == "zero") return "Substitutes slashed zero glyphs for default zero glyphs.";
+	if (tag == "subs") return "Replaces default glyphs with subscript glyphs.";
+	if (tag == "sups") return "Replaces default glyphs with superscript glyphs.";
+	if (tag == "sinf") return "Replaces default glyphs with inferiors for chemical and mathematical formulas.";
+	if (tag == "case") return "Shifts various punctuation marks up to align better with all-capital text.";
+	if (tag == "ornm") return "Replaces default glyphs with ornamental forms.";
+	if (tag == "nalt") return "Replaces default glyphs with circled, parenthesized, or boxed numbers/letters.";
+	if (tag == "liga") return "Replaces character sequences with standard ligatures.";
+	if (tag == "dlig") return "Replaces character sequences with discretionary ligatures.";
+	if (tag == "hlig") return "Replaces character sequences with historical ligatures.";
+	if (tag == "clig") return "Replaces character sequences with contextual ligatures.";
+	if (tag == "rlig") return "Replaces character sequences with required ligatures.";
+	if (tag == "kern") return "Adjusts spacing between specific glyph pairs for balanced typography.";
+	if (tag == "cpsp") return "Adjusts inter-glyph spacing for all-capital text.";
+	if (tag == "ccmp") return "Composes or decomposes glyphs for proper accent and diacritic rendering.";
+	if (tag == "mark") return "Positions combining marks relative to base glyphs.";
+	if (tag == "mkmk") return "Positions combining marks relative to other combining marks.";
+	if (tag == "curs") return "Connects cursive script glyphs using entry and exit anchors.";
+	if (tag == "half") return "Produces half forms of consonants in Indic scripts.";
+	if (tag == "haln") return "Produces halant forms of consonants in Indic scripts.";
+	if (tag == "vert") return "Transforms glyphs for vertical text layout.";
+	if (tag == "vrt2") return "Replaces glyphs with rotated or vertical alternates for vertical layout.";
+	if (tag == "mgrk") return "Replaces Greek letters with forms tailored for mathematical notation.";
+	if (tag == "expt") return "Replaces standard Japanese forms with traditional expert forms.";
+	if (tag == "ruby") return "Selects glyphs designed for small ruby annotations in East Asian text.";
+	if (tag == "hkna") return "Substitutes kana glyphs designed specifically for horizontal writing.";
+	if (tag == "vkna") return "Substitutes kana glyphs designed specifically for vertical writing.";
+	if (tag == "fwid") return "Replaces glyphs with full-width (em-square) forms.";
+	if (tag == "hwid") return "Replaces glyphs with half-width forms.";
+	if (tag == "pwid") return "Replaces uniform-width glyphs with proportional-width forms.";
+	if (tag == "twid") return "Replaces glyphs with third-width forms.";
+	if (tag == "qwid") return "Replaces glyphs with quarter-width forms.";
+	if (tag == "halt") return "Repositions glyphs to fit half-width metrics.";
+	if (tag == "palt") return "Repositions glyphs to proportional-width metrics.";
+	if (tag == "jp78") return "Replaces default Japanese glyphs with JIS C 6226-1978 forms.";
+	if (tag == "jp83") return "Replaces default Japanese glyphs with JIS X 0208-1983 forms.";
+	if (tag == "jp90") return "Replaces default Japanese glyphs with JIS X 0208-1990 forms.";
+	if (tag == "jp04") return "Replaces default Japanese glyphs with JIS X 0213:2004 forms.";
+	if (tag == "nlck") return "Replaces glyphs with National Language Council (NLC) kanji forms.";
+	if (tag == "hojo") return "Replaces glyphs with JIS X 0212-1990 (Hojo) kanji forms.";
+	if (tag == "smpl") return "Replaces traditional Chinese characters with simplified forms.";
+	if (tag == "trad") return "Replaces simplified Chinese characters with traditional forms.";
+	if (tag == "tnam") return "Replaces characters with traditional forms used in Japanese personal names.";
+	if (tag == "afrc") return "Replaces figures separated by a slash with stacked (nut) fractions.";
+	if (tag == "init") return "Replaces glyphs with initial forms at the start of a word.";
+	if (tag == "medi") return "Replaces glyphs with medial forms in the middle of a word.";
+	if (tag == "fina") return "Replaces glyphs with final forms at the end of a word.";
+	if (tag == "isol") return "Replaces glyphs with isolated forms when standing alone.";
+	if (tag == "dist") return "Adjusts horizontal spacing between glyphs in complex scripts.";
+	if (tag == "abvm") return "Positions marks above base glyphs.";
+	if (tag == "blwm") return "Positions marks below base glyphs.";
+	if (tag == "abvs") return "Substitutes ligatures for above-base marks and base glyphs.";
+	if (tag == "blws") return "Substitutes ligatures for below-base marks and base glyphs.";
+	if (tag == "psts") return "Substitutes ligatures for post-base forms and base glyphs.";
+	if (tag == "pres") return "Substitutes ligatures for pre-base forms and base glyphs.";
+	if (tag == "akhn") return "Produces mandatory akhand ligatures in Indic scripts.";
+	if (tag == "rphf") return "Produces the reph form for initial Ra in Indic scripts.";
+	if (tag == "rkrf") return "Produces rakar forms for Ra in Indic scripts.";
+	if (tag == "pref") return "Produces pre-base forms in Indic scripts.";
+	if (tag == "cjct") return "Produces conjunct forms of consonant clusters in Indic scripts.";
+	if (tag == "vatu") return "Produces vattu variants in Indic scripts.";
+	if (tag == "nukt") return "Produces nukta forms in Indic scripts.";
+	if (tag == "rclt") return "Applies required contextual alternates for script shaping.";
+	if (tag == "rvrn") return "Applies required glyph substitutions for variable font design axes.";
+	if (tag == "rand") return "Randomly selects alternate glyphs to create a hand-crafted look.";
+	if (tag == "pstf") return "Produces post-base forms in Indic scripts.";
+	if (tag == "blwf") return "Produces below-base forms in Indic scripts.";
+	if (tag == "abvf") return "Produces above-base forms in Indic scripts.";
+	if (tag == "cfar") return "Produces conjunct forms following Ro in Khmer.";
+	if (tag == "med2") return "Applies alternate medial forms in Syriac.";
+	if (tag == "fin2") return "Applies alternate terminal forms in Syriac.";
+	if (tag == "fin3") return "Applies alternate terminal forms in Syriac.";
+	if (tag == "stch") return "Decomposes stretching glyphs such as Syriac abbreviation marks.";
+	if (tag == "ltra") return "Applies alternate glyphs for left-to-right text.";
+	if (tag == "ltrm") return "Applies mirrored glyphs for left-to-right text.";
+	if (tag == "rtla") return "Applies alternate glyphs for right-to-left text.";
+	if (tag == "rtlm") return "Applies mirrored glyphs for right-to-left text.";
+
+	if (tag != nullptr && tag->Length() >= 4)
+	{
+		auto d = tag->Data();
+		if (d[0] == 'c' && d[1] == 'v')
+			return "Replaces default glyphs with character variant " + d[2] + d[3] + " forms.";
+		if (d[0] == 's' && d[1] == 's')
+			return "Replaces default glyphs with stylistic set " + d[2] + d[3] + " variants.";
+	}
+
+	return "";
+}
+
 /// <summary>
 /// Opposite of DWRITE_MAKE_OPENTYPE_TAG, returns String
 /// representation of OpenType tag.
@@ -293,39 +388,214 @@ IMapView<UINT32, UINT32>^ DirectWrite::GetSupportedTypography(DWriteFontFace^ ca
 IMapView<UINT32, UINT32>^ DirectWrite::GetSupportedTypography(ComPtr<IDWriteFontFaceReference> faceRef)
 {
 	// https://docs.microsoft.com/en-us/typography/opentype/spec/gsub
+	// https://docs.microsoft.com/en-us/typography/opentype/spec/gpos
 	// https://docs.microsoft.com/en-us/typography/opentype/spec/chapter2#flTbl
 
+	Map<UINT32, UINT32>^ map = ref new Map<UINT32, UINT32>();
+
 	ComPtr<IDWriteFontFace3> f3;
-	faceRef->CreateFontFace(&f3);
+	if (FAILED(faceRef->CreateFontFace(&f3)) || f3 == nullptr)
+		return map->GetView();
 
 	ComPtr<IDWriteFontFace5> face;
-	f3.As(&face);
+	if (FAILED(f3.As(&face)) || face == nullptr)
+		return map->GetView();
 
-	ComPtr<IDWriteFontResource> resource;
-	face->GetFontResource(&resource);
+	auto mergeFeatureList = [&map](const void* data, UINT32 size, bool scanAlternates)
+	{
+		const BYTE* bytes = static_cast<const BYTE*>(data);
+		if (bytes == nullptr || size < 10)
+			return;
 
-	const void* tableData;
-	UINT32 tableSize;
-	BOOL exists;
-	void* context;
+		auto readU16 = [bytes, size](size_t offset, uint16& out) -> bool
+		{
+			if (offset + 2 > size)
+				return false;
+			out = (static_cast<uint16>(bytes[offset]) << 8) | static_cast<uint16>(bytes[offset + 1]);
+			return true;
+		};
+
+		auto readU32 = [bytes, size](size_t offset, uint32& out) -> bool
+		{
+			if (offset + 4 > size)
+				return false;
+			out = (static_cast<uint32>(bytes[offset]) << 24) |
+				(static_cast<uint32>(bytes[offset + 1]) << 16) |
+				(static_cast<uint32>(bytes[offset + 2]) << 8) |
+				static_cast<uint32>(bytes[offset + 3]);
+			return true;
+		};
+
+		uint16 featureOffset = 0, lookupListOffset = 0;
+		if (!readU16(6, featureOffset) || !readU16(8, lookupListOffset))
+			return;
+
+		if (featureOffset == 0 || static_cast<size_t>(featureOffset) + 2 > size)
+			return;
+
+		uint16 lookupCount = 0;
+		if (scanAlternates && lookupListOffset > 0)
+			readU16(lookupListOffset, lookupCount);
+
+		std::vector<uint32> lookupMaxParam(lookupCount, 0);
+
+		auto getLookupMaxParam = [&](uint16 lookupIndex) -> uint32
+		{
+			if (!scanAlternates || lookupListOffset == 0 || lookupIndex >= lookupCount)
+				return 1;
+
+			if (lookupMaxParam[lookupIndex] != 0)
+				return lookupMaxParam[lookupIndex];
+
+			uint32 maxParam = 1;
+			uint16 lookupRelOffset = 0;
+			if (readU16(static_cast<size_t>(lookupListOffset) + 2 + static_cast<size_t>(lookupIndex) * 2, lookupRelOffset))
+			{
+				size_t lookupTableOffset = static_cast<size_t>(lookupListOffset) + lookupRelOffset;
+				uint16 lookupType = 0, subTableCount = 0;
+				if (readU16(lookupTableOffset, lookupType) && readU16(lookupTableOffset + 4, subTableCount))
+				{
+					for (uint16 s = 0; s < subTableCount; ++s)
+					{
+						uint16 subRelOffset = 0;
+						if (!readU16(lookupTableOffset + 6 + static_cast<size_t>(s) * 2, subRelOffset))
+							break;
+
+						size_t effOffset = lookupTableOffset + subRelOffset;
+						uint16 effType = lookupType;
+
+						// Extension Substitution Subtable Format 1 (LookupType 7)
+						if (effType == 7)
+						{
+							uint16 extFormat = 0, extType = 0;
+							uint32 extRelOffset = 0;
+							if (readU16(effOffset, extFormat) && extFormat == 1 &&
+								readU16(effOffset + 2, extType) &&
+								readU32(effOffset + 4, extRelOffset))
+							{
+								effType = extType;
+								effOffset = effOffset + extRelOffset;
+							}
+							else
+								continue;
+						}
+
+						// Alternate Substitution Subtable Format 1 (LookupType 3)
+						if (effType == 3)
+						{
+							uint16 substFormat = 0, altSetCount = 0;
+							if (readU16(effOffset, substFormat) && substFormat == 1 &&
+								readU16(effOffset + 4, altSetCount))
+							{
+								for (uint16 a = 0; a < altSetCount; ++a)
+								{
+									uint16 altSetRel = 0;
+									if (!readU16(effOffset + 6 + static_cast<size_t>(a) * 2, altSetRel))
+										break;
+
+									uint16 glyphCount = 0;
+									if (readU16(effOffset + altSetRel, glyphCount) && glyphCount > maxParam)
+										maxParam = glyphCount;
+								}
+							}
+						}
+					}
+				}
+			}
+
+			lookupMaxParam[lookupIndex] = maxParam;
+			return maxParam;
+		};
+
+		uint16 featureCount = 0;
+		if (!readU16(featureOffset, featureCount))
+			return;
+
+		size_t recordsStart = static_cast<size_t>(featureOffset) + 2;
+
+		for (uint16 i = 0; i < featureCount; ++i)
+		{
+			size_t recOffset = recordsStart + static_cast<size_t>(i) * 6;
+			if (recOffset + 6 > size)
+				break;
+
+			BYTE c0 = bytes[recOffset];
+			BYTE c1 = bytes[recOffset + 1];
+			BYTE c2 = bytes[recOffset + 2];
+			BYTE c3 = bytes[recOffset + 3];
+
+			// Skip design-time features
+			if (c0 == 'z' && c1 == '0')
+				continue;
+
+			uint32 featureMaxParam = 1;
+			if (scanAlternates)
+			{
+				uint16 featTableRel = 0;
+				if (readU16(recOffset + 4, featTableRel))
+				{
+					size_t featTableOffset = static_cast<size_t>(featureOffset) + featTableRel;
+					uint16 lookupIndexCount = 0;
+					if (readU16(featTableOffset + 2, lookupIndexCount))
+					{
+						for (uint16 k = 0; k < lookupIndexCount; ++k)
+						{
+							uint16 lookupIdx = 0;
+							if (!readU16(featTableOffset + 4 + static_cast<size_t>(k) * 2, lookupIdx))
+								break;
+
+							uint32 lp = getLookupMaxParam(lookupIdx);
+							if (lp > featureMaxParam)
+								featureMaxParam = lp;
+						}
+					}
+				}
+			}
+
+			uint32 dwriteTag = DWRITE_MAKE_OPENTYPE_TAG(c0, c1, c2, c3);
+			if (!map->HasKey(dwriteTag))
+				map->Insert(dwriteTag, featureMaxParam);
+			else if (featureMaxParam > map->Lookup(dwriteTag))
+				map->Insert(dwriteTag, featureMaxParam);
+		}
+	};
+
+	const void* tableData = nullptr;
+	UINT32 tableSize = 0;
+	BOOL exists = FALSE;
+	void* context = nullptr;
+
+	// 1. GSUB (Glyph Substitution) features + exact max alternate counts
 	face->TryGetFontTable(DWRITE_MAKE_OPENTYPE_TAG('G', 'S', 'U', 'B'), &tableData, &tableSize, &context, &exists);
-
-	IMapView<UINT32, UINT32>^ map = nullptr;
-
 	if (exists)
 	{
-		auto reader = ref new GsubTableReader(tableData, tableSize);
-		map = reader->FeatureMap;
-		delete reader;
-
+		mergeFeatureList(tableData, tableSize, true);
 		face->ReleaseFontTable(context);
 	}
-	else
+
+	// 2. GPOS (Glyph Positioning) features (kern, cpsp, mark, mkmk, curs, dist, etc.)
+	tableData = nullptr; tableSize = 0; exists = FALSE; context = nullptr;
+	face->TryGetFontTable(DWRITE_MAKE_OPENTYPE_TAG('G', 'P', 'O', 'S'), &tableData, &tableSize, &context, &exists);
+	if (exists)
 	{
-		map = (ref new Map<UINT32, UINT32>())->GetView();
+		mergeFeatureList(tableData, tableSize, false);
+		face->ReleaseFontTable(context);
 	}
 
-	return map;
+	// 3. Legacy TrueType 'kern' table (for fonts that provide kerning outside GPOS)
+	if (!map->HasKey(DWRITE_FONT_FEATURE_TAG_KERNING))
+	{
+		tableData = nullptr; tableSize = 0; exists = FALSE; context = nullptr;
+		face->TryGetFontTable(DWRITE_MAKE_OPENTYPE_TAG('k', 'e', 'r', 'n'), &tableData, &tableSize, &context, &exists);
+		if (exists)
+		{
+			if (tableSize >= 4)
+				map->Insert(DWRITE_FONT_FEATURE_TAG_KERNING, 1);
+			face->ReleaseFontTable(context);
+		}
+	}
+
+	return map->GetView();
 }
 
 IVectorView<DWriteLigatureFeature^>^ DirectWrite::GetLigatures(DWriteFontFace^ canvasFontFace)
@@ -365,6 +635,48 @@ IVectorView<DWriteLigatureFeature^>^ DirectWrite::GetLigatures(ComPtr<IDWriteFon
 	else
 	{
 		list = (ref new Vector<DWriteLigatureFeature^>())->GetView();
+	}
+
+	return list;
+}
+
+IVectorView<DWriteOpenTypeFeatureGroup^>^ DirectWrite::GetOpenTypeFeatures(DWriteFontFace^ canvasFontFace)
+{
+	ComPtr<IDWriteFontFaceReference> faceRef = canvasFontFace->GetReference();
+	return GetOpenTypeFeatures(faceRef);
+}
+
+IVectorView<DWriteOpenTypeFeatureGroup^>^ DirectWrite::GetOpenTypeFeatures(ComPtr<IDWriteFontFaceReference> faceRef)
+{
+	ComPtr<IDWriteFontFace3> f3;
+	HRESULT hr = faceRef->CreateFontFace(&f3);
+	if (FAILED(hr) || f3 == nullptr)
+		return (ref new Vector<DWriteOpenTypeFeatureGroup^>())->GetView();
+
+	ComPtr<IDWriteFontFace5> face;
+	hr = f3.As(&face);
+	if (FAILED(hr) || face == nullptr)
+		return (ref new Vector<DWriteOpenTypeFeatureGroup^>())->GetView();
+
+	const void* tableData;
+	UINT32 tableSize;
+	BOOL exists;
+	void* context;
+	face->TryGetFontTable(DWRITE_MAKE_OPENTYPE_TAG('G', 'S', 'U', 'B'), &tableData, &tableSize, &context, &exists);
+
+	IVectorView<DWriteOpenTypeFeatureGroup^>^ list = nullptr;
+
+	if (exists)
+	{
+		auto reader = ref new GsubTableReader(tableData, tableSize);
+		list = reader->OpenTypeFeatures;
+		delete reader;
+
+		face->ReleaseFontTable(context);
+	}
+	else
+	{
+		list = (ref new Vector<DWriteOpenTypeFeatureGroup^>())->GetView();
 	}
 
 	return list;
@@ -517,8 +829,12 @@ IVectorView<DWriteKnownFontAxisValues^>^ DirectWrite::GetNamedAxisValues(ComPtr<
 
 DWriteFontSet^ DirectWrite::GetFonts(Uri^ uri, ComPtr<IDWriteFactory7> fac)
 {
-	CanvasFontSet^ set = CreateFontSet(uri->Path);
-	ComPtr<IDWriteFontSet3> fontSet = GetWrappedResource<IDWriteFontSet3>(set);
+	ComPtr<IDWriteFontSet> dwFontSet = CreateIDWriteFontSet(uri->Path);
+	if (!dwFontSet)
+		ThrowHR(E_INVALIDARG);
+
+	ComPtr<IDWriteFontSet3> fontSet;
+	dwFontSet.As(&fontSet);
 
 	ComPtr<IDWriteFontCollection1> f1;
 	ComPtr<IDWriteFontCollection3> f3;
@@ -708,23 +1024,30 @@ IAsyncOperation<bool>^ DirectWrite::SaveFontStreamAsync(ComPtr<IDWriteFontFileSt
 	return create_async([fileStream, stream]
 		{
 			uint64 fileSize = 0;
-			fileStream->GetFileSize(&fileSize);
+			if (fileStream == nullptr || stream == nullptr || FAILED(fileStream->GetFileSize(&fileSize)) || fileSize == 0)
+				return task_from_result(false);
 
 			// 1. Copy stream to byte array
-			void* context;
-			const void* fragment;
-			fileStream->ReadFileFragment(&fragment, 0, fileSize, &context);
+			void* context = nullptr;
+			const void* fragment = nullptr;
+			if (FAILED(fileStream->ReadFileFragment(&fragment, 0, fileSize, &context)) || fragment == nullptr)
+				return task_from_result(false);
+
 			auto b = (byte*)fragment;
 
 			// 2. Write the byte array to stream.
 			DataWriter^ w = ref new DataWriter(stream);
-			w->WriteBytes(Platform::ArrayReference<BYTE>(b, fileSize));
+			w->WriteBytes(Platform::ArrayReference<BYTE>(b, static_cast<unsigned int>(fileSize)));
 
-			return create_task(w->StoreAsync()).then([w, fileStream, context](bool result)
+			return create_task(w->StoreAsync()).then([w, fileStream, context](unsigned int bytesStored)
 				{
 					fileStream->ReleaseFileFragment(context);
-					delete w;
-					return task_from_result(result);
+					return create_task(w->FlushAsync()).then([w, bytesStored](bool flushed)
+						{
+							w->DetachStream();
+							delete w;
+							return bytesStored > 0 && flushed;
+						}, task_continuation_context::use_arbitrary());
 				}, task_continuation_context::use_arbitrary());
 		});
 }
@@ -913,6 +1236,23 @@ IRandomAccessStream^ DirectWrite::GetCharacterPNGStream(
 	GlyphImageFormat preferredColorFormat,
 	IVectorView<UINT32>^ typographyFeatures)
 {
+	auto col = ref new DWriteTypographyCollection();
+	if (typographyFeatures != nullptr)
+	{
+		for (unsigned int i = 0; i < typographyFeatures->Size; ++i)
+			col->AddFeature(static_cast<DWriteTypographyFeatureName>(typographyFeatures->GetAt(i)), 1);
+	}
+	return GetCharacterPNGStream(fontFace, text, size, defaultColor, preferredColorFormat, col);
+}
+
+IRandomAccessStream^ DirectWrite::GetCharacterPNGStream(
+	DWriteFontFace^ fontFace,
+	Platform::String^ text,
+	float size,
+	Windows::UI::Color defaultColor,
+	GlyphImageFormat preferredColorFormat,
+	DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0 || size <= 0.0f)
 		return nullptr;
 
@@ -923,7 +1263,7 @@ IRandomAccessStream^ DirectWrite::GetCharacterPNGStream(
 	if (d2dDevice == nullptr || dwriteFactory == nullptr)
 		return nullptr;
 
-	ComPtr<IDWriteTextLayout> textLayout = CreateTextLayout(dwriteFactory.Get(), fontFace, text, size, typographyFeatures);
+	ComPtr<IDWriteTextLayout> textLayout = CreateTextLayout(dwriteFactory.Get(), fontFace, text, size, typography);
 	if (textLayout == nullptr)
 		return nullptr;
 

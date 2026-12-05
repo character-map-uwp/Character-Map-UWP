@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls;
 using Windows.UI;
 using Windows.UI.Composition;
 using Windows.UI.Xaml;
@@ -8,21 +8,6 @@ using Windows.UI.Xaml.Media;
 using Windows.UI.Xaml.Media.Animation;
 
 namespace CharacterMap.Controls;
-
-[DependencyProperty<Duration>("Duration")]
-[DependencyProperty<KeySpline>("KeySpline")]
-public partial class CompositionTransition : DependencyObject
-{
-    public bool IsValid => Duration.HasTimeSpan && KeySpline is not null;
-
-    public CompositionEasingFunction GetEase(Compositor c)
-    {
-        return Composition.GetCached<CompositionEasingFunction>(c, $"__ctEa{KeySpline}", () =>
-        {
-            return c.CreateCubicBezierEasingFunction(KeySpline);
-        });
-    }
-}
 
 public enum SelectionVisualType
 {
@@ -47,7 +32,7 @@ public enum SelectorInteractionState
 [DependencyProperty<CompositionTransition>("OffsetTransition")]
 [DependencyProperty<Brush>("Fill")]
 [DependencyProperty<SolidColorBrush>("Stroke")]
-[DependencyProperty<SolidColorBrush>("BarFill")]
+[DependencyProperty<Brush>("BarFill")]
 [DependencyProperty<SelectionVisualType>("Mode")]
 [DependencyProperty<double>("StrokeThickness")]
 [DependencyProperty<FrameworkElement>("Target")] // Set to a ListView or RadioButtons to automatically attach
@@ -70,7 +55,7 @@ public partial class SelectorVisualElement : FrameworkElement
     private CompositionRoundedRectangleGeometry _bar;
     private CompositionBrush _fillBrush;
     private CompositionColorBrush _strokeBrush;
-    private CompositionColorBrush _barFillBrush;
+    private CompositionBrush _barFillBrush;
     private CompositionPropertySet _props;
     private CompositionSpriteShape _barSprite;
 
@@ -86,6 +71,8 @@ public partial class SelectorVisualElement : FrameworkElement
 
 
     private List<(DependencyProperty, long)> _tokens { get; } = [];
+    private FrameworkElement _pendingRadioTarget;
+    private UXRadioButtons _pendingRadioContainer;
 
     public SelectorVisualElement()
     {
@@ -154,10 +141,15 @@ public partial class SelectorVisualElement : FrameworkElement
             _strokeBrush.Color = GetColor(n);
     }
 
-    partial void OnBarFillChanged(SolidColorBrush o, SolidColorBrush n)
+    partial void OnBarFillChanged(Brush o, Brush n)
     {
         if (_barFillBrush is not null)
-            _barFillBrush.Color = GetColor(n);
+        {
+            if (_barFillBrush is CompositionColorBrush ccb && n is SolidColorBrush scb)
+                ccb.Color = GetColor(scb);
+            else if (_barFillBrush is CompositionGradientBrush cgb && n is LinearGradientBrush lgb)
+                lgb.AsCompositionBrush(cgb);
+        }
     }
 
     partial void OnStrokeThicknessChanged(double o, double n)
@@ -206,7 +198,12 @@ public partial class SelectorVisualElement : FrameworkElement
             _fillBrush = lgb.AsCompositionBrush(c);
 
         _strokeBrush = c.CreateColorBrush(GetColor(Stroke));
-        _barFillBrush = c.CreateColorBrush(GetColor(BarFill));
+        if (BarFill is SolidColorBrush barScb)
+            _barFillBrush = c.CreateColorBrush(GetColor(barScb));
+        else if (BarFill is LinearGradientBrush barLgb)
+            _barFillBrush = barLgb.AsCompositionBrush(c);
+        else
+            _barFillBrush = c.CreateColorBrush(Colors.Transparent);
 
         _rect = c.CreateRoundedRectangleGeometry();
         _rect.CornerRadius = VisualCornerRadius.ToVector2();
@@ -215,7 +212,7 @@ public partial class SelectorVisualElement : FrameworkElement
         var s = c.CreateSpriteShape(_rect);
 
         s.StrokeBrush = _strokeBrush;
-        s.StrokeThickness = (float)StrokeThickness;
+        s.StrokeThickness = (float)StrokeThickness / 2f;
         s.FillBrush = _fillBrush;
 
         _containerShapes = c.CreateShapeVisual();
@@ -351,7 +348,7 @@ public partial class SelectorVisualElement : FrameworkElement
                 return;
 
             var ani = _containerShapes.CreateVector3KeyFrameAnimation("Offset")
-                    .AddKeyFrame(1, "this.FinalValue", OffsetTransition.GetEase(_containerShapes.Compositor))
+                    .AddKeyFrame(1, "this.FinalValue", OffsetTransition.GetEasingFunction(_containerShapes))
                     .SetDuration(OffsetTransition.Duration.TimeSpan.TotalSeconds);
 
             _containerShapes.SetImplicitAnimation("Offset", ani);
@@ -373,7 +370,7 @@ public partial class SelectorVisualElement : FrameworkElement
 
             o.SetImplicitAnimation("Size",
                 o.CreateVector2KeyFrameAnimation("Size")
-                    .AddKeyFrame(1, "this.FinalValue", SizeTransition.GetEase(o.Compositor))
+                    .AddKeyFrame(1, "this.FinalValue", SizeTransition.GetEasingFunction(o))
                     .SetDuration(SizeTransition.Duration.TimeSpan.TotalSeconds));
         }
         else
@@ -395,6 +392,10 @@ public partial class SelectorVisualElement : FrameworkElement
     {
         Register();
         Update();
+
+        if (Target is UXRadioButtons ux && ux.SelectedIndex >= 0
+            && (_containerShapes is null || _containerShapes.Size.X <= 0 || _containerShapes.Size.Y <= 0))
+            RadioMoveTo(ux, ux.SelectedIndex);
     }
 
     private void SelectorVisual_Unloaded(object sender, RoutedEventArgs e)
@@ -503,11 +504,17 @@ public partial class SelectorVisualElement : FrameworkElement
         if (o is RadioButtons oldRadios)
             OnRadioButtonsTargetChanged(oldRadios, null);
 
+        if (o is UXRadioButtons oldUX)
+            OnUXRadioButtonsTargetChanged(oldUX, null);
+
         if (n is ListViewBase newList)
             OnListViewTargetChanged(null, newList);
 
         if (n is RadioButtons newRadios)
             OnRadioButtonsTargetChanged(null, newRadios);
+
+        if (n is UXRadioButtons newUX)
+            OnUXRadioButtonsTargetChanged(null, newUX);
     }
 
     static partial void OnElementChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -714,6 +721,111 @@ partial class SelectorVisualElement // RADIOBUTTONS
         var items = b.GetFirstLevelDescendantsOfType<RadioButton>().ToList();
         var target = b.GetFirstLevelDescendantsOfType<RadioButton>().Skip(b.SelectedIndex).FirstOrDefault();
         this.MoveTo(target, b);
+    }
+
+    void OnUXRadioButtonsTargetChanged(UXRadioButtons o, UXRadioButtons n)
+    {
+        ClearPendingRadioTarget();
+
+        if (o is UXRadioButtons old)
+        {
+            old.Loaded -= UXRadios_Loaded;
+            old.SelectionChanged -= UXRadios_Selection;
+            old.SizeChanged -= UXRadios_SizeChanged;
+            this.DisplayTarget = null;
+        }
+
+        if (n is UXRadioButtons nrb)
+        {
+            nrb.Loaded -= UXRadios_Loaded;
+            nrb.SizeChanged -= UXRadios_SizeChanged;
+            nrb.SizeChanged += UXRadios_SizeChanged;
+
+            if (nrb.GetFirstDescendantOfType<FrameworkElement>("BorderRoot") is { } b)
+                this.DisplayTarget = b;
+
+            if (nrb.ActualSize().X <= 0)
+                nrb.Loaded += UXRadios_Loaded;
+            else
+                RadioMoveTo(nrb, nrb.SelectedIndex);
+
+            nrb.SelectionChanged -= UXRadios_Selection;
+            nrb.SelectionChanged += UXRadios_Selection;
+        }
+
+        void UXRadios_Selection(object sender, SelectionChangedEventArgs e)
+        {
+            if (sender is UXRadioButtons rb)
+                RadioMoveTo(rb, rb.SelectedIndex);
+        }
+
+        void UXRadios_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (sender is UXRadioButtons rb)
+            {
+                rb.SizeChanged -= UXRadios_SizeChanged;
+                rb.SizeChanged += UXRadios_SizeChanged;
+
+                if (rb.GetFirstDescendantOfType<FrameworkElement>("BorderRoot") is { } b)
+                    this.DisplayTarget = b;
+
+                RadioMoveTo(rb, rb.SelectedIndex);
+            }
+        }
+
+        void UXRadios_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (sender is UXRadioButtons rb)
+                RadioMoveTo(rb, rb.SelectedIndex);
+        }
+    }
+
+    public void RadioMoveTo(UXRadioButtons b, int index)
+    {
+        ClearPendingRadioTarget();
+
+        if (VisualTreeHelper.GetParent(b) is null)
+            return;
+
+        if (index < 0)
+            return;
+
+        RadioButton target = (b.ContainerFromIndex(index) as RadioButton)
+            ?? b.GetFirstLevelDescendantsOfType<RadioButton>().Skip(index).FirstOrDefault();
+
+        if (target is null)
+            return;
+
+        if (target.ActualSize().X <= 0 || target.ActualSize().Y <= 0)
+        {
+            _pendingRadioTarget = target;
+            _pendingRadioContainer = b;
+            target.SizeChanged += PendingRadioTarget_SizeChanged;
+            return;
+        }
+
+        this.MoveTo(target, b);
+    }
+
+    private void ClearPendingRadioTarget()
+    {
+        if (_pendingRadioTarget is not null)
+        {
+            _pendingRadioTarget.SizeChanged -= PendingRadioTarget_SizeChanged;
+            _pendingRadioTarget = null;
+            _pendingRadioContainer = null;
+        }
+    }
+
+    private void PendingRadioTarget_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is FrameworkElement target && target.ActualSize().X > 0 && target.ActualSize().Y > 0)
+        {
+            UXRadioButtons container = _pendingRadioContainer;
+            ClearPendingRadioTarget();
+            if (container is not null)
+                this.MoveTo(target, container, animate: false);
+        }
     }
 }
 

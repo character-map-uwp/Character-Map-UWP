@@ -1,9 +1,10 @@
-﻿using CharacterMapCX.Controls;
+using CharacterMapCX.Controls;
 using Microsoft.UI.Xaml.Controls;
 using SQLite;
 using System.Collections;
 using System.Diagnostics.Contracts;
 using System.IO.Compression;
+using Windows.ApplicationModel.Core;
 using Windows.System;
 using Windows.UI.Core;
 using Windows.UI.Xaml;
@@ -19,10 +20,27 @@ namespace CharacterMap.Helpers;
 
 public static class Extensions
 {
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IViewService ViewService(this Ioc ioc) => ioc.GetService<IViewService>();
+
     public static IEnumerable<T> GetActiveContainers<T>(this ListViewBase g) where T : SelectorItem
     {
         // Recycled containers are at -10000 usually
         return g.ItemsPanelRoot?.Children.OfType<T>().Where(c => c.ActualOffset.X >= -1000);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool HasThreadAccess(this DependencyObject o) => o.GetDispatcherQueue().HasThreadAccess;
+
+    public static FrameworkElement GetContentChild(this FrameworkElement f)
+    {
+        if (f is Border b)
+            return b.Child as FrameworkElement;
+        if (f is ContentControl c)
+            return c.Content as FrameworkElement;
+
+        return null;
     }
 
     public static void SetFontSize(this DependencyObject f, double size)
@@ -41,20 +59,18 @@ public static class Extensions
             x.FontRenderingEmSize = size;
     }
 
-    public static WeakReferenceMessenger GetMessenger(this Window window)
+    public static void SetTextString(this DependencyObject f, string text)
     {
-        return GetMessenger(window.CoreWindow);
-    }
-
-    public static WeakReferenceMessenger GetMessenger(this CoreWindow window)
-    {
-        if ((window.CustomProperties.TryGetValue("Messenger", out object value) && value is WeakReferenceMessenger messenger) is false)
-        {
-            messenger = new WeakReferenceMessenger();
-            window.CustomProperties["Messenger"] = messenger;
-        }
-
-        return messenger;
+        if (f is TextBlock tbk)
+            tbk.Text = text;
+        else if (f is DirectText dtx)
+            dtx.Text = text;
+        else if (f is DirectTextBox dtbx)
+            dtbx.Text = text;
+        else if (f is FontGlyphs fg)
+            fg.UnicodeString = text;
+        else if (f is Run run)
+            run.Text = text;
     }
 
     public static bool Has(this IEnumerable<GlyphImageFormat> formats, GlyphImageFormat format) =>
@@ -65,6 +81,27 @@ public static class Extensions
     {
         Core.Properties.SetThemeIcon(f, icon);
         return f;
+    }
+
+    public static IEnumerable<SelectorItem> GetActiveContainers(this ListViewBase listView)
+    {
+        if (listView?.ItemsPanelRoot is not { } panel)
+            return Enumerable.Empty<SelectorItem>();
+
+        return panel.Children.OfType<SelectorItem>().Where(c => c.ActualOffset.X > -5000);
+    }
+
+    public static void TearDown(this ListViewBase listView)
+    {
+        if (listView is null)
+            return;
+
+        listView.ItemsSource = null;
+        if (listView.ItemsPanelRoot is { } panel)
+            panel.Children.Clear();
+
+        listView.ItemsPanel = null;
+        listView.Items?.Clear();
     }
 
     /// <summary>
@@ -185,12 +222,12 @@ public static class Extensions
         return new List<UIElement> { control };
     }
 
-    public static T Realize<T>(this T list, double width = 100, double height = 100) where T : ItemsControl
+    public static T Realize<T>(this T item, double width = 50, double height = 50) where T : FrameworkElement
     {
-        if (list.ItemsPanelRoot == null)
-            list.Measure(new(width, height));
+        if (item is ItemsControl { ItemsPanelRoot: null } || (item.DesiredSize.IsEmpty || item.DesiredSize.Width == 0))
+            item.Measure(new(width, height));
 
-        return list;
+        return item;
     }
 
     public static T Merge<T>(this T dictionary, ResourceDictionary d) where T : ResourceDictionary
@@ -235,6 +272,14 @@ public static class Extensions
     }
 
     public static int ItemsCount(this RadioButtons b)
+    {
+        if (b.ItemsSource is IList l)
+            return l.Count;
+
+        return b.Items.Count;
+    }
+
+    public static int ItemsCount(this Windows.UI.Xaml.Controls.Primitives.Selector b)
     {
         if (b.ItemsSource is IList l)
             return l.Count;
@@ -321,3 +366,61 @@ public static class Extensions
         return Matrix3x2.Identity;
     }
 }
+
+public static class DispatcherQueueExtensions
+{
+    [ThreadStatic]
+    private static DispatcherQueue _threadQueue;
+
+    // Maps CoreDispatcher -> DispatcherQueue across secondary windows without leaking memory
+    private static readonly ConditionalWeakTable<CoreDispatcher, DispatcherQueue> _dispatcherMap = [];
+
+    /// <summary>
+    /// Gets the DispatcherQueue for the given DependencyObject.
+    /// Fast-paths to a ThreadStatic cache when called from the UI thread, 
+    /// or retrieves the mapped queue if called from a background thread.
+    /// </summary>
+    public static DispatcherQueue GetDispatcherQueue(this DependencyObject element)
+    {
+        if (element?.Dispatcher is not CoreDispatcher dispatcher)
+            return null;
+
+        // 1. Ultra-fast path: on the owning UI thread (TLS lookup, zero allocation)
+        if (dispatcher.HasThreadAccess)
+        {
+            if (_threadQueue != null)
+                return _threadQueue;
+
+            _threadQueue = DispatcherQueue.GetForCurrentThread();
+            _dispatcherMap.AddOrUpdate(dispatcher, _threadQueue);
+            return _threadQueue;
+        }
+
+        // 2. Cross-thread path: called from a background thread
+        if (_dispatcherMap.TryGetValue(dispatcher, out DispatcherQueue queue))
+            return queue;
+
+        return null;
+    }
+
+    /// <summary>
+    /// Pre-registers the current thread's DispatcherQueue for its CoreDispatcher.
+    /// Call this once when a window/view is initialized.
+    /// </summary>
+    public static void RegisterCurrentThread(CoreDispatcher dispatcher)
+    {
+        if (dispatcher == null)
+            return;
+
+        _threadQueue ??= DispatcherQueue.GetForCurrentThread();
+        _dispatcherMap.AddOrUpdate(dispatcher, _threadQueue);
+    }
+
+    public static void RegisterCurrentThread(CoreApplicationView view)
+    {
+        if (view == null)
+            return;
+        _dispatcherMap.AddOrUpdate(view.Dispatcher, view.DispatcherQueue);
+    }
+}
+

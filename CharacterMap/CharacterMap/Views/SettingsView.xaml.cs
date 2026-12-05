@@ -1,4 +1,4 @@
-﻿using CharacterMap.Controls;
+using CharacterMap.Controls;
 using Microsoft.UI.Xaml.Controls;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -14,6 +14,8 @@ public sealed partial class SettingsView : ViewBase
 
     public SettingsViewModel ViewModel { get; }
 
+    public event EventHandler Closed;
+
     public bool IsOpen { get; private set; }
 
     [ObservableProperty]
@@ -23,7 +25,7 @@ public sealed partial class SettingsView : ViewBase
 
     private bool _themeSupportsDark = false;
 
-    private NavigationHelper _navHelper { get; } = new();
+    private UWPNavigationHelper _navHelper { get; } = new();
 
     private int _requested = 0;
 
@@ -51,11 +53,18 @@ public sealed partial class SettingsView : ViewBase
         _themeSupportsShadows = ResourceHelper.SupportsShadows();
         _themeSupportsDark = ResourceHelper.Get<Boolean>("SupportsDarkTheme");
 
-        _navHelper.BackRequested += (s, e) => Hide();
+        _navHelper.BackRequested += (s, e) =>
+        {
+            if (Settings.UseMenuNavigationBar)
+                return;
+
+            Hide();
+        };
     }
 
     public void Show(CharacterRenderingOptions options, CMFontFamily font, int idx = 0)
     {
+        ViewModel.IsActiveView = true;
         if (IsOpen)
         {
             SetIndex(idx);
@@ -100,13 +109,16 @@ public sealed partial class SettingsView : ViewBase
 
     public void Hide()
     {
+        ViewModel.IsActiveView = false;
         UpdateAnimation();
         _navHelper.Deactivate();
 
-        TitleBarHelper.RestoreDefaultTitleBar();
         IsOpen = false;
         this.Visibility = Visibility.Collapsed;
-        Messenger.Send(new ModalClosedMessage());
+        Presenter.ClearTitleBar();
+        Presenter.RestoreTitleBar();
+        ViewMessenger.Send(new ModalClosedMessage());
+        Closed?.Invoke(this, EventArgs.Empty);
     }
 
     void OnAppSettingsUpdated(AppSettingsChangedMessage msg)

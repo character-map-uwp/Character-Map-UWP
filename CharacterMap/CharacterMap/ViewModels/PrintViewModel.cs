@@ -12,6 +12,8 @@ public partial class PrintViewModel : ViewModelBase
 
     public TypographyFeatureInfo Typography { get; set; }
 
+    public DWriteTypographyCollection TypographyCollection { get; set; }
+
     public FontFamily FontFamily { get; set; }
 
     public FaceAnalysisModel FaceAnalysis { get; set; }
@@ -50,7 +52,7 @@ public partial class PrintViewModel : ViewModelBase
 
     internal CharacterGridViewTemplateSettings GetTemplateSettings()
     {
-        return new()
+        CharacterGridViewTemplateSettings settings = new()
         {
             Size = GlyphSize,
             ShowColorGlyphs = ShowColorGlyphs,
@@ -59,6 +61,9 @@ public partial class PrintViewModel : ViewModelBase
             FontFamily = FontFamily,
             FontFace = FaceAnalysis.ActiveFace,
         };
+        if (TypographyCollection is not null)
+            settings.TypographyCollection = TypographyCollection;
+        return settings;
     }
 
     public void UpdateCategories(IList<UnicodeRangeModel> value)
@@ -89,6 +94,7 @@ public partial class PrintViewModel : ViewModelBase
         {
             ShowColorGlyphs = viewModel.ShowColorGlyphs,
             Typography = viewModel.SelectedTypography.Feature,
+            TypographyCollection = viewModel.ActiveTypographyCollection,
             FontFamily = viewModel.SelectedFaceAnalysis.FontFamily,
             FaceAnalysis = viewModel.SelectedFaceAnalysis,
             Annotation = viewModel.Settings.GlyphAnnotation,

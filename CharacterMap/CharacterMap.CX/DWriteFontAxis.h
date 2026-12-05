@@ -37,6 +37,15 @@ namespace CharacterMapCX
 
 		property float Maximum		{ float get() { return m_maximumValue; } }
 
+		property double StepFrequency
+		{
+			double get()
+			{
+				float range = m_maximumValue - m_minimumValue;
+				return (range > 0.0f && range <= 1.0f) ? 0.01 : 0.1;
+			}
+		}
+
 		property bool IsHidden		{ bool get() { return m_isHidden; } }
 
 		

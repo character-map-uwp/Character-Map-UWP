@@ -1,7 +1,6 @@
 using CharacterMap.Controls.Brushes;
 using CharacterMap.Helpers;
-using Microsoft.Graphics.Canvas;
-using Microsoft.Graphics.Canvas.Geometry;
+using CharacterMapCX;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -23,6 +22,7 @@ namespace CharacterMap.Controls;
 public partial class SmoothBorder : ContentControl
 {
     private Border _borderPresenter;
+    private Border _backgroundPresenter;
     private ContentPresenter _presenter;
 
     private ContainerVisual _rootVisual;
@@ -31,6 +31,7 @@ public partial class SmoothBorder : ContentControl
     private ShapeVisual _shapeVisual;
 
     private SpriteVisual _bgVisual;
+    private Visual _backgroundPresenterVisual;
 
     private CompositionSpriteShape _borderShape;
     private CompositionPathGeometry _outerPathGeometry;
@@ -41,6 +42,8 @@ public partial class SmoothBorder : ContentControl
     private Visual _presenterVisual;
     private CompositionRoundedRectangleGeometry _clipGeometry;
     private CompositionGeometricClip _geometricClip;
+    private CompositionGeometricClip _bgClip;
+    private CompositionGeometricClip _backgroundPresenterClip;
     private CompositionPropertySet _props;
 
     private CompositionBrush _fillBrush;
@@ -54,8 +57,8 @@ public partial class SmoothBorder : ContentControl
     {
         this.DefaultStyleKey = typeof(SmoothBorder);
         this.Loaded += SmoothBorder_Loaded;
-        this.Unloaded += SmoothBorder_Unloaded;
         this.SizeChanged += SmoothBorder_SizeChanged;
+        RegisterCallbacks();
     }
 
     protected override void OnApplyTemplate()
@@ -63,6 +66,7 @@ public partial class SmoothBorder : ContentControl
         base.OnApplyTemplate();
 
         _borderPresenter = GetTemplateChild("BorderPresenter") as Border;
+        _backgroundPresenter = GetTemplateChild("BackgroundPresenter") as Border;
         _presenter = GetTemplateChild("Presenter") as ContentPresenter;
 
         InitializeComposition();
@@ -74,11 +78,6 @@ public partial class SmoothBorder : ContentControl
         UpdateAll();
     }
 
-    private void SmoothBorder_Unloaded(object sender, RoutedEventArgs e)
-    {
-        UnregisterCallbacks();
-    }
-
     private void RegisterCallbacks()
     {
         if (_tokens.Count > 0)
@@ -88,13 +87,6 @@ public partial class SmoothBorder : ContentControl
         _tokens.Add((BorderBrushProperty, RegisterPropertyChangedCallback(BorderBrushProperty, OnDependencyPropertyChanged)));
         _tokens.Add((BorderThicknessProperty, RegisterPropertyChangedCallback(BorderThicknessProperty, OnDependencyPropertyChanged)));
         _tokens.Add((CornerRadiusProperty, RegisterPropertyChangedCallback(CornerRadiusProperty, OnDependencyPropertyChanged)));
-    }
-
-    private void UnregisterCallbacks()
-    {
-        foreach ((DependencyProperty dp, long token) in _tokens)
-            UnregisterPropertyChangedCallback(dp, token);
-        _tokens.Clear();
     }
 
     private void OnDependencyPropertyChanged(DependencyObject sender, DependencyProperty dp)
@@ -162,22 +154,31 @@ public partial class SmoothBorder : ContentControl
 
         _borderPresenter.SetChildVisual(_rootVisual);
 
-        // 4. Presenter Content Clip with GPU ExpressionAnimation
+        // 4. Shared GPU-animated rounded-rect clip geometry
+        _clipGeometry = c.CreateRoundedRectangleGeometry();
+        _clipGeometry.CornerRadius = new Vector2(radius, radius);
+
+        _clipGeometry.StartAnimation(nameof(CompositionRoundedRectangleGeometry.Size),
+            c.CreateExpressionAnimation("Vector2(Max(0.0f, Visual.Size.X - props.Left - props.Right), Max(0.0f, Visual.Size.Y - props.Top - props.Bottom + props.HeightExtra))")
+                .SetParameter("Visual", _shapeVisual)
+                .SetParameter("props", _props));
+
+        _clipGeometry.StartAnimation(nameof(CompositionRoundedRectangleGeometry.Offset),
+            c.CreateExpressionAnimation("Vector2(props.Left, props.Top + props.TopOffset)")
+                .SetParameter("props", _props));
+
+        _bgClip = c.CreateGeometricClip(_clipGeometry);
+
+        if (_backgroundPresenter is not null)
+        {
+            _backgroundPresenterVisual = ElementCompositionPreview.GetElementVisual(_backgroundPresenter);
+            _backgroundPresenterClip = c.CreateGeometricClip(_clipGeometry);
+            _backgroundPresenterVisual.Clip = _backgroundPresenterClip;
+        }
+
         if (_presenter is not null)
         {
             _presenterVisual = ElementCompositionPreview.GetElementVisual(_presenter);
-            _clipGeometry = c.CreateRoundedRectangleGeometry();
-            _clipGeometry.CornerRadius = new Vector2(radius, radius);
-
-            _clipGeometry.StartAnimation(nameof(CompositionRoundedRectangleGeometry.Size),
-                c.CreateExpressionAnimation("Vector2(Max(0.0f, Visual.Size.X - props.Left - props.Right), Max(0.0f, Visual.Size.Y - props.Top - props.Bottom + props.HeightExtra))")
-                    .SetParameter("Visual", _shapeVisual)
-                    .SetParameter("props", _props));
-
-            _clipGeometry.StartAnimation(nameof(CompositionRoundedRectangleGeometry.Offset),
-                c.CreateExpressionAnimation("Vector2(props.Left, props.Top + props.TopOffset)")
-                    .SetParameter("props", _props));
-
             _geometricClip = c.CreateGeometricClip(_clipGeometry);
             _presenterVisual.Clip = _geometricClip;
         }
@@ -303,7 +304,6 @@ public partial class SmoothBorder : ContentControl
         Thickness bt = this.BorderThickness;
         CornerRadius cr = this.CornerRadius;
         CornerRadius innerCr = GetInnerCornerRadius(cr, bt);
-        CanvasDevice device = CanvasDevice.GetSharedDevice();
         Compositor c = _shapeVisual.Compositor;
 
         // Target geometries for newSize
@@ -314,11 +314,11 @@ public partial class SmoothBorder : ContentControl
             Math.Max(0, newSize.X - bt.Left - bt.Right),
             Math.Max(0, newSize.Y - bt.Top - bt.Bottom));
 
-        using CanvasGeometry outerGeomNew = CreateRoundedRectGeometry(device, outerRectNew, cr);
-        using CanvasGeometry innerGeomNew = CreateRoundedRectGeometry(device, innerRectNew, innerCr);
+        using D2DPathGeometry outerGeomNew = D2DPathGeometry.CreateRoundedRectangleRing(outerRectNew, cr, innerRectNew, innerCr);
+        using D2DPathGeometry innerGeomNew = D2DPathGeometry.CreateRoundedRectangle(innerRectNew, innerCr);
 
-        CompositionPath outerPathNew = new(outerGeomNew);
-        CompositionPath innerPathNew = new(innerGeomNew);
+        CompositionPath outerPathNew = outerGeomNew.ToCompositionPath();
+        CompositionPath innerPathNew = innerGeomNew.ToCompositionPath();
 
         if (animate && oldSize.X > 0 && oldSize.Y > 0 && ResourceHelper.AllowAnimation)
         {
@@ -357,87 +357,6 @@ public partial class SmoothBorder : ContentControl
             Math.Max(0, cr.BottomLeft - Math.Max(bt.Left, bt.Bottom)));
     }
 
-    private static CanvasGeometry CreateRoundedRectGeometry(
-        ICanvasResourceCreator resourceCreator,
-        Rect rc,
-        CornerRadius cr)
-    {
-        float left = (float)rc.Left;
-        float top = (float)rc.Top;
-        float right = (float)rc.Right;
-        float bottom = (float)rc.Bottom;
-        float width = Math.Max(0.001f, (float)rc.Width);
-        float height = Math.Max(0.001f, (float)rc.Height);
-
-        float tl = Math.Max(0.0f, (float)cr.TopLeft);
-        float tr = Math.Max(0.0f, (float)cr.TopRight);
-        float br = Math.Max(0.0f, (float)cr.BottomRight);
-        float bl = Math.Max(0.0f, (float)cr.BottomLeft);
-
-        // Overlap resolution (CSS/XAML standard: compute single min scale factor across all 4 sides)
-        float factor = 1.0f;
-        if (tl + tr > width)
-            factor = Math.Min(factor, width / (tl + tr));
-        if (bl + br > width)
-            factor = Math.Min(factor, width / (bl + br));
-        if (tl + bl > height)
-            factor = Math.Min(factor, height / (tl + bl));
-        if (tr + br > height)
-            factor = Math.Min(factor, height / (tr + br));
-
-        if (factor < 1.0f)
-        {
-            tl *= factor;
-            tr *= factor;
-            br *= factor;
-            bl *= factor;
-        }
-
-        using CanvasPathBuilder builder = new(resourceCreator);
-
-        // Start at top edge before top-right corner
-        builder.BeginFigure(new Vector2(right - tr, top));
-
-        // Top-right corner
-        if (tr > 0)
-            builder.AddArc(new Vector2(right, top + tr), tr, tr, 0, CanvasSweepDirection.Clockwise, CanvasArcSize.Small);
-        else
-            builder.AddLine(new Vector2(right, top));
-
-        // Right edge line
-        builder.AddLine(new Vector2(right, bottom - br));
-
-        // Bottom-right corner
-        if (br > 0)
-            builder.AddArc(new Vector2(right - br, bottom), br, br, 0, CanvasSweepDirection.Clockwise, CanvasArcSize.Small);
-        else
-            builder.AddLine(new Vector2(right, bottom));
-
-        // Bottom edge line
-        builder.AddLine(new Vector2(left + bl, bottom));
-
-        // Bottom-left corner
-        if (bl > 0)
-            builder.AddArc(new Vector2(left, bottom - bl), bl, bl, 0, CanvasSweepDirection.Clockwise, CanvasArcSize.Small);
-        else
-            builder.AddLine(new Vector2(left, bottom));
-
-        // Left edge line
-        builder.AddLine(new Vector2(left, top + tl));
-
-        // Top-left corner
-        if (tl > 0)
-            builder.AddArc(new Vector2(left + tl, top), tl, tl, 0, CanvasSweepDirection.Clockwise, CanvasArcSize.Small);
-        else
-            builder.AddLine(new Vector2(left, top));
-
-        // Top edge line back to figure start
-        builder.AddLine(new Vector2(right - tr, top));
-
-        builder.EndFigure(CanvasFigureLoop.Closed);
-        return CanvasGeometry.CreatePath(builder);
-    }
-
     private void UpdateShadow()
     {
         if (_shadowVisual is null)
@@ -469,9 +388,10 @@ public partial class SmoothBorder : ContentControl
 
         if (Background is IXamlCompositionBrush xaml)
         {
+            ClearBackgroundPresenter();
             _bgShape.FillBrush = null;
             _bgVisual.Brush = xaml.GetCompositionBrush();
-            _bgVisual.Clip = _geometricClip;
+            _bgVisual.Clip = _bgClip;
             _bgVisual.IsVisible = true;
             _fillBrush = null;
             return;
@@ -483,8 +403,35 @@ public partial class SmoothBorder : ContentControl
             _bgVisual.IsVisible = false;
         }
 
-        _fillBrush = CreateOrUpdateBrush(Background, _fillBrush, c);
-        _bgShape.FillBrush = _fillBrush;
+        if (Background is SolidColorBrush or LinearGradientBrush)
+        {
+            ClearBackgroundPresenter();
+            _fillBrush = CreateOrUpdateBrush(Background, _fillBrush, c);
+            _bgShape.FillBrush = _fillBrush;
+            return;
+        }
+
+        _fillBrush = null;
+        _bgShape.FillBrush = null;
+
+        if (Background is not null && _backgroundPresenter is not null)
+        {
+            // Render XAML-managed brushes (such as AcrylicBrush, ImageBrush, RadialGradientBrush)
+            // on the clipped XAML Border so they keep full XAML lifecycle, backdrop, tint, and fallback behavior.
+            _backgroundPresenter.Background = Background;
+            _backgroundPresenter.Visibility = Visibility.Visible;
+        }
+        else
+            ClearBackgroundPresenter();
+    }
+
+    private void ClearBackgroundPresenter()
+    {
+        if (_backgroundPresenter is not null)
+        {
+            _backgroundPresenter.Background = null;
+            _backgroundPresenter.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void UpdateBorderBrush()

@@ -1,4 +1,4 @@
-﻿using CharacterMap.Controls;
+using CharacterMap.Controls;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Toolkit.Uwp.UI.Controls;
 using Microsoft.UI.Xaml.Controls;
@@ -15,14 +15,41 @@ using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Controls.Primitives;
 using Windows.UI.Xaml.Data;
 using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Markup;
 using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Media.Animation;
 
 namespace CharacterMap.Views;
+
+[DependencyProperty<bool>("IsEnabled", true)]
+[DependencyProperty<bool>("IsPaneOpen", true)]
+[DependencyProperty<double>("Opacity", 1d)]
+[DependencyProperty<Thickness>("Margin", "new Thickness()")]
+[DependencyProperty<Thickness>("FontsTabContainerMargin", "new Thickness()")]
+[DependencyProperty<Visibility>("Visibility", Visibility.Visible)]
+[DependencyProperty<Visibility>("OpenFontPaneButtonVisibility", Visibility.Collapsed)]
+[DependencyProperty<Visibility>("TitleHidePaneVisibility", Visibility.Visible)]
+[DependencyProperty<Visibility>("TitleShowPaneVisibility", Visibility.Collapsed)]
+[DependencyProperty<Visibility>("SubMenuButtonVisibility", Visibility.Collapsed)]
+[DependencyProperty<Visibility>("OverlayPaneRootBackgroundVisibility", Visibility.Collapsed)]
+[DependencyProperty<Brush>("OverlayPaneRootBackground")]
+[DependencyProperty<SplitViewDisplayMode>("DisplayMode", SplitViewDisplayMode.Inline)]
+[DependencyProperty<GridLength>("CollapsedTabColumnWidth", "new GridLength(0)")]
+[DependencyProperty<DataTemplate>("FontListToolTipTemplate")]
+
+public partial class SplitViewSettings : DependencyObject
+{
+    /* 
+     * Main SplitView can be removed from the VisualTree, breaking any 
+     * VisualStates that directly target it. Instead we target this shim
+     * and SplitView binds to it.
+     */
+}
 
 [DependencyProperty<double>("FontListFontSize", 12d)]
 public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IPopoverPresenter
 {
-    public static CoreDispatcher MainDispatcher { get; private set; }
+    public static DispatcherQueue MainDispatcher { get; private set; }
 
     public MainViewModel ViewModel { get; }
 
@@ -49,7 +76,7 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         if (args is null)
         {
             ViewModel = Ioc.Default.GetService<MainViewModel>();
-            MainDispatcher = Dispatcher;
+            MainDispatcher = this.GetDispatcherQueue();
             Register<EditSuggestionsRequested>(m => ShowEditSuggestions());
             Register<AdvancedOptionsRequested>(m => ShowAdvancedOptions());
         }
@@ -71,31 +98,24 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
         Register<CollectionsUpdatedMessage>(OnCollectionsUpdated);
         Register<AppSettingsChangedMessage>(OnAppSettingsChanged);
-        Register<ModalClosedMessage>(m =>
+        RegisterOnView<ModalClosedMessage>(m =>
         {
-            if (Dispatcher.HasThreadAccess)
-                OnModalClosed();
+            OnModalClosed();
         });
-        Register<PrintRequestedMessage>(m =>
+        RegisterOnView<PrintRequestedMessage>(m =>
         {
-            if (Dispatcher.HasThreadAccess)
-            {
-                PrintView.Show(this);
+            PrintView.Show(this);
 
-                // NB: Printing works by using an off-screen canvas inside
-                //     the FontMapView. OnModelOpened hides this canvas
-                //     preventing printing from working. So in the case of 
-                //     printing, we do *not* hide the FontMap
-                OnModalOpened(false);
-            }
+            // NB: Printing works by using an off-screen canvas inside
+            //     the FontMapView. OnModelOpened hides this canvas
+            //     preventing printing from working. So in the case of 
+            //     printing, we do *not* hide the FontMap
+            OnModalOpened(false);
         });
-        Register<ExportRequestedMessage>(m =>
+        RegisterOnView<ExportRequestedMessage>(m =>
         {
-            if (Dispatcher.HasThreadAccess)
-            {
-                ExportView.Show(this);
-                OnModalOpened();
-            }
+            ExportView.Show(this);
+            OnModalOpened();
         });
 
         this.SizeChanged += MainPage_SizeChanged;
@@ -194,6 +214,10 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
             case nameof(AppSettings.FontListFontSizeIndex):
                 RunOnUI(() => FontListFontSize = ResourceHelper.GetFontListFontSize());
                 break;
+
+            case nameof(AppSettings.UseMenuNavigationBar):
+                RunOnUI(() => UpdateMenuBar());
+                break;
         }
     }
 
@@ -208,6 +232,8 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         UpdateLoadingStates();
 
         FontMap.ViewModel.Folder = ViewModel.Folder;
+
+        UpdateMenuSize();
     }
 
     protected override void OnUnloaded(object sender, RoutedEventArgs e)
@@ -240,6 +266,9 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
     void MainPage_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (e.NewSize.Width == 0)
+            return;
+
         if (e.NewSize.Width < 900)
             GoToState(nameof(CompactViewState));
         else if (ViewStates.CurrentState == CompactViewState)
@@ -249,6 +278,8 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
             GoToState(nameof(FullscreenState));
         else
             GoToState(nameof(WindowState));
+
+        UpdateMenuSize();
     }
 
     void OnColorValuesChanged(UISettings settings, object e)
@@ -270,7 +301,7 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         });
     }
 
-    async void UpdateLoadingStates()
+    public async void UpdateLoadingStates()
     {
         TitleBar.TryUpdateMetrics();
 
@@ -280,6 +311,7 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
             GoToState(nameof(FontsFailedState));
         else
         {
+            UpdateMenuBar(false);
             GoToState(nameof(FontsLoadedState), false);
             FontListFontSize = ResourceHelper.GetFontListFontSize();
             if (ResourceHelper.AllowAnimation)
@@ -312,12 +344,14 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
                         BtnSettings
                     ],
                     content);
+
+                UpdateMenuSize();
             }
 
             // Allow initial layout, animations, and first frame to settle
             // then run some post-launch memory cleanup
             await Task.Delay(3000);
-            await Dispatcher.RunAsync(CoreDispatcherPriority.Low, () =>
+            this.Enqueue(() =>
             {
                 // 1. Reclaim managed startup garbage
                 GC.Collect(2, GCCollectionMode.Forced, true, true);
@@ -325,7 +359,7 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
                 GC.Collect(2, GCCollectionMode.Forced, true, true);
                 // 2. Trim DirectX driver buffers and working set
                 CharacterMapCX.CompositionDeviceManager.Trim();
-            });
+            }, CoreDispatcherPriority.Low);
         }
     }
 
@@ -339,7 +373,7 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         object target = _blockRefreshScroll;
         _blockRefreshScroll = null;
 
-        Dispatcher.Enqueue(async () =>
+        this.Enqueue(async () =>
         {
             await Task.Delay(50);
             if (target is null)
@@ -359,12 +393,6 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
             GoToState(nameof(CollapsedViewState));
         else
             GoToState(nameof(DefaultViewState));
-    }
-
-    void ShowPrint()
-    {
-        DismissMenu();
-        FlyoutHelper.PrintRequested();
     }
 
     void SetSelectedItem(CMFontFamily font)
@@ -390,35 +418,6 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
     {
         if (sender is FrameworkElement f && f.DataContext is FontItem item)
             ViewModel.TryCloseTab(FontsTabBar.TabItems.IndexOf(item));
-    }
-
-    void BtnSettings_OnClick(object sender, RoutedEventArgs e)
-    {
-        ShowSettings();
-    }
-
-    void ShowAbout() => ShowSettings(10);
-
-    void ShowSettings(int idx = 0)
-    {
-        // Zune theme shows settings button early right now, so to avoid
-        // crashing do nothing until fonts are loaded
-        if (ViewModel.IsLoadingFonts)
-            return;
-
-        DismissMenu();
-
-        this.FindName(nameof(SettingsView));
-        SettingsView.Show(
-            FontMap.ViewModel.RenderingOptions, 
-            ViewModel.SelectedFont, idx);
-        OnModalOpened();
-    }
-
-    private void FontsTabBar_TabDroppedOutside(TabView sender, TabViewTabDroppedOutsideEventArgs args)
-    {
-        if (args.Item is FontItem font)
-            _ = FontMapView.CreateNewViewForFontAsync(font.Font);
     }
 
     async void OnModalOpened(bool hideFontMap = true)
@@ -458,7 +457,6 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         string state = open ? nameof(ModalOpenState) : nameof(NoModalOpenState);
         GoToState(state);
     }
-
 
     bool AreModalsOpen()
     {
@@ -558,11 +556,6 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         }
     }
 
-    void ShowCompare(List<CMFontFace> variants)
-    {
-        _ = QuickCompareView.CreateWindowAsync(new(false, new(variants)));
-    }
-
     void LstFontFamily_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (ViewModel.IsLoadingFonts is false &&
@@ -581,7 +574,7 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
     {
         if (ViewModel.InitialLoad.IsCompleted)
         {
-            if (Dispatcher.HasThreadAccess)
+            if (HasThreadAccess)
                 ViewModel.RefreshFontList(ViewModel.SelectedCollection);
             else
                 RunOnUI(() => ViewModel.RefreshFontList(ViewModel.SelectedCollection));
@@ -650,18 +643,6 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         }
     }
 
-    void FontCompareButton_Click(object sender, RoutedEventArgs e)
-    {
-        DismissMenu();
-
-        _ = QuickCompareView.CreateWindowAsync(new(false, ViewModel.Folder));
-    }
-
-    void CollectionCompareButton_Click(object sender, RoutedEventArgs e)
-    {
-        _ = QuickCompareView.CreateWindowAsync(new(false) { SelectedCollection = ViewModel.SelectedCollection });
-    }
-
     void LstFontFamily_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
         args.ItemContainer.PointerPressed -= ItemContainer_PointerPressed;
@@ -681,13 +662,13 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         {
             if (ViewModel.Settings.DisableTabs
                 || ResourceHelper.SupportsTabs is false
-                || Window.Current.CoreWindow.GetKeyState(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down))
+                || ViewService.Current.GetKeyState(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down))
                 _ = FontMapView.CreateNewViewForFontAsync(font);
             else
             {
                 ViewModel.Fonts.Insert(ViewModel.TabIndex + 1, new(font));
 
-                if (Window.Current.CoreWindow.GetKeyState(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down))
+                if (ViewService.Current.GetKeyState(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down))
                     ViewModel.TabIndex += 1;
             }
         }
@@ -725,7 +706,7 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
             FlyoutHelper.CreateMenu(
                 menu,
                 item.Font,
-                CharacterRenderingOptions.CreateDefault(item.Selected),
+                CharacterRenderingOptions.CreateDefault(item.Selected, item.Font),
                 this.Tag as FrameworkElement,
                 new()
                 {
@@ -737,6 +718,18 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         }
     }
 
+    private void FontsTabBar_TabDroppedOutside(TabView sender, TabViewTabDroppedOutsideEventArgs args)
+    {
+        if (args.Item is FontItem font)
+            _ = FontMapView.CreateNewViewForFontAsync(font.Font);
+    }
+
+    void ShowPrint()
+    {
+        DismissMenu();
+        FlyoutHelper.PrintRequested();
+    }
+
     void OpenFolder()
     {
         DismissMenu();
@@ -745,33 +738,31 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
     void DismissMenu() => AppMenuFlyout.Hide();
 
+    private void Button_Click(object sender, RoutedEventArgs e)
+    {
+        _ = SubsetterView.CreateWindowAsync(new());
+    }
+
+    void ShowCompare(List<CMFontFace> variants)
+    {
+        _ = QuickCompareView.CreateWindowAsync(new(false, new(variants)));
+    }
+
+    void FontCompareButton_Click(object sender, RoutedEventArgs e)
+    {
+        DismissMenu();
+        _ = QuickCompareView.CreateWindowAsync(new(false, ViewModel.Folder));
+    }
+
+    void CollectionCompareButton_Click(object sender, RoutedEventArgs e)
+    {
+        _ = QuickCompareView.CreateWindowAsync(new(false) { SelectedCollection = ViewModel.SelectedCollection });
+    }
+
     public void CharacterSearch(string s)
     {
         ViewModel.FontSearch = $"{Localization.Get("CharacterFilter")} {s}";
         FontListSearchBox.Focus(FocusState.Keyboard);
-    }
-
-    public void ShowEditSuggestions()
-    {
-        MainDispatcher.Enqueue(async () =>
-        {
-            await WindowService.ReactivateMainAsync();
-            ShowSettings(4);
-        });
-    }
-
-    public void ShowAdvancedOptions()
-    {
-        MainDispatcher.Enqueue(async () =>
-        {
-            await WindowService.ReactivateMainAsync();
-            ShowSettings(7);
-        });
-    }
-
-    private void Button_Click(object sender, RoutedEventArgs e)
-    {
-        _ = SubsetterView.CreateWindowAsync(new());
     }
 
     private void FontsTabBar_IsExpandedChanged(object sender, bool e)
@@ -787,10 +778,194 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
         this.FindName(nameof(ZoomGridView));
     }
 
+    void BtnSettings_OnClick(object sender, RoutedEventArgs e) => ShowSettings();
+
+    void ShowEditSuggestions()
+    {
+        MainDispatcher.Enqueue(async () =>
+        {
+            await WindowService.ReactivateMainAsync();
+            ShowSettings(4);
+        });
+    }
+
+    void ShowAdvancedOptions()
+    {
+        MainDispatcher.Enqueue(async () =>
+        {
+            await WindowService.ReactivateMainAsync();
+            ShowSettings(7);
+        });
+    }
+
+    void ShowAbout() => ShowSettings(10);
+
+    internal void ShowSettingsInternal(int idx = 0)
+    {
+        // Zune theme shows settings button early right now, so to avoid
+        // crashing do nothing until fonts are loaded
+        if (ViewModel.IsLoadingFonts)
+            return;
+
+        DismissMenu();
+
+        this.FindName(nameof(SettingsView));
+        SettingsView.Show(
+            FontMap.ViewModel.RenderingOptions,
+            ViewModel.SelectedFont, idx);
+        OnModalOpened();
+    }
 
 
 
-    /* Font Collection management */
+
+
+
+    //------------------------------------------------------
+    //
+    //  Navigation Presenter
+    //
+    //------------------------------------------------------
+
+    private void NavSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.RemovedItems.Count == 0)
+        {
+            // This path is reach if the app is launched with nav bar turned off
+            if (SettingsView is not null && SettingsView.IsOpen)
+                this.Enqueue(()=>
+                {
+                    SelectNavSelectorItem(nameof(SettingsView));
+                });
+        }
+        else if (NavSelector.SelectedItem is RadioButton { Content: NamedIcon icon })
+            NavPresenter.Target = icon.Id;
+    }
+
+    private void OnPresenterNavigated(object sender, string e)
+    {
+        // Ensure correct target is selected on NavBar
+        if (ViewModel.Settings.UseMenuNavigationBar is false || NavSelector is null)
+            return;
+
+        SelectNavSelectorItem(e);
+    }
+
+    void SelectNavSelectorItem(string tag)
+    {
+        var items = NavSelector.Items.OfType<RadioButton>().ToList();
+        if (items.Count == 0)
+            return;
+
+        if (tag.StartsWith(nameof(SettingsView)))
+            tag = "SettingsView";
+
+        int idx = items.IndexOf(items.FirstOrDefault(r => r.Tag is string s && s == tag));
+        if (idx >= 0)
+            NavSelector.SelectedIndex = idx;
+    }
+
+    public void ShowSettings(int idx = 0)
+    {
+        if (ViewModel.IsSecondaryView)
+            return; // Blocked m8
+
+        if (idx == 0)
+            NavPresenter.Target = nameof(SettingsView);
+        else
+            NavPresenter.Target = $"{nameof(SettingsView)}{idx}";
+    }
+
+    private void SettingsView_Closed(object sender, EventArgs e)
+    {
+        if (ViewModel.Settings.UseMenuNavigationBar is false)
+            NavPresenter.Target = nameof(MainPage);
+    }
+
+    void UpdateMenuBar(bool animate = true)
+    {
+        if (ViewModel.Settings.UseMenuNavigationBar)
+        {
+            GoToState(nameof(MenuBarVisibleState), animate);
+            if (NavItemSettings is null && !ViewModel.IsSecondaryView)
+                this.FindName(nameof(NavItemSettings));
+
+            if (NavSelector is not null && NavSelector.SelectedIndex < 0)
+                NavSelector.SelectedIndex = 0;
+        }
+        else
+        {
+            GoToState(nameof(MenuBarHiddenState), animate);
+
+            if (animate)
+                ShowSettings(0);
+        }
+    }
+
+    void UpdateMenuSize()
+    {
+        if (ViewModel.Settings.UseMenuNavigationBar is false || NavSelector is null)
+            return;
+
+        bool isCompact = this.ActualSize.X < 700;
+        if (Properties.GetBoolean(NavSelector) == isCompact)
+            return;
+
+        var items = NavSelector.Items.OfType<RadioButton>().ToList();
+        if (items.Count == 0)
+            return;
+
+        foreach (var item in NavSelector.Items.OfType<RadioButton>())
+            HandleCompact(item);
+
+        Properties.SetBoolean(NavSelector, isCompact);
+    }
+
+    private void NavSelector_ElementPrepared(UXRadioButtons sender, UXRadioButtonsElementPreparedEventArgs args)
+    {
+        if (args.Element is RadioButton item)
+            HandleCompact(item);
+    }
+
+    void HandleCompact(RadioButton item)
+    {
+        bool isCompact = this.ActualSize.X < 700;
+        if ((item.Realize().ContentTemplateRoot as Grid ?? item.GetFirstDescendantOfType<Grid>()) is Grid g
+            && g.Resources.TryGetValue("CompactState", out object val)
+            && val is Storyboard compact)
+        {
+            if (isCompact)
+                compact.Begin();
+            else
+                compact.Stop();
+        }
+
+        if (isCompact)
+        {
+            var s = new Storyboard();
+            s.CreateTimeline<DoubleAnimationUsingKeyFrames>(item, "Width")
+                .AddKeyFrame(0, 40)
+                .EnableDependentAnimations(true);
+            s.CreateTimeline<DoubleAnimationUsingKeyFrames>(item, "Height")
+                .AddKeyFrame(0, 40)
+                .EnableDependentAnimations(true);
+            s.Begin();
+        }
+        else
+        {
+            item.Width = (double)item.GetAnimationBaseValue(FrameworkElement.WidthProperty);
+            item.Height = (double)item.GetAnimationBaseValue(FrameworkElement.HeightProperty);
+        }
+    }
+
+
+
+
+    //------------------------------------------------------
+    //
+    //  Font Collection management
+    //
+    //------------------------------------------------------
 
     void RenameFontCollection_Click(object sender, RoutedEventArgs e)
     {
@@ -824,7 +999,13 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
 
 
-    /* Drag / Drop support */
+
+
+    //------------------------------------------------------
+    //
+    //  Drag / Drop support
+    //
+    //------------------------------------------------------
 
     void Grid_DragOver(object sender, DragEventArgs e)
     {
@@ -897,7 +1078,7 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
     void OnFontImportRequest(ImportMessage msg)
     {
-        CoreApplication.MainView.Dispatcher.Enqueue(async () =>
+        MainDispatcher.Enqueue(async () =>
         {
             ViewModel.IsLoadingFonts = true;
             try
@@ -948,7 +1129,12 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
 
 
-    /* Printing */
+
+    //------------------------------------------------------
+    //
+    //  Printing
+    //
+    //------------------------------------------------------
 
     public Border GetPresenter()
     {
@@ -963,7 +1149,13 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
 
 
-    /* Notifications */
+
+
+    //------------------------------------------------------
+    //
+    //  Notifications
+    //
+    //------------------------------------------------------
 
     public InAppNotification GetNotifier()
     {
@@ -992,7 +1184,13 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
 
 
-    /* Composition & Animation */
+
+
+    //------------------------------------------------------
+    //
+    //  Composition & Animation
+    //
+    //------------------------------------------------------
 
     void Grid_Loading(FrameworkElement sender, object args)
     {
@@ -1054,17 +1252,118 @@ public sealed partial class MainPage : ViewBase, IInAppNotificationPresenter, IP
 
 public partial class MainPage
 {
-    public static async Task<WindowInformation> CreateWindowAsync(MainViewModelArgs args)
+    internal void RestoreTitleBar()
     {
-        static void CreateView(MainViewModelArgs a)
+        TitleBar.IsDragTarget = true;
+        TitleBarHelper.SetTitleBar(TitleBar);
+    }
+
+    public static Task CreateWindowAsync(MainViewModelArgs args)
+    {
+        static FrameworkElement CreateView(MainViewModelArgs a) 
+            => new MainPage (a);
+
+        return Ioc.Default.ViewService().CreateViewAsync(() => CreateView(args), false);
+    }
+}
+
+[DependencyProperty<string>("Target")]
+[DependencyProperty<MainViewModel>("ViewModel")]
+[DependencyProperty<MainPage>]
+public partial class MainPresenter : ContentControl
+{
+    public ICommand SettingsRequestedCommand;
+
+    private FrameworkElement _mainContent = null;
+
+    public event EventHandler<string> Navigated;
+
+    public MainPresenter()
+    {
+        HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        VerticalContentAlignment = VerticalAlignment.Stretch;
+        Properties.SetClipToBounds(this, true);
+    }
+
+    partial void OnMainPageChanged(MainPage o, MainPage n)
+    {
+        _mainContent = n.GetFirstDescendantOfType<ExtendedSplitView>();
+        n.ViewModel.IsActiveView = true;
+    }
+
+    partial void OnTargetChanged(string oldValue, string newValue)
+    {
+        if (oldValue is not null && oldValue.StartsWith(nameof(SettingsView)) && !newValue.StartsWith(nameof(SettingsView)))
+            MainPage.SettingsView?.Hide();
+
+        if (newValue == nameof(MainPage))
         {
-            MainPage view = new(a);
-            Window.Current.Content = view;
-            Window.Current.Activate();
+            Content = _mainContent;
+            MainPage?.RestoreTitleBar();
+            CompositionFactory.PlayEntrance([_mainContent], 0, 200);
+
+            // Re-assert MainPage's titlebar after layout & old view unload complete so UWP
+            // reliably re-registers the drag region.
+            this.Enqueue(() =>
+            {
+                if (Target == nameof(MainPage))
+                    MainPage?.RestoreTitleBar();
+            }, CoreDispatcherPriority.Low);
+        }
+        else if (newValue == nameof(QuickCompareView))
+        {
+            MainViewModel vm = MainPage.ViewModel;
+            Content = new QuickCompareView(new(false, vm.Folder)) { IsStandalone = false };
+        }
+        else if (newValue == nameof(CalligraphyView))
+        {
+            var fvm = MainPage.GetFontMap().ViewModel;
+            Content = new CalligraphyView(new(fvm.RenderingOptions, fvm.Folder)) { IsStandalone = false };
+        }
+        else if (newValue.StartsWith(nameof(SettingsView)) && (oldValue is null || oldValue?.StartsWith(nameof(SettingsView)) is false))
+        {
+            if (MainPage is not MainPage main)
+                return;
+
+            Content = null;
+            int idx = 0;
+            if (newValue != nameof(SettingsView))
+                idx = Convert.ToInt32(newValue.Remove(0, nameof(SettingsView).Length));
+
+            main.ShowSettingsInternal(idx);
         }
 
-        var view = await WindowService.CreateViewAsync(() => CreateView(args), false);
-        await WindowService.TrySwitchToWindowAsync(view, false);
-        return view;
+        Navigated?.Invoke(this, newValue);
+    }
+
+    protected override void OnContentChanged(object oldContent, object newContent)
+    {
+        if (oldContent is null && newContent is ExtendedSplitView nc)
+            _mainContent ??= nc;
+
+        if (oldContent is ExtendedSplitView esv)
+            esv.UpdateAnimationStates(false);
+
+        if (GetVM(oldContent) is { } ov)
+            ov.IsActiveView = false;
+
+        base.OnContentChanged(oldContent, newContent);
+
+        if (GetVM(newContent) is { } nv)
+            nv.IsActiveView = true;
+
+
+
+
+        ViewModelBase GetVM(object obj)
+        {
+            if (obj is ExtendedSplitView e)
+                return MainPage?.ViewModel;
+
+            if (obj is ViewBase view)
+                return view.GetViewModel();
+
+            return null;
+        }
     }
 }

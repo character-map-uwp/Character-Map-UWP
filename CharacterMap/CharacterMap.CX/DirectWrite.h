@@ -1,6 +1,5 @@
 #pragma once
 
-#include <Microsoft.Graphics.Canvas.native.h>
 #include <d2d1_2.h>
 #include <d2d1_3.h>
 #include <dwrite_3.h>
@@ -11,9 +10,10 @@
 #include "DWriteKnownFontAxisValues.h"
 
 #include "DWriteLigature.h"
+#include "DWriteOpenType.h"
+#include "DWriteTypographyCollection.h"
 #include "GlyphOutline.h"
 
-using namespace Microsoft::Graphics::Canvas::Text;
 using namespace Microsoft::WRL;
 using namespace Windows::Foundation;
 using namespace Windows::Foundation::Collections;
@@ -46,6 +46,11 @@ namespace CharacterMapCX
 		[Windows::Foundation::Metadata::DefaultOverload] // Avoid warnings
 		static String^ GetFeatureName(UINT32 tag);
 
+		static String^ GetFeatureDescription(String^ tag);
+
+		[Windows::Foundation::Metadata::DefaultOverload]
+		static String^ GetFeatureDescription(UINT32 tag);
+
 		/// <summary>
 		/// Get a buffer representing an SVG or Bitmap image glyph. SVG glyphs may be compressed.
 		/// </summary>
@@ -53,7 +58,9 @@ namespace CharacterMapCX
 		static IBuffer^ GetGlyphImageDataBuffer(DWriteFontFace^ fontFace, UINT32 pixelsPerEm, UINT16 glyphIndex, GlyphImageFormat format);
 		[Windows::Foundation::Metadata::DefaultOverload]
 		static IRandomAccessStream^ GetGlyphPNGStream(DWriteFontFace^ fontFace, UINT16 glyphIndex, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat);
+		[Windows::Foundation::Metadata::DefaultOverload]
 		static IRandomAccessStream^ GetCharacterPNGStream(DWriteFontFace^ fontFace, Platform::String^ text, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat, Windows::Foundation::Collections::IVectorView<UINT32>^ typographyFeatures);
+		static IRandomAccessStream^ GetCharacterPNGStream(DWriteFontFace^ fontFace, Platform::String^ text, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat, DWriteTypographyCollection^ typography);
 		[Windows::Foundation::Metadata::DefaultOverload]
 		static Windows::UI::Xaml::Media::Imaging::WriteableBitmap^ GetGlyphImage(DWriteFontFace^ fontFace, UINT16 glyphIndex, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat);
 		static Windows::UI::Xaml::Media::Imaging::WriteableBitmap^ GetCharacterImage(DWriteFontFace^ fontFace, Platform::String^ text, float size, Windows::UI::Color defaultColor, GlyphImageFormat preferredFormat, Windows::Foundation::Collections::IVectorView<UINT32>^ typographyFeatures);
@@ -97,6 +104,8 @@ namespace CharacterMapCX
 
 		static IVectorView<DWriteLigatureFeature^>^ GetLigatures(DWriteFontFace^ fontFace);
 
+		static IVectorView<DWriteOpenTypeFeatureGroup^>^ GetOpenTypeFeatures(DWriteFontFace^ fontFace);
+
 		static bool CheckTypographicFeature(
 			DWriteFontFace^ fontFace,
 			Platform::String^ text,
@@ -107,12 +116,10 @@ namespace CharacterMapCX
 			Platform::String^ text,
 			Windows::Foundation::Collections::IVectorView<DWriteTypographyFeatureName>^ features);
 
-		static CanvasFontSet^ CreateFontSet(String^ path);
-
 	internal:
-		static __inline String^ GetLocaleString(ComPtr<IDWriteLocalizedStrings> strings, int ls, wchar_t* locale);
+		static String^ GetLocaleString(ComPtr<IDWriteLocalizedStrings> strings, int ls, wchar_t* locale);
 
-		static __inline bool IsLocalFont(ComPtr<IDWriteFontFileLoader> loader, const void* refKey, uint32 size);
+		static bool IsLocalFont(ComPtr<IDWriteFontFileLoader> loader, const void* refKey, uint32 size);
 
 		static IVectorView<DWriteKnownFontAxisValues^>^ GetNamedAxisValues(ComPtr<IDWriteFontFaceReference> faceRef);
 
@@ -122,13 +129,15 @@ namespace CharacterMapCX
 
 		static IVectorView<DWriteLigatureFeature^>^ GetLigatures(ComPtr<IDWriteFontFaceReference> faceRef);
 
+		static IVectorView<DWriteOpenTypeFeatureGroup^>^ GetOpenTypeFeatures(ComPtr<IDWriteFontFaceReference> faceRef);
+
 		//static __inline DWriteFontSet^ GetFonts(ComPtr<IDWriteFontSet3> fontSet);
 
 		static ComPtr<IDWriteFontSet> DirectWrite::CreateIDWriteFontSet(String^ path);
 
-		static __inline DWriteFontSet^ GetFonts(ComPtr<IDWriteFontCollection3> fontSet);
+		static DWriteFontSet^ GetFonts(ComPtr<IDWriteFontCollection3> fontSet);
 
-		static __inline DWriteFontSet^ GetFonts(Uri^ uri, ComPtr<IDWriteFactory7> fac);
+		static DWriteFontSet^ GetFonts(Uri^ uri, ComPtr<IDWriteFactory7> fac);
 
 		static IVectorView<DWriteFontSet^>^ GetFonts(IVectorView<Uri^>^ uris, ComPtr<IDWriteFactory7> fac);
 

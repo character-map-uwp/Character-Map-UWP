@@ -26,7 +26,8 @@ public class CppCxDevProvider : DevProviderBase
             $"f->FontFamily = ref new Media::FontFamily(L\"{v?.XamlFontSource}\");\n" +
             $"f->Glyph = L\"\\u{hex}\";";
 
-        if (GetTypographyMapping(Options) is { } m)
+        IReadOnlyList<TypographyMapping> mappings = GetTypographyMappings(Options);
+        foreach (TypographyMapping m in mappings)
         {
             string cppValue = m.CodeValue.Contains("{0}")
                 ? string.Format(m.CodeValue, "Windows").Replace(".", "::")

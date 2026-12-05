@@ -19,22 +19,56 @@ public record CharacterRenderingOptions
 
     public bool IsColorRenderingEnabled => ColorRenderOption != DWriteColorRenderOption.Monochrome;
 
-    public TypographyFeatureInfo DefaultTypography { get; }
+    public TypographyFeatureInfo DefaultTypography => Typography?.FirstOrDefault(t => t is not null && t.Feature != DWriteTypographyFeatureName.None);
 
     public FaceAnalysisModel FaceAnalysis => field ??= new(Face, false);
 
     /// <summary>
     /// Typography to pass to DirectText control
     /// </summary>
-    public TypographyFeatureInfo DXTypography { get; }
+    public TypographyFeatureInfo DXTypography => Typography?.FirstOrDefault() ?? TypographyFeatureInfo.None;
 
-    public DWriteTypographyCollection TypographyCollection => field ??= new(DXTypography.Feature);
+    private IReadOnlyList<TypographyFeatureInfo> _cachedTypographySource;
+    private DWriteTypographyCollection _cachedTypographyCollection;
+    public DWriteTypographyCollection TypographyCollection
+    {
+        get
+        {
+            if (_cachedTypographyCollection is null || !ReferenceEquals(_cachedTypographySource, Typography))
+            {
+                _cachedTypographySource = Typography;
+                _cachedTypographyCollection = GetTypographyCollection();
+            }
+            return _cachedTypographyCollection;
+        }
+    }
 
     /// <summary>
     /// If set to true, XAML TextBlock is not suitable to render this.
     /// DirectText, FontGlyphs or similar native DWrite renderer should be used.
     /// </summary>
-    public bool RequiresNativeRender => Face.PreferNativeRender;
+    public bool RequiresNativeRender => Face.PreferNativeRender || HasNonXamlTypography();
+
+    private bool HasNonXamlTypography()
+    {
+        if (Typography is null || Typography.Count == 0)
+            return false;
+
+        foreach (TypographyFeatureInfo f in Typography)
+        {
+            if (f is null || f.Feature == DWriteTypographyFeatureName.None)
+                continue;
+
+            OpenTypeFeatureDescriptor desc = OpenTypeFeatureMetadata.Get(f.Feature);
+            if (!desc.IsXamlSupported)
+                return true;
+
+            if (f.Parameter > 1 && !TypographySetter.IsXamlIndexedFeature(f.Feature))
+                return true;
+        }
+
+        return false;
+    }
 
     public static CharacterRenderingOptions CreateDefault(CMFontFamily font)
     {
@@ -63,10 +97,6 @@ public record CharacterRenderingOptions
         Typography = typography;
         FontSize = fontSize;
         Analysis = analysis;
-
-        DefaultTypography = typography?.Where(t => t.Feature != DWriteTypographyFeatureName.None).FirstOrDefault();
-        DXTypography = typography.FirstOrDefault();
-
         Axis = axis?.Copy() ?? _emptyAxis;
     }
 
@@ -78,8 +108,9 @@ public record CharacterRenderingOptions
         string name = $"{Face.FamilyName} {Face.PreferredName}";
 
         // Add OpenType features
-        if (DefaultTypography is not null)
-            name += $" - {DefaultTypography.DisplayName}";
+        List<TypographyFeatureInfo> activeTypo = Typography?.Where(t => t is not null && t.Feature != DWriteTypographyFeatureName.None).ToList();
+        if (activeTypo is { Count: > 0 })
+            name += $" - {string.Join(", ", activeTypo.Select(t => t.DisplayName))}";
 
         // Add variable axis
         if (Axis != null && Axis.Where(a => a.Value != a.DefaultValue).ToList() is List<DWriteFontAxis> axis && axis.Count > 0)
@@ -96,10 +127,13 @@ public record CharacterRenderingOptions
     public DWriteTypographyCollection GetTypographyCollection()
     {
         DWriteTypographyCollection t = new();
-        foreach (var f in Typography)
+        if (Typography is not null)
         {
-            if (f.Feature != DWriteTypographyFeatureName.None)
-                t.AddFeature(f.Feature, 1u);
+            foreach (TypographyFeatureInfo f in Typography)
+            {
+                if (f is not null && f.Feature != DWriteTypographyFeatureName.None)
+                    t.AddFeature(f.Feature, f.Parameter);
+            }
         }
         return t;
     }
@@ -108,8 +142,23 @@ public record CharacterRenderingOptions
     {
         return object.ReferenceEquals(this, o) ||
             (o.Face == this.Face
-                && o.DefaultTypography == this.DefaultTypography
+                && AreSameTypography()
                 && AreSameAxis());
+
+        bool AreSameTypography()
+        {
+            List<TypographyFeatureInfo> a = this.Typography?.Where(t => t is not null && t.Feature != DWriteTypographyFeatureName.None).ToList() ?? [];
+            List<TypographyFeatureInfo> b = o.Typography?.Where(t => t is not null && t.Feature != DWriteTypographyFeatureName.None).ToList() ?? [];
+            if (a.Count != b.Count)
+                return false;
+
+            for (int i = 0; i < a.Count; i++)
+            {
+                if (!a[i].Equals(b[i]))
+                    return false;
+            }
+            return true;
+        }
 
         bool AreSameAxis()
         {

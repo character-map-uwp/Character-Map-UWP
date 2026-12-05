@@ -21,6 +21,7 @@ public partial class FontItem : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsGlyphMap))]
     [NotifyPropertyChangedFor(nameof(IsCharMap))]
     [NotifyPropertyChangedFor(nameof(IsLigatures))]
+    [NotifyPropertyChangedFor(nameof(IsOpenType))]
     [NotifyPropertyChangedFor(nameof(Index))]
     private FontDisplayMode _displayMode = FontDisplayMode.CharacterMapState;
 
@@ -36,6 +37,8 @@ public partial class FontItem : ObservableObject
     public bool IsGlyphMap => DisplayMode == FontDisplayMode.GlyphMapState;
 
     public bool IsLigatures => DisplayMode == FontDisplayMode.LigaturesState;
+
+    public bool IsOpenType => DisplayMode == FontDisplayMode.OpenTypeState;
 
     public int Index => (int)_displayMode;
 

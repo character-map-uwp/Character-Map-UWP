@@ -126,16 +126,31 @@
   <data name="OptionColorFonts.Text" xml:space="preserve">
     <value>Colour Fonts</value>
   </data>
+  <data name="SettingsFontExportOptimizedLabel.Text" xml:space="preserve">
+    <value>Optimised</value>
+  </data>
   <data name="ExportAllowColor.Content" xml:space="preserve">
     <value>Allow font to use its own colours if defined</value>
   </data>
   <data name="ExportColorHeader.Text" xml:space="preserve">
     <value>Default Colour</value>
   </data>
+  <data name="FontPropColourFormats.Text" xml:space="preserve">
+    <value>Colour Glyph Formats</value>
+  </data>
   <data name="FilterColorBitmap.Text" xml:space="preserve">
     <value>Colour Bitmap</value>
   </data>
   <data name="AllColorTitle.Text" xml:space="preserve">
     <value>All Colour Fonts</value>
+  </data>
+  <data name="FaceOpenTypeFeaturesDescription.Description" xml:space="preserve">
+    <value>Toggle OpenType font features and colour glyphs.</value>
+  </data>
+  <data name="FontOptionsColorDisplayHeader" xml:space="preserve">
+    <value>Colour Display</value>
+  </data>
+  <data name="NoOpenTypeFeatures" xml:space="preserve">
+    <value>This font face contains no recognised OpenType features</value>
   </data>
 </root>

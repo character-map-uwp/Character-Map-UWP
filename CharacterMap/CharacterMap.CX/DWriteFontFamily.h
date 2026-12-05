@@ -5,6 +5,7 @@ using namespace Windows::Foundation::Collections;
 
 namespace CharacterMapCX
 {
+	[Windows::Foundation::Metadata::WebHostHidden]
 	public ref class DWriteFontFamily sealed
 	{
 	public:
@@ -41,7 +42,6 @@ namespace CharacterMapCX
 
 	private:
 		ComPtr<IDWriteFontFamily2> m_family = nullptr;
-		ComPtr<IDWriteFontCollection3> m_collection = nullptr;
 		SRWLOCK m_lock;
 	};
 }

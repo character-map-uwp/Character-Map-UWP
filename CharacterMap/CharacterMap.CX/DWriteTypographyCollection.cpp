@@ -36,8 +36,7 @@ void DWriteTypographyCollection::AddFeature(DWriteTypographyFeature feature)
 	dwriteFeat.nameTag = static_cast<DWRITE_FONT_FEATURE_TAG>(feature.Name);
 	dwriteFeat.parameter = feature.Parameter;
 	m_dwriteFeatures.push_back(dwriteFeat);
-	if (m_typography != nullptr)
-		m_typography->AddFontFeature(dwriteFeat);
+	m_typography = nullptr;
 }
 
 void DWriteTypographyCollection::AddFeature(DWriteTypographyFeatureName feature, uint32 parameter)
@@ -100,6 +99,29 @@ Microsoft::WRL::ComPtr<IDWriteTypography> DWriteTypographyCollection::GetDWriteT
 		{
 			if (SUCCEEDED(factory->CreateTypography(&m_typography)))
 			{
+				static const DWRITE_FONT_FEATURE_TAG defaultOnTags[] =
+				{
+					DWRITE_FONT_FEATURE_TAG_KERNING,
+					DWRITE_FONT_FEATURE_TAG_STANDARD_LIGATURES,
+					DWRITE_FONT_FEATURE_TAG_CONTEXTUAL_LIGATURES,
+					DWRITE_FONT_FEATURE_TAG_CONTEXTUAL_ALTERNATES
+				};
+
+				for (DWRITE_FONT_FEATURE_TAG tag : defaultOnTags)
+				{
+					bool overridden = false;
+					for (const auto& feat : m_dwriteFeatures)
+					{
+						if (feat.nameTag == tag)
+						{
+							overridden = true;
+							break;
+						}
+					}
+					if (!overridden)
+						m_typography->AddFontFeature(DWRITE_FONT_FEATURE{ tag, 1 });
+				}
+
 				for (const auto& feat : m_dwriteFeatures)
 				{
 					m_typography->AddFontFeature(feat);

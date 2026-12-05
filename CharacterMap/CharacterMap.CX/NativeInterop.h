@@ -1,5 +1,4 @@
 #pragma once
-#include <Microsoft.Graphics.Canvas.native.h>
 #include <d2d1_2.h>
 #include <d2d1_3.h>
 #include <dwrite_3.h>
@@ -14,10 +13,8 @@
 #include "PathData.h"
 #include "GlyphImageFormat.h"
 #include "DWriteFallbackFont.h"
+#include "DWriteTypographyCollection.h"
 
-using namespace Microsoft::Graphics::Canvas;
-using namespace Microsoft::Graphics::Canvas::Text;
-using namespace Microsoft::Graphics::Canvas::Geometry;
 using namespace Microsoft::WRL;
 using namespace Windows::Foundation;
 using namespace Windows::Foundation::Collections;
@@ -28,31 +25,32 @@ using namespace CharacterMapCX;
 namespace CharacterMapCX
 {
 	ref class NativeInterop;
+	[Windows::Foundation::Metadata::WebHostHidden]
 	public delegate void SystemFontSetInvalidated(NativeInterop^ sender, Platform::Object^ args);
 
+    [Windows::Foundation::Metadata::WebHostHidden]
     public ref class NativeInterop sealed
     {
     public:
 		virtual ~NativeInterop();
 		event SystemFontSetInvalidated^ FontSetInvalidated;
 
-        NativeInterop(CanvasDevice^ device);
+        NativeInterop();
 
 		DWriteTextLayoutAnalysis^ AnalyzeCharacterLayout(DWriteTextLayoutDefinition^ layoutDef);
 		DWriteTextLayoutAnalysis^ AnalyzeGlyphLayout(DWriteFontFace^ fontFace, UINT16 glyphIndex);
+		[Windows::Foundation::Metadata::DefaultOverload]
 		DWriteTextLayoutAnalysis^ AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyFeatureName feature);
+		DWriteTextLayoutAnalysis^ AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyCollection^ typography);
 
 		IVectorView<PathData^>^ GetPathDatas(DWriteFontFace^ fontFace, const Platform::Array<UINT16>^ glyphIndicies);
 
 		Platform::String^ GetPathData(DWriteFontFace^ fontFace, UINT16 glyphIndicie);
 
 		PathData^ GetGlyphPath(DWriteFontFace^ fontFace, UINT16 glyphIndex, float fontSize);
+		[Windows::Foundation::Metadata::DefaultOverload]
 		PathData^ GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyFeatureName feature);
-
-		/// <summary>
-		/// Returns an SVG-Path syntax compatible representation of the Canvas Text Geometry.
-		/// </summary>
-		PathData^ GetPathData(CanvasGeometry^ geometry);
+		PathData^ GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyCollection^ typography);
 
 		DWriteFontSet^ GetSystemFonts();
 
@@ -65,23 +63,24 @@ namespace CharacterMapCX
 
 		IVectorView<DWriteFontSet^>^ GetFonts(IVectorView<StorageFile^>^ files);
 
-		IAsyncOperation<bool>^ UnpackWOFF2Async(IBuffer^ buffer, IOutputStream^ stream);
+		IAsyncOperation<bool>^ UnpackWOFFAsync(IBuffer^ buffer, IOutputStream^ stream);
 
 		DWriteFontSet^ GetFonts(Uri^ uri);
 
 		IVectorView<DWriteFontSet^>^ GetFonts(IVectorView<Uri^>^ uris);
 
-		CanvasTextFormat^ CreateTextFormat(
-			DWriteFontFace^ fontFace,
-			FontWeight weight,
-			FontStyle style,
-			FontStretch stretch,
-			float fontSize);
-
+		[Windows::Foundation::Metadata::DefaultOverload]
 		INT32 GetTypographicGlyph(
 			DWriteFontFace^ fontFace,
 			Platform::String^ text,
 			DWriteTypographyFeatureName feature);
+
+		INT32 GetTypographicGlyph(
+			DWriteFontFace^ fontFace,
+			Platform::String^ text,
+			DWriteTypographyCollection^ typography);
+
+		static void PrepareCoreWindowForClose(Windows::UI::Core::CoreWindow^ coreWindow);
 
 	internal:
 

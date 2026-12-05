@@ -5,9 +5,11 @@
 #include <dwrite_3.h>
 #include <wrl.h>
 #include <vector>
+#include <atomic>
 
 #include "DWriteFontFace.h"
 #include "DWriteTypographyCollection.h"
+#include "DirectText.h"
 
 namespace CharacterMapCX
 {
@@ -19,6 +21,8 @@ namespace CharacterMapCX
         public:
             FontGlyphs();
             virtual ~FontGlyphs();
+
+            property bool BlockUpdates;
 
             static void Trim();
             static void ReleaseGraphicsDevice(Windows::UI::Composition::Compositor^ compositor);
@@ -86,6 +90,16 @@ namespace CharacterMapCX
             static property Windows::UI::Xaml::DependencyProperty^ IsTextShapingEnabledProperty
             {
                 Windows::UI::Xaml::DependencyProperty^ get() { return _IsTextShapingEnabledProperty; }
+            }
+
+            static property Windows::UI::Xaml::DependencyProperty^ IsBackgroundRenderEnabledProperty
+            {
+                Windows::UI::Xaml::DependencyProperty^ get() { return _IsBackgroundRenderEnabledProperty; }
+            }
+
+            static property Windows::UI::Xaml::DependencyProperty^ GlyphBoundsOptionsProperty
+            {
+                Windows::UI::Xaml::DependencyProperty^ get() { return _GlyphBoundsOptionsProperty; }
             }
 
             #pragma endregion
@@ -160,12 +174,30 @@ namespace CharacterMapCX
                 void set(bool value) { SetValue(IsTextShapingEnabledProperty, value); }
             }
 
+            property bool IsBackgroundRenderEnabled
+            {
+                bool get() { return (bool)GetValue(IsBackgroundRenderEnabledProperty); }
+                void set(bool value) { SetValue(IsBackgroundRenderEnabledProperty, value); }
+            }
+
+            property Controls::GlyphBoundsOptions^ GlyphBoundsOptions
+            {
+                Controls::GlyphBoundsOptions^ get() { return (Controls::GlyphBoundsOptions^)GetValue(GlyphBoundsOptionsProperty); }
+                void set(Controls::GlyphBoundsOptions^ value) { SetValue(GlyphBoundsOptionsProperty, value); }
+            }
+
             #pragma endregion
 
             virtual Windows::Foundation::Size MeasureOverride(Windows::Foundation::Size availableSize) override;
             virtual Windows::Foundation::Size ArrangeOverride(Windows::Foundation::Size finalSize) override;
 
             void InvalidateLayoutAndRender();
+            void Update();
+            void CancelRender();
+
+        internal:
+            bool IsGenerationCurrent(uint64_t gen) const { return m_renderGeneration.load() == gen; }
+            void ShowVisualIfCurrent(uint64_t gen);
 
         private:
             static void EnsureDependencyProperties();
@@ -181,22 +213,38 @@ namespace CharacterMapCX
             static Windows::UI::Xaml::DependencyProperty^ _StretchDirectionProperty;
             static Windows::UI::Xaml::DependencyProperty^ _TypographyProperty;
             static Windows::UI::Xaml::DependencyProperty^ _IsTextShapingEnabledProperty;
+            static Windows::UI::Xaml::DependencyProperty^ _IsBackgroundRenderEnabledProperty;
+            static Windows::UI::Xaml::DependencyProperty^ _GlyphBoundsOptionsProperty;
 
             static void OnPropertyChanged(Windows::UI::Xaml::DependencyObject^ d, Windows::UI::Xaml::DependencyPropertyChangedEventArgs^ e);
             static void OnFontSizeChanged(Windows::UI::Xaml::DependencyObject^ d, Windows::UI::Xaml::DependencyPropertyChangedEventArgs^ e);
             static void OnForegroundChanged(Windows::UI::Xaml::DependencyObject^ d, Windows::UI::Xaml::DependencyPropertyChangedEventArgs^ e);
+            static void OnGlyphBoundsOptionsChanged(Windows::UI::Xaml::DependencyObject^ d, Windows::UI::Xaml::DependencyPropertyChangedEventArgs^ e);
+            void UpdateGlyphBoundsOptionsSubscription(Controls::GlyphBoundsOptions^ newOptions);
             void UpdateForground();
 
             void InvalidateRenderOnly();
             void ParseAndLayoutGlyphs();
             Windows::Foundation::Size ComputeScaleFactor(Windows::Foundation::Size availableSize, Windows::Foundation::Size contentSize);
             void RenderGlyphs();
+            void RenderGlyphsWithBounds(Windows::Foundation::Size finalSize, double originX, double originY);
+            void RenderGlyphsBackground(Windows::Foundation::Size finalSize);
             void ReleaseDrawingSurface();
             void OnLoaded(Platform::Object^ sender, Windows::UI::Xaml::RoutedEventArgs^ e);
             void OnUnloaded(Platform::Object^ sender, Windows::UI::Xaml::RoutedEventArgs^ e);
             Windows::UI::Color GetForegroundColor();
             UINT32 GetForegroundColorKey();
+            bool ShouldEnableColorGlyphs();
             bool ShouldRenderColor();
+            bool HasActiveGlyphBounds();
+            bool HasFontChangedForVisibility();
+
+            Platform::String^ m_lastShownFamilyName;
+            Platform::String^ m_lastShownFaceName;
+            Windows::Foundation::EventRegistrationToken m_glyphBoundsOptionsToken{};
+            Controls::GlyphBoundsOptions^ m_subscribedBoundsOptions = nullptr;
+            DWRITE_FONT_METRICS m_fontMetrics{};
+            Windows::Foundation::Size m_lastSyncArrangeSize{ 0, 0 };
 
             Windows::UI::Composition::SpriteVisual^ m_spriteVisual;
             Windows::UI::Composition::CompositionSurfaceBrush^ m_surfaceBrush;
@@ -219,6 +267,9 @@ namespace CharacterMapCX
 
             bool m_isLayoutDirty;
             bool m_isRenderDirty;
+            float m_dpiScale = 0.0f;
+            Windows::Foundation::Size m_lastBgArrangeSize{ 0, 0 };
+            std::atomic<uint64_t> m_renderGeneration{ 0 };
             Windows::Foundation::EventRegistrationToken m_loadedToken;
             Windows::Foundation::EventRegistrationToken m_unloadedToken;
             Windows::Foundation::EventRegistrationToken m_themeChangedToken;
