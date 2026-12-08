@@ -256,6 +256,11 @@ public abstract class BaseNotifyingModel
             Messenger.Register<T>(this, (r, m) => { action(m); });
     }
 
+    public void UnregisterAll()
+    {
+        Messenger.UnregisterAll(this);
+    }
+
     public bool AllowAnimation => ResourceHelper.AllowAnimation;
     public bool AllowExpensiveAnimation => ResourceHelper.AllowExpensiveAnimation;
     public bool AllowFluentAnimation => ResourceHelper.AllowFluentAnimation;
@@ -269,6 +274,18 @@ public abstract partial class ViewModelBaseInternal : BaseNotifyingModel
 
 public partial class ViewModelBase : ViewModelBaseInternal
 {
+    public bool IsActiveView
+    {
+        get => GetV(false);
+        set { if (Set(value) && value) UpdateWindowTitle(); }
+    }
+
+    public string WindowTitle
+    {
+        get => Get<string>();
+        set { if (Set(value)) UpdateWindowTitle(); }
+    }
+
     public string ViewState
     {
         get => Get<string>();
@@ -284,5 +301,13 @@ public partial class ViewModelBase : ViewModelBaseInternal
     protected override void SendPropertyChanged(string propertyName)
     {
         OnPropertyChanged(propertyName);
+    }
+
+    public void UpdateWindowTitle()
+    {
+        if (!IsActiveView)
+            return;
+
+        TitleBarHelper.SetTitle(WindowTitle);
     }
 }

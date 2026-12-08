@@ -1,5 +1,8 @@
-﻿using Windows.UI.Xaml;
+using Windows.UI;
+using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Media.Animation;
 
 namespace CharacterMap.Controls;
 
@@ -28,13 +31,25 @@ public class UXRadioButton : UXRadioButtonBase
     }
 }
 
+public class UXRadioButtonsItem : UXRadioButtonBase
+{
+}
 
-public abstract class UXRadioButtonBase : RadioButton, IThemeableControl
+
+[DependencyProperty<Brush>("PointerOverBrush", null, nameof(OnPointerOverBrushChanged))]
+public abstract partial class UXRadioButtonBase : RadioButton, IThemeableControl
 {
     public ThemeHelper _themer;
+    private ContentPresenter _presenter;
+    private SolidColorBrush _animatedForeground;
+    private Storyboard _foregroundStoryboard;
+
     public UXRadioButtonBase()
     {
         _themer = new ThemeHelper(this);
+        this.Checked += UXRadioButtonBase_CheckedChanged;
+        this.Unchecked += UXRadioButtonBase_CheckedChanged;
+        this.ActualThemeChanged += UXRadioButtonBase_ActualThemeChanged;
     }
 
     public virtual void UpdateTheme()
@@ -45,9 +60,18 @@ public abstract class UXRadioButtonBase : RadioButton, IThemeableControl
     protected override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
-        _themer.Update();
+        if (this.Style is null)
+            _themer.Update();
+        _presenter = GetTemplateChild("Presenter") as ContentPresenter;
         UpdateSelectionStates();
+        UpdateCheckedForeground(false);
     }
+
+    private void OnPointerOverBrushChanged() => UpdateCheckedForeground(false);
+
+    private void UXRadioButtonBase_CheckedChanged(object sender, RoutedEventArgs e) => UpdateCheckedForeground(true);
+
+    private void UXRadioButtonBase_ActualThemeChanged(FrameworkElement sender, object args) => UpdateCheckedForeground(false);
 
     private void UpdateSelectionStates()
     {
@@ -59,5 +83,64 @@ public abstract class UXRadioButtonBase : RadioButton, IThemeableControl
             _ => "Indeterminate"
         };
         VisualStateManager.GoToState(this, state, false);
+    }
+
+    private void UpdateCheckedForeground(bool animate)
+    {
+        if (_presenter is null || PointerOverBrush is null)
+            return;
+
+        if (_foregroundStoryboard is not null)
+        {
+            _foregroundStoryboard.Stop();
+            _foregroundStoryboard = null;
+        }
+
+        bool isChecked = this.IsChecked == true;
+        Brush targetBrush = isChecked ? PointerOverBrush : this.Foreground;
+
+        if (animate && ResourceHelper.AllowAnimation && targetBrush is SolidColorBrush targetScb)
+        {
+            Color fromColor = _presenter.Foreground is SolidColorBrush currentScb
+                ? currentScb.Color
+                : targetScb.Color;
+
+            if (fromColor != targetScb.Color)
+            {
+                _animatedForeground ??= new();
+                _animatedForeground.Color = fromColor;
+                _presenter.Foreground = _animatedForeground;
+
+                ColorAnimation anim = new()
+                {
+                    To = targetScb.Color,
+                    Duration = new(TimeSpan.FromMilliseconds(200)),
+                    EasingFunction = new CircleEase() { EasingMode = EasingMode.EaseInOut }
+                };
+
+                Storyboard sb = new();
+                sb.Children.Add(anim);
+                Storyboard.SetTarget(anim, _animatedForeground);
+                Storyboard.SetTargetProperty(anim, nameof(SolidColorBrush.Color));
+
+                if (!isChecked)
+                {
+                    sb.Completed += (s, args) =>
+                    {
+                        if (ReferenceEquals(_foregroundStoryboard, sb) && this.IsChecked != true)
+                            _presenter?.ClearValue(ContentPresenter.ForegroundProperty);
+                    };
+                }
+
+                _foregroundStoryboard = sb;
+                sb.Begin();
+                return;
+            }
+        }
+
+        if (isChecked)
+            _presenter.Foreground = PointerOverBrush;
+        else
+            _presenter.ClearValue(ContentPresenter.ForegroundProperty);
     }
 }

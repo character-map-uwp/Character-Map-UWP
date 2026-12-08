@@ -3,11 +3,13 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:core="using:CharacterMap.Core"
+    xmlns:cx="using:CharacterMapCX.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:h="using:CharacterMap.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:CharacterMap.Models"
     xmlns:services="using:CharacterMap.Services"
+    xmlns:styles="using:CharacterMap.Styles"
     xmlns:viewmodels="using:CharacterMap.ViewModels"
     mc:Ignorable="d">
 
@@ -67,14 +69,22 @@
                 Opacity="0.71"
                 Text="{x:Bind Name}"
                 TextWrapping="Wrap" />
-            <TextBlock
+            <cx:DirectText
+                Margin="-8"
+                Padding="8"
+                core:Properties.PreviewStringTrigger="{x:Bind DefaultFace}"
+                FontFace="{x:Bind DefaultFace.Face}"
+                FontSize="32"
+                IsBackgroundRenderEnabled="True"
+                IsTextWrappingEnabled="True" />
+            <!--<TextBlock
                 core:Properties.PreviewStringTrigger="{x:Bind DefaultFace}"
                 FontFamily="{x:Bind DefaultFace.Source}"
                 FontSize="32"
                 FontStretch="{x:Bind DefaultFace.DirectWriteProperties.Stretch}"
                 FontStyle="{x:Bind DefaultFace.DirectWriteProperties.Style}"
                 FontWeight="{x:Bind DefaultFace.DirectWriteProperties.Weight}"
-                TextWrapping="Wrap" />
+                TextWrapping="Wrap" />-->
         </StackPanel>
     </DataTemplate>
 
@@ -85,14 +95,14 @@
                 Opacity="0.7"
                 Text="{x:Bind Tooltip}"
                 TextWrapping="Wrap" />
-            <TextBlock
-                FontFamily="{x:Bind Selected.Source}"
+            <cx:DirectText
+                Margin="-8"
+                Padding="8"
+                FontFace="{x:Bind Selected.Face}"
                 FontSize="32"
-                FontStretch="{x:Bind Selected.DirectWriteProperties.Stretch}"
-                FontStyle="{x:Bind Selected.DirectWriteProperties.Style}"
-                FontWeight="{x:Bind Selected.DirectWriteProperties.Weight}"
-                Text="{x:Bind h:ResourceHelper.AppSettings.GetFamilyPreviewString()}"
-                TextWrapping="Wrap" />
+                IsBackgroundRenderEnabled="True"
+                IsTextWrappingEnabled="True"
+                Text="{x:Bind h:ResourceHelper.AppSettings.GetFamilyPreviewString()}" />
         </StackPanel>
     </DataTemplate>
 
@@ -111,7 +121,11 @@
             </Grid.ColumnDefinitions>
             <TextBlock
                 Padding="5"
+                HorizontalAlignment="Left"
                 VerticalAlignment="Center"
+                core:Properties.EnableAutoScaleAnimation="True"
+                h:ElementVisual.RelativeCenterPoint="0 0.5"
+                styles:ItemTemplates.TextChangeBlock="True"
                 FontFamily="{x:Bind core:Converters.GetPreviewFontSource(DefaultFace)}"
                 FontSize="{Binding ElementName=LstFontFamily, Path=FontSize, TargetNullValue={ThemeResource FontListFontSize}, FallbackValue={ThemeResource FontListFontSize}}"
                 Text="{x:Bind Name}"

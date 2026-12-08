@@ -72,7 +72,7 @@ public partial class CMFontFace : IDisposable
     /// <summary>
     /// Font source that external applications should use to display this font in XAML
     /// </summary>
-    public string XamlFontSource => field ??=
+    public string XamlFontSource =>
         (IsImported ? $"/Assets/Fonts/{FileName}#{FamilyName}" : Source);
 
     public DWriteFontFace Face { get; }
@@ -194,9 +194,6 @@ public partial class CMFontFace : IDisposable
 
     public uint[] GetGlyphUnicodeIndexes()
     {
-        if (Characters is not null)
-            return Characters.Select(c => c.UnicodeIndex).ToArray();
-
         DWriteUnicodeRange[] ranges = UnicodeRanges;
         int count = 0;
         for (int i = 0; i < ranges.Length; i++)

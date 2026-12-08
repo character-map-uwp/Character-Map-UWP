@@ -1,4 +1,4 @@
-﻿<views:ViewBase
+<views:ViewBase
     x:Class="CharacterMap.Views.SettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -34,8 +34,10 @@
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Margin" Value="0 12 0 4" />
         </Style>
+        <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem">
+            <Setter Property="MinWidth" Value="100" />
+        </Style>
 
-        <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="RadioButton" />
     </UserControl.Resources>
 
     <Grid x:Name="Root">
@@ -96,11 +98,22 @@
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
+            <VisualStateGroup x:Name="MenuBarState">
+                <VisualState x:Name="MenuBarVisibleState">
+                    <VisualState.StateTriggers>
+                        <StateTrigger IsActive="{x:Bind Settings.UseMenuNavigationBar, Mode=OneWay}" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Presenter.Background" Value="{x:Null}" />
+                        <Setter Target="Presenter.CloseButtonVisibility" Value="Collapsed" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
 
         <controls:ModalPagePresenter
             x:Name="Presenter"
-            Title="{core:Localizer Key=SettingsHeader/Text}"
+            Title="{x:Bind ViewModel.WindowTitle}"
             CloseClicked="{x:Bind Hide}"
             TitleBarHeight="{x:Bind TitleBarHeight, Mode=OneWay}">
             <Grid>
@@ -115,15 +128,15 @@
                         Width="256"
                         Margin="0 24 0 24"
                         VerticalAlignment="Top"
-                        controls:SelectorVisualElement.ElementTemplate="{x:Null}"
                         Background="Transparent"
                         BorderThickness="0"
                         MaxColumns="1">
-                        <controls:UXRadioButtons.LayoutTemplate>
-                            <DataTemplate>
-                                <muxc:StackLayout Orientation="Vertical" Spacing="0" />
-                            </DataTemplate>
-                        </controls:UXRadioButtons.LayoutTemplate>
+
+                        <controls:UXRadioButtons.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Vertical" />
+                            </ItemsPanelTemplate>
+                        </controls:UXRadioButtons.ItemsPanel>
 
                         <controls:MenuButton
                             Checked="MenuItem_Checked"
@@ -242,6 +255,13 @@
                                     x:Uid="SettingsUIHeader"
                                     Style="{StaticResource SectionHeaderTextBlockStyle}"
                                     d:Text="{core:Localizer Key=SettingsUIHeader/Text}" />
+
+                                <controls:SettingsPresenter
+                                    x:Uid="SettingsNavMenuBar"
+                                    d:Description="{core:Localizer Key=SettingsNavMenuBar/Description}"
+                                    d:Title="{core:Localizer Key=SettingsNavMenuBar/Title}">
+                                    <ToggleSwitch MinWidth="0" IsOn="{x:Bind Settings.UseMenuNavigationBar, Mode=TwoWay}" />
+                                </controls:SettingsPresenter>
 
                                 <controls:SettingsPresenter
                                     x:Uid="SettingsCharGrouping"
@@ -387,24 +407,24 @@
                                                 x:Name="FontTypeRadios"
                                                 MaxColumns="2"
                                                 SelectionChanged="FontTypeRadios_SelectionChanged">
-                                                <RadioButton x:Uid="RbUseActualFont" />
-                                                <RadioButton x:Uid="RbUseSystemFont" />
+                                                <controls:UXRadioButtonsItem x:Uid="RbUseActualFont" />
+                                                <controls:UXRadioButtonsItem x:Uid="RbUseSystemFont" />
                                             </controls:UXRadioButtons>
                                         </Grid>
 
                                         <ContentPresenter
                                             Margin="0 12 0 8"
-                                            Content="Change the font size"
+                                            Content="{core:Localizer Key=SettingsFontListSizeDescription}"
                                             Style="{StaticResource DescriptionContentStyle}"
-                                            d:Content="{core:Localizer Key=SettingsFontImportDescription/Text}" />
+                                            d:Content="{core:Localizer Key=SettingsFontListSizeDescription}" />
 
                                         <controls:UXRadioButtons
                                             x:Name="FontListFontSizeRadios"
                                             MaxColumns="3"
                                             SelectedIndex="{Binding Settings.FontListFontSizeIndex, Mode=TwoWay}">
-                                            <RadioButton Content="{core:Localizer Key=FontListSizeNormal}" />
-                                            <RadioButton Content="{core:Localizer Key=FontListSizeLarge}" />
-                                            <RadioButton Content="{core:Localizer Key=FontListSizeLarger}" />
+                                            <controls:UXRadioButtonsItem Content="{core:Localizer Key=FontListSizeNormal}" />
+                                            <controls:UXRadioButtonsItem Content="{core:Localizer Key=FontListSizeLarge}" />
+                                            <controls:UXRadioButtonsItem Content="{core:Localizer Key=FontListSizeLarger}" />
                                         </controls:UXRadioButtons>
 
                                         <ListView
@@ -444,6 +464,7 @@
                                 <controls:SettingsPresenter Title="{core:Localizer Key=SettingsEnablePaneHeader/Text}" Description="{core:Localizer Key=SettingsEnablePaneDescription/Text}">
                                     <ToggleSwitch MinWidth="0" IsOn="{x:Bind Settings.EnablePreviewPane, Mode=TwoWay}" />
                                 </controls:SettingsPresenter>
+
 
                                 <controls:SettingsPresenter Title="{core:Localizer Key=SettingsLanguageHeader/Text}">
                                     <StackPanel>
@@ -1122,10 +1143,6 @@
 
                                 <controls:SettingsPresenter Title="WinUI">
                                     <controls:UXHyperlinkButton Content="MIT License" NavigateUri="https://github.com/microsoft/microsoft-ui-xaml/blob/master/LICENSE" />
-                                </controls:SettingsPresenter>
-
-                                <controls:SettingsPresenter Title="Win2D">
-                                    <controls:UXHyperlinkButton Content="MIT License" NavigateUri="https://github.com/microsoft/Win2D/blob/master/LICENSE.txt" />
                                 </controls:SettingsPresenter>
 
                                 <controls:SettingsPresenter Title="Windows Community Toolkit">

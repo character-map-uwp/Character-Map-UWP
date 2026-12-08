@@ -1,4 +1,4 @@
-﻿using Microsoft.Toolkit.Uwp.UI.Controls;
+using Microsoft.Toolkit.Uwp.UI.Controls;
 using Windows.UI;
 using Windows.UI.Core;
 using Windows.UI.Input.Inking;
@@ -11,19 +11,35 @@ namespace CharacterMap.Views;
 
 public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresenter
 {
-    public CalligraphyViewModel ViewModel { get; }
+    public CalligraphyViewModel ViewModel { get; private set; }
+
+    public bool IsStandalone { get; set; } = true;
 
     private InkStrokeContainer _container => Ink.InkPresenter.StrokeContainer;
 
-    public CalligraphyView(CharacterRenderingOptions options)
+    public CalligraphyView(CalligraphyViewArgs args)
     {
         this.InitializeComponent();
-        ViewModel = new CalligraphyViewModel(options);
+        ViewModel = new CalligraphyViewModel(args);
 
         if (DesignMode)
             return;
 
         ContentRoot.Opacity = 0;
+
+        ViewModel.WindowTitle = Presenter.Title;
+    }
+
+    protected override void OnLoading()
+    {
+        if (IsStandalone is false && ViewModel.Settings.UseMenuNavigationBar)
+        {
+            Presenter.BackgroundTransition = null;
+            Presenter.Background = null;
+
+            if (ResourceHelper.AllowAnimation)
+                CompositionFactory.SetupOverlayPanelAnimation(this, true);
+        }
     }
 
     protected override void OnLoaded(object sender, RoutedEventArgs e)
@@ -31,7 +47,12 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
         VisualStateManager.GoToState(this, "NormalState", false);
         VisualStateManager.GoToState(this, "OverlayState", false);
 
-        TitleBarHelper.SetTitle(Presenter.Title);
+        if (IsStandalone)
+        {
+            Register<AppNotificationMessage>(OnNotificationMessage);
+        }
+        else
+            Presenter.SetTitleBar();
 
         Ink.InkPresenter.StrokesCollected -= InkPresenter_StrokesCollected;
         Ink.InkPresenter.StrokesCollected += InkPresenter_StrokesCollected;
@@ -39,7 +60,6 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
         Ink.InkPresenter.StrokesErased -= InkPresenter_StrokesErased;
         Ink.InkPresenter.StrokesErased += InkPresenter_StrokesErased;
 
-        Register<AppNotificationMessage>(OnNotificationMessage);
 
         // Pre-create element visuals to ensure animations run
         // properly when requested later
@@ -48,6 +68,39 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
         CanvasContainer.GetElementVisual();
 
         AnimateIn();
+    }
+
+    protected override void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        base.OnUnloaded(sender, e);
+
+        if (IsStandalone is false)
+            Presenter.RestoreTitleBar();
+
+        this.Bindings.StopTracking();
+        Ink.InkPresenter.StrokesCollected -= InkPresenter_StrokesCollected;
+        Ink.InkPresenter.StrokesErased -= InkPresenter_StrokesErased;
+
+       
+
+        DataContext = null;
+
+        PresentationRoot.Children.Clear();
+        HistoryList.ItemsSource = null;
+
+        if (ViewModel is { } vm)
+        {
+            foreach (var item in vm.Histories)
+                item.Thumbnail = null;
+            vm.Histories.Clear();
+            vm.Clear();
+            vm.UnregisterAll();
+        }
+
+        ViewModel = null;
+
+        Toolbar.ActiveTool = null;
+        Toolbar.TargetInkCanvas = null;
     }
 
     /// <summary>
@@ -60,7 +113,7 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
 
         // This needs to be done on the dispatcher or the 
         // InkButton will not go into the correct VisualState
-        Dispatcher.Enqueue(() =>
+        this.Enqueue(() =>
         {
             Toolbar.ActiveTool = calligraphyPen;
         }, CoreDispatcherPriority.Low);
@@ -129,6 +182,8 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
 
             // Restore History Item
             _container.AddStrokes(h.GetStrokes());
+            if (h.Options is not null)
+                ViewModel.Options = h.Options with { Axis = h.Options.Axis?.Copy() };
             ViewModel.FontSize = h.FontSize;
             ViewModel.Text = h.Text;
 
@@ -171,7 +226,7 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
 
     private Task SaveAsync(IReadOnlyList<InkStroke> strokes, ExportFormat format, Rect bounds)
     {
-        return ViewModel.SaveAsync(strokes, format, ShimCanvas, bounds);
+        return ViewModel.SaveAsync(strokes, format, bounds);
     }
 
 
@@ -189,7 +244,7 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
 
     void OnNotificationMessage(AppNotificationMessage msg)
     {
-        if (!Dispatcher.HasThreadAccess)
+        if (!HasThreadAccess)
             return;
 
         InAppNotificationHelper.OnMessage(this, msg);
@@ -218,9 +273,7 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
         CompositionFactory.PlayEntrance(Presenter.GetTitleContainerElement(), s + 30, o);
 
         // First Row
-        CompositionFactory.PlayEntrance(PickerButton, s + 113, o);
-        CompositionFactory.PlayEntrance(InputContainer, s + 113, o);
-        CompositionFactory.PlayEntrance(SliderContainer, s + 113, o);
+        CompositionFactory.PlayEntrance(TopRow, s + 113, o);
 
         // Second Row
         CompositionFactory.PlayEntrance(ContentGrid, s + 200, o);
@@ -242,7 +295,7 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
         if (_addHistoryAnim is not null && args.Item == ViewModel.Histories.Last())
         {
             args.ItemContainer.Opacity = 0;
-            Dispatcher.Enqueue(() =>
+            this.Enqueue(() =>
             {
                 args.ItemContainer.Opacity = 1;
                 HistoryList.ScrollIntoView(ViewModel.Histories.Last());
@@ -355,20 +408,16 @@ public sealed partial class CalligraphyView : ViewBase, IInAppNotificationPresen
 
 public partial class CalligraphyView
 {
-    public static async Task<WindowInformation> CreateWindowAsync(CharacterRenderingOptions options, string text = null)
+    public static async Task CreateWindowAsync(CharacterRenderingOptions options, FolderContents folder = null, string text = null)
     {
-        static void CreateView(CharacterRenderingOptions v, string t = null)
+        static FrameworkElement CreateView(CharacterRenderingOptions v, FolderContents f = null, string t = null)
         {
-            CalligraphyView view = new(v);
+            CalligraphyView view = new(new(v, f));
             view.ViewModel.Text = String.IsNullOrWhiteSpace(t) ? "Hello" : t;
-            Window.Current.Content = view;
-            Window.Current.Activate();
+            return view;
         }
 
-        var view = await WindowService.CreateViewAsync(() => CreateView(options, text), false);
-        await WindowService.TrySwitchToWindowAsync(view, false);
-
-        return view;
+        await ViewService.Service.CreateViewAsync(() => CreateView(options, folder, text), false);
     }
 }
 

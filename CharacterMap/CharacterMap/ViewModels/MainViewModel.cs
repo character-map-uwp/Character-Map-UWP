@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Runtime.ConstrainedExecution;
 using Windows.ApplicationModel.Core;
 using Windows.Foundation.Diagnostics;
+using Windows.System;
 
 namespace CharacterMap.ViewModels;
 
@@ -54,6 +55,9 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] ObservableCollection<AlphaKeyGroup<CMFontFamily>> _groupedFontList;
     [ObservableProperty] BasicFontFilter _fontListFilter = BasicFontFilter.All;
     [ObservableProperty] List<CMFontFamily> _fontList;
+    [ObservableProperty] bool _showVortex = false;
+    [ObservableProperty] bool _isFiltered = false;
+    [ObservableProperty] List<CMFontFace> _vortexFaces = null;
 
     public FontItem CurrentFont => 
         Fonts?.Count > 0 
@@ -98,7 +102,7 @@ public partial class MainViewModel : ViewModelBase
             else
                 TitlePrefix = string.Empty;
 
-            TitleBarHelper.SetTitle(value?.Name);
+            WindowTitle = value?.Name;
             OnPropertyChanged();
         }
     }
@@ -144,6 +148,7 @@ public partial class MainViewModel : ViewModelBase
             case nameof(FontListFilter):
                 Settings.LastSelectedCollection = FontListFilter?.DisplayTitle;
                 RefreshFontList();
+                OnPropertyChanged(nameof(IsFiltered));
                 break;
             case nameof(TabIndex) when TabIndex > -1 && IsSecondaryView is false:
                 Settings.LastTabIndex = TabIndex;
@@ -289,6 +294,7 @@ public partial class MainViewModel : ViewModelBase
             return;
         try
         {
+            bool filtered = true;
             IEnumerable<CMFontFamily> fontList = Folder?.Fonts ?? FontFinder.Fonts;
 
             if (collection != null)
@@ -312,7 +318,10 @@ public partial class MainViewModel : ViewModelBase
                         FontListFilter.RequiresAsync = false;
                     }
                     else
+                    {
                         fontList = FontListFilter.Query(fontList, FontCollections);
+                        filtered = FontListFilter != BasicFontFilter.All;
+                    }
                 }
             }
 
@@ -327,6 +336,8 @@ public partial class MainViewModel : ViewModelBase
                 IsSearchResults = false;
 
             FontList = fontList.ToList();
+            IsFiltered = filtered;
+            VortexFaces = FontList.OrderBy(f => Utils.Random.NextDouble()).Take(40).Select(f => f.DefaultFace).ToList();
         }
         catch (Exception e)
         {
@@ -448,7 +459,7 @@ public partial class MainViewModel : ViewModelBase
                         // without tabs enabled into Ligatures view BREAKS ligatures
                         // for the rest of the session, and there doesn't seem to be 
                         // any discernible reason for this.
-                        if (!t && mode == (int)FontDisplayMode.LigaturesState)
+                        if (!t && (mode == (int)FontDisplayMode.LigaturesState || mode == (int)FontDisplayMode.OpenTypeState))
                             mode = (int)FontDisplayMode.CharacterMapState;
                         return mode;
                     }

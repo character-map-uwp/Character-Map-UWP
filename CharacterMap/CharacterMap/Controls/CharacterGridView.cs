@@ -35,13 +35,13 @@ internal class CharacterGridViewTemplateSettings
                 _typography = value;
                 DWriteTypographyCollection col = new();
                 if (value is not null && value.Feature != DWriteTypographyFeatureName.None)
-                    col.AddFeature(value.Feature);
+                    col.AddFeature(value.Feature, value.Parameter);
                 TypographyCollection = col;
             }
         }
     }
 
-    public DWriteTypographyCollection TypographyCollection { get; private set; } = new();
+    public DWriteTypographyCollection TypographyCollection { get; set; } = new();
 
     public FontFamily FontFamily { get; set; }
     public DWriteFontFace FontFace { get; set; }
@@ -59,6 +59,7 @@ internal class CharacterGridViewTemplateSettings
 [DependencyProperty<FontFamily>("ItemFontFamily")]
 [DependencyProperty<DWriteFontFace>("ItemFontFace")]
 [DependencyProperty<TypographyFeatureInfo>("ItemTypography")]
+[DependencyProperty<DWriteTypographyCollection>("ItemTypographyCollection")]
 [DependencyProperty<FaceAnalysisModel>("ItemFaceAnalysis")]
 [DependencyProperty<GlyphAnnotation>("ItemAnnotation")]
 [AttachedProperty<ItemTooltipData>("ToolTipData")]
@@ -66,6 +67,7 @@ internal class CharacterGridViewTemplateSettings
 [DependencyProperty<bool>("IsSelectionBindingEnabled")]
 [DependencyProperty<int>("SelectionCount")]
 [DependencyProperty<INotifyCollectionChanged>("BindableSelectedItems")]
+[DependencyProperty<GlyphBoundsOptions>]
 public partial class CharacterGridView : GridView
 {
     public event EventHandler<Character> ItemDoubleTapped;
@@ -95,6 +97,12 @@ public partial class CharacterGridView : GridView
     partial void OnItemTypographyChanged(TypographyFeatureInfo oldValue, TypographyFeatureInfo n)
     {
         _templateSettings.Typography = n;
+        UpdateTypographies(_templateSettings.TypographyCollection);
+    }
+
+    partial void OnItemTypographyCollectionChanged(DWriteTypographyCollection oldValue, DWriteTypographyCollection n)
+    {
+        _templateSettings.TypographyCollection = n ?? new();
         UpdateTypographies(_templateSettings.TypographyCollection);
     }
 
@@ -183,8 +191,14 @@ public partial class CharacterGridView : GridView
         }
     }
 
+    bool NeedsFontGlyphs(FaceAnalysisModel analysis, bool force = false) =>
+        force
+        || GlyphBoundsOptions is { IsEnabled: true }
+        || (analysis?.ShouldUseDWriteRendering(_templateSettings.TypographyCollection)
+            ?? FaceAnalysisModel.HasNonXamlTypography(_templateSettings.TypographyCollection));
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void RealizeGlyphTarget(SelectorItem itemContainer, FaceAnalysisModel analysis, bool force = false)
+    public void RealizeGlyphTarget(SelectorItem itemContainer, FaceAnalysisModel analysis, bool force = false)
     {
         if (itemContainer.ContentTemplateRoot is Grid g)
         {
@@ -195,12 +209,14 @@ public partial class CharacterGridView : GridView
             // We need to use FontGlyphs if the font face:
             //   - uses ColrV1 glyphs
             //   - has variable axis
+            //   - has glyph bounds enabled
+            //   - uses OpenType typography features not supported by XAML TextBlock
             //
-            // XAML TextBlock supports neither of these currently, and FontGlyphs has better
+            // XAML TextBlock supports none of these currently, and FontGlyphs has better
             // variable axis support than the DirectText control for some reason, even though
             // they're built on the same axis creation techniques.
 
-            bool needsGlyphs = force || analysis is { ShouldUseDWriteRendering: true };
+            bool needsGlyphs = NeedsFontGlyphs(analysis, force);
 
             // 1. Unload existing presenter if necessary
             if (!force && g.Children[0] is FrameworkElement f)
@@ -230,8 +246,6 @@ public partial class CharacterGridView : GridView
 
             Character c = ((Character)args.Item);
             RealizeGlyphTarget(args.ItemContainer, ItemFaceAnalysis, ForceFontGlyphs);
-            
-
             UpdateContainer(item.ContentTemplateRoot, c);
             args.Handled = true;
 
@@ -363,6 +377,33 @@ public partial class CharacterGridView : GridView
         if (sender is GridViewItem item)
         {
             ItemDoubleTapped?.Invoke(sender, item.DataContext as Character);
+        }
+    }
+
+    partial void OnGlyphBoundsOptionsChanged(GlyphBoundsOptions o, GlyphBoundsOptions n)
+    {
+        if (o is not null)
+            o.Changed -= Options_Changed;
+
+        if (n is not null)
+        {
+            n.Changed -= Options_Changed;
+            n.Changed += Options_Changed;
+        }
+    }
+
+    private void Options_Changed(object sender, object e)
+    {
+        if (this.GetActiveContainers<GridViewItem>() is not { } containers)
+            return;
+
+        foreach (var c in containers)
+        {
+            if (c.ContentTemplateRoot is Grid { DataContext: Character cr } g)
+            {
+                RealizeGlyphTarget(c, ItemFaceAnalysis);
+                UpdateContainer(g, cr);
+            }
         }
     }
 
@@ -597,7 +638,7 @@ public partial class CharacterGridView : GridView
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void SetGlyphProperties(XamlDirectWrapper o, CharacterGridViewTemplateSettings templateSettings, Character c, Brush foreground = null)
     {
-        if (o == null || templateSettings.FontFace is null)
+        if (o.Object == null || templateSettings.FontFace is null)
             return;
 
         if (o.Source is FontGlyphs g)
@@ -624,7 +665,7 @@ public partial class CharacterGridView : GridView
              .SetBoolean(XamlPropertyIndex.TextBlock_IsColorFontEnabled, templateSettings.ShowColorGlyphs)
              .SetString(XamlPropertyIndex.TextBlock_Text, c.Char);
 
-            UpdateTypography(o.X, o.Object, templateSettings.Typography);
+            UpdateTypography(o.X, o.Object, templateSettings.TypographyCollection);
         }
     }
 
@@ -641,6 +682,7 @@ public partial class CharacterGridView : GridView
         o.IsColorFontEnabled = templateSettings.ShowColorGlyphs;
         o.FontSize = templateSettings.Size / 2d;
         o.Typography = templateSettings.Typography;
+        o.TypographyCollection = templateSettings.TypographyCollection;
 
         o.Text = c.Char;
     }
@@ -657,8 +699,16 @@ public partial class CharacterGridView : GridView
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void UpdateTypography(XamlDirect xamlDirect, IXamlDirectObject o, TypographyFeatureInfo info)
     {
-        DWriteTypographyFeatureName f = info == null ? DWriteTypographyFeatureName.None : info.Feature;
-        TypographySetter.SetTypography(o, f, xamlDirect);
+        if (info is null || info.Feature == DWriteTypographyFeatureName.None)
+            TypographySetter.SetTypography(o, DWriteTypographyFeatureName.None, xamlDirect);
+        else
+            TypographySetter.SetTypography(o, [info], xamlDirect);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void UpdateTypography(XamlDirect xamlDirect, IXamlDirectObject o, DWriteTypographyCollection info)
+    {
+        TypographySetter.SetTypography(o, info, xamlDirect);
     }
 
     private void UpdateForeground(Brush brush)
@@ -700,10 +750,15 @@ public partial class CharacterGridView : GridView
         }
     }
 
+    public void RefreshTypographies()
+        => UpdateTypographies(_templateSettings.TypographyCollection);
+
     void UpdateTypographies(DWriteTypographyCollection info)
     {
         if (ItemsSource == null || ItemsPanelRoot == null)
             return;
+
+        bool needsGlyphs = NeedsFontGlyphs(ItemFaceAnalysis, ForceFontGlyphs);
 
         foreach (GridViewItem item in this.GetActiveContainers<GridViewItem>())
         {
@@ -717,24 +772,34 @@ public partial class CharacterGridView : GridView
 }
 #else
             {
-                //if (_xamlDirect.GetXamlDirectObject(item.ContentTemplateRoot) is IXamlDirectObject root)
-                //{
-                //    var childs = _xamlDirect.GetXamlDirectObjectProperty(root, XamlPropertyIndex.Panel_Children);
-                //    IXamlDirectObject tb = _xamlDirect.GetXamlDirectObjectFromCollectionAt(childs, 0);
-                //    UpdateTypography(_xamlDirect, tb, info);
-                //}
-
                 if (item.ContentTemplateRoot is Panel p)
                 {
-                    XamlDirectWrapper o = _xamlDirect.GetWrapperForChild(p, 0);
-
-                    if (o.Source is FontGlyphs g)
+                    bool isFontGlyphs = p.Children.Count > 0 && p.Children[0] is FontGlyphs;
+                    if (isFontGlyphs != needsGlyphs && (item.DataContext ?? p.Tag) is Character ch)
                     {
-                        g.Typography = info;
-                        g.InvalidateLayoutAndRender();
+                        RealizeGlyphTarget(item, ItemFaceAnalysis, ForceFontGlyphs);
+                        UpdateContainer(p, ch);
                     }
                     else
-                        UpdateTypography(_xamlDirect, o.Object, _templateSettings.Typography);
+                    {
+                        XamlDirectWrapper o = _xamlDirect.GetWrapperForChild(p, 0);
+
+                        if (o.Source is FontGlyphs g)
+                        {
+                            g.Typography = info;
+                            g.InvalidateLayoutAndRender();
+                        }
+                        else
+                        {
+                            UpdateTypography(_xamlDirect, o.Object, info);
+                            if (o.Source is TextBlock tb)
+                            {
+                                Properties.ClearDefaultOnTypographyIfUnset(tb, info);
+                                Properties.RefreshTextBlockShaping(tb);
+                                tb.InvalidateMeasure();
+                            }
+                        }
+                    }
                 }
             }
 #endif

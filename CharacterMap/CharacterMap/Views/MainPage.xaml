@@ -1,4 +1,4 @@
-﻿<views:ViewBase
+<views:ViewBase
     x:Class="CharacterMap.Views.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -7,6 +7,7 @@
     xmlns:core="using:CharacterMap.Core"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:helpers="using:CharacterMap.Helpers"
+    xmlns:m="using:CharacterMap.Models"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     xmlns:views="using:CharacterMap.Views"
@@ -38,7 +39,7 @@
             <Flyout.FlyoutPresenterStyle>
                 <Style BasedOn="{StaticResource ThemeFlyoutStyle}" TargetType="FlyoutPresenter">
                     <Setter Property="RenderTransformOrigin" Value="0 0" />
-                    <Setter Property="Margin" Value="0 -4 0 0" />
+                    <Setter Property="Margin" Value="0 -8 0 0" />
                     <Setter Property="Width" Value="470" />
                     <Setter Property="MaxWidth" Value="470" />
                     <Setter Property="MinWidth" Value="470" />
@@ -103,7 +104,7 @@
                             Text="{core:Localizer Key='DoMoreLabel/Text', ZuneTitle=true}"
                             d:Text="Do More" />
                         <controls:ButtonGroup Margin="0 -8 0 0" Orientation="Vertical">
-                            <controls:ButtonGroup Height="80">
+                            <controls:ButtonGroup x:Name="gMainMenuCompare" Height="80">
                                 <Button Click="FontCompareButton_Click">
                                     <controls:ButtonLabel
                                         Title="{core:Localizer Key='CompareFontsTitle/Text'}"
@@ -112,7 +113,7 @@
                                         Shortcut="Ctrl+K" />
                                 </Button>
                             </controls:ButtonGroup>
-                            <controls:ButtonGroup Height="80">
+                            <controls:ButtonGroup x:Name="gMainMenuCalligraphy" Height="80">
                                 <Button Click="{x:Bind FontMap.OpenCalligraphy}">
                                     <controls:ButtonLabel
                                         Title="{core:Localizer Key='CalligraphyLabel/Text'}"
@@ -176,7 +177,7 @@
 
         </Flyout>
 
-        <MenuFlyout
+        <!--<MenuFlyout
             x:Key="MainMenuFlyout"
             AreOpenCloseAnimationsEnabled="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
             MenuFlyoutPresenterStyle="{StaticResource FontListFlyoutStyle}"
@@ -279,7 +280,7 @@
                     <FontIcon core:Properties.ThemeIcon="About" FontSize="14" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
-        </MenuFlyout>
+        </MenuFlyout>-->
 
         <CollectionViewSource
             x:Key="GroupedFontList"
@@ -344,7 +345,9 @@
                         <Button
                             x:Name="MainMenuButton"
                             x:Uid="MenuButton"
+                            CornerRadius="4"
                             Flyout="{StaticResource AppMenuFlyout}"
+                            FontSize="16"
                             Foreground="{Binding ElementName=TitleButtonsPresenter, Path=Foreground}"
                             Style="{StaticResource TitleBarButtonStyle}"
                             d:ToolTipService.ToolTip="{core:Localizer Key=MenuButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
@@ -354,37 +357,18 @@
                                     x:Load="False"
                                     core:Properties.ThemeIcon="GlobalMenu"
                                     FontSize="{Binding ElementName=MainMenuButton, Path=FontSize}" />
-                                <muxc:AnimatedIcon
+
+                                <FontIcon
                                     x:Name="AnimatedMenuIcon"
                                     x:Load="False"
-                                    Height="16"
-                                    muxc:AnimatedIcon.State="{x:Bind MainMenuButton.(muxc:AnimatedIcon.State), Mode=OneWay}"
-                                    IsHitTestVisible="False">
-                                    <av:AnimatedGlobalNavigationButtonVisualSource />
-                                    <muxc:AnimatedIcon.FallbackIconSource>
-                                        <muxc:FontIconSource
-                                            FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                            FontSize="{Binding ElementName=MainMenuButton, Path=FontSize}"
-                                            Glyph="{core:ThemeIconGlyph Icon=GlobalMenu}" />
-                                    </muxc:AnimatedIcon.FallbackIconSource>
-                                </muxc:AnimatedIcon>
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="16"
+                                    Glyph="{core:ThemeIconGlyph Icon=GlobalMenu}" />
+
                             </Grid>
                         </Button>
 
-                        <Button
-                            x:Name="OpenFontPaneButton"
-                            x:Uid="MenuToggle"
-                            core:Properties.ClickAnimation="Text"
-                            Click="OpenFontPaneButton_Click"
-                            Content="&#xE8C4;"
-                            Foreground="{Binding ElementName=TitleButtonsPresenter, Path=Foreground}"
-                            Style="{StaticResource TitleBarButtonStyle}"
-                            Visibility="Collapsed"
-                            d:ToolTipService.ToolTip="{core:Localizer Key=MenuToggle/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
-                            <Button.KeyboardAccelerators>
-                                <KeyboardAccelerator Key="L" Modifiers="Control" />
-                            </Button.KeyboardAccelerators>
-                        </Button>
+
                     </StackPanel>
 
                 </StackPanel>
@@ -437,792 +421,1004 @@
             Tag="{x:Null}" />
 
         <!--  Main Content  -->
-        <controls:ExtendedSplitView
-            x:Name="SplitView"
+        <Grid
+            x:Name="MainRoot"
             Grid.Row="1"
-            Grid.ColumnSpan="3"
-            Background="{x:Null}"
-            DisplayMode="Inline"
-            EnableAnimation="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
-            IsPaneOpen="True"
-            OpenPaneLength="{StaticResource SplitViewPaneWidth}"
-            PaneBackground="{x:Null}">
-            <SplitView.Pane>
-                <Grid x:Name="PaneRoot">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+            Grid.ColumnSpan="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-                    <Rectangle
-                        x:Name="PaneTitleBarSpacer"
-                        Height="{x:Bind TitleBar.TemplateSettings.Height, Mode=OneWay}"
-                        d:Height="32" />
+            <Rectangle
+                x:Name="PaneTitleBarSpacer"
+                Height="{x:Bind TitleBar.TemplateSettings.Height, Mode=OneWay}"
+                d:Height="32" />
 
-                    <Border
-                        x:Name="PaneRootBackground"
-                        Grid.RowSpan="5"
-                        Background="Transparent"
-                        IsHitTestVisible="False" />
+            <Border
+                x:Name="NavSelectorBackground"
+                x:Load="False"
+                Grid.RowSpan="2" />
 
-                    <Border
-                        x:Name="OverlayPaneRootBackground"
-                        x:Load="False"
-                        Grid.RowSpan="5"
-                        Background="{ThemeResource PaneCollapsedBackgroundBrush}"
-                        IsHitTestVisible="False"
-                        Visibility="Collapsed" />
-
-                    <!--  Pane Header Commands  -->
-                    <Grid
-                        x:Name="PaneHeaderGrid"
-                        Grid.Row="1"
-                        Height="{StaticResource TitleRowHeight}"
-                        Margin="0 -1 0 0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <controls:UXButton
-                            x:Name="SubMenuButton"
-                            Grid.Column="0"
-                            Width="{StaticResource TitleRowHeight}"
-                            Height="Auto"
-                            Padding="4"
-                            VerticalAlignment="Stretch"
-                            core:Properties.ClickAnimation="FluentContentPresenter|Scale"
-                            core:Properties.ClickAnimationOffset="0.8"
-                            Flyout="{StaticResource MainMenuFlyout}"
-                            Foreground="{ThemeResource AppBarItemForegroundThemeBrush}"
-                            Style="{StaticResource MapInfoButtonStyle}"
-                            Visibility="Collapsed"
-                            d:Label="Open">
-                            <FontIcon
-                                FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                FontSize="14"
-                                Glyph="&#xE700;" />
-                        </controls:UXButton>
-
-                        <controls:UXButton
-                            x:Name="FontListFilter"
-                            x:Uid="FontListFilter"
-                            Grid.Column="1"
-                            MinHeight="26"
-                            Padding="12 0"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="Stretch"
-                            HorizontalContentAlignment="Left"
-                            VerticalContentAlignment="Center"
-                            core:Properties.PointerAnimationOffset="2"
-                            core:Properties.PointerOverAnimation="DropDownGlyph"
-                            core:Properties.SupportAnimatedIcon="False"
-                            IsEnabled="{x:Bind ViewModel.CanFilter, Mode=OneWay}"
-                            Style="{StaticResource TransparentHintButton}"
-                            ToolTipService.Placement="Bottom">
-
-                            <StackPanel
-                                Margin="0 -4"
-                                VerticalAlignment="Center"
-                                Orientation="Vertical">
-                                <TextBlock
-                                    x:Name="GroupLabel"
-                                    OpticalMarginAlignment="TrimSideBearings"
-                                    Style="{StaticResource FontFilterTitleStyle}"
-                                    Text="{x:Bind ViewModel.FilterTitle, Mode=OneWay, Converter={StaticResource FontSelectorTitleConverter}}"
-                                    TextLineBounds="Tight"
-                                    TextTrimming="CharacterEllipsis"
-                                    TextWrapping="NoWrap" />
-                                <Border Opacity="0.5">
-                                    <TextBlock
-                                        x:Name="InlineLabelCount"
-                                        Grid.Row="0"
-                                        Margin="0 8 0 0"
-                                        OpticalMarginAlignment="TrimSideBearings"
-                                        Style="{StaticResource StatusBarTextStyle}"
-                                        Text="{x:Bind UpdateFontCountLabel(ViewModel.FontList, InlineLabelCount.IsHitTestVisible), Mode=OneWay}"
-                                        TextLineBounds="Tight" />
-                                </Border>
-                            </StackPanel>
-
-                            <Button.Flyout>
-                                <controls:FilterFlyout
-                                    AreOpenCloseAnimationsEnabled="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
-                                    CollectionSelectedCommand="{x:Bind CollectionSelectedCommand}"
-                                    FilterCommand="{x:Bind FilterCommand}"
-                                    IsStandalone="{x:Bind ViewModel.IsSecondaryView}" />
-                            </Button.Flyout>
-                        </controls:UXButton>
-
-                        <controls:UXButton
-                            x:Name="SecondaryHeader"
-                            x:Load="False"
-                            Grid.Column="1"
-                            MinHeight="26"
-                            Margin="0,0,0,0"
-                            Padding="12 0"
-                            HorizontalAlignment="Stretch"
-                            VerticalAlignment="{Binding ElementName=FontListFilter, Path=VerticalAlignment}"
-                            HorizontalContentAlignment="Left"
-                            VerticalContentAlignment="Center"
-                            Click="{x:Bind ViewModel.OpenSourceFolder}"
-                            IsHintVisible="False"
-                            Style="{StaticResource TransparentHintButton}">
-
-                            <StackPanel
-                                Margin="0 -4"
-                                VerticalAlignment="Center"
-                                Orientation="Vertical">
-                                <TextBlock
-                                    x:Name="GroupLabel2"
-                                    OpticalMarginAlignment="TrimSideBearings"
-                                    Style="{StaticResource FontFilterTitleStyle}"
-                                    Text="{x:Bind ViewModel.Folder.Source.Name, Mode=OneWay, Converter={StaticResource FontSelectorTitleConverter}}"
-                                    TextLineBounds="Tight"
-                                    TextTrimming="CharacterEllipsis"
-                                    TextWrapping="NoWrap"
-                                    d:Text="{core:Localizer Key=OptionAllFonts/Text}" />
-                                <Border Opacity="0.5">
-                                    <TextBlock
-                                        x:Name="InlineLabelCount2"
-                                        Grid.Row="0"
-                                        Margin="{Binding ElementName=InlineLabelCount, Path=Margin}"
-                                        FontSize="{Binding ElementName=InlineLabelCount, Path=FontSize}"
-                                        FontWeight="{Binding ElementName=InlineLabelCount, Path=FontWeight}"
-                                        OpticalMarginAlignment="TrimSideBearings"
-                                        Style="{StaticResource StatusBarTextStyle}"
-                                        Text="{x:Bind UpdateFontCountLabel(ViewModel.FontList, InlineLabelCount.IsHitTestVisible), Mode=OneWay}"
-                                        TextLineBounds="Tight"
-                                        Visibility="{Binding ElementName=InlineLabelCount, Path=Visibility}"
-                                        d:Text="123 Font Families" />
-                                </Border>
-                            </StackPanel>
-                        </controls:UXButton>
-
-                    </Grid>
-
-                    <!--  Font List Grid  -->
-                    <Grid
-                        x:Name="FontListGrid"
-                        Grid.Row="2"
-                        Loading="FontListGrid_Loading">
-
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-
-                        <!--  User Collection Control Panel  -->
-                        <Grid
-                            x:Name="CollectionControlRow"
-                            Grid.Row="0"
-                            Height="48"
-                            Visibility="{x:Bind core:Converters.IsNotNullToVis(ViewModel.SelectedCollection), Mode=OneWay, FallbackValue=Collapsed}">
-                            <Border x:Name="CollectionControlBackground" Background="{ThemeResource DefaultAcrylicBrush}" />
-                            <wct:WrapPanel
-                                x:Name="CollectionControlItems"
-                                Padding="0,0"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                HorizontalSpacing="12"
-                                Orientation="Horizontal"
-                                VerticalSpacing="4">
-                                <Panel.Resources>
-                                    <Style BasedOn="{StaticResource MapInfoButtonStyle}" TargetType="controls:UXButton">
-                                        <Setter Property="Height" Value="40" />
-                                        <Setter Property="VerticalAlignment" Value="Stretch" />
-                                        <Setter Property="helpers:FluentAnimation.PointerOver" Value="FluentContentPresenter" />
-                                        <Setter Property="helpers:FluentAnimation.PointerOverOffset" Value="-2" />
-                                        <Setter Property="Foreground" Value="{ThemeResource AppBarItemForegroundThemeBrush}" />
-                                        <Setter Property="ToolTipService.Placement" Value="Bottom" />
-                                    </Style>
-                                </Panel.Resources>
-                                <controls:UXButton
-                                    x:Name="RenameButton"
-                                    x:Uid="EditCollectionButton"
-                                    Click="RenameFontCollection_Click"
-                                    d:Label="{core:Localizer Key=EditCollectionButton/Label}"
-                                    d:ToolTipService.ToolTip="{core:Localizer Key=EditCollectionButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8AC;" />
-                                </controls:UXButton>
-                                <controls:UXButton
-                                    x:Uid="DeleteCollectionButton"
-                                    Click="DeleteCollection_Click"
-                                    d:Label="{core:Localizer Key=DeleteCollectionButton/Label}"
-                                    d:ToolTipService.ToolTip="{core:Localizer Key=DeleteCollectionButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE74D;" />
-                                </controls:UXButton>
-                                <controls:UXButton
-                                    x:Name="CollectionExportButton"
-                                    x:Uid="CollectionExportButton"
-                                    IsEnabled="{x:Bind core:Converters.TrueTrue(ViewModel.HasFonts, ViewModel.IsCollectionExportEnabled), Mode=OneWay}"
-                                    d:Label="{core:Localizer Key=CollectionExportButton/Label}"
-                                    d:ToolTipService.ToolTip="{core:Localizer Key=CollectionExportButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
-                                    <Button.Flyout>
-                                        <MenuFlyout
-                                            AreOpenCloseAnimationsEnabled="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
-                                            MenuFlyoutPresenterStyle="{StaticResource DefaultFlyoutStyle}"
-                                            Placement="Bottom">
-                                            <MenuFlyoutItem x:Uid="CollectionExportHeader" Style="{StaticResource MenuFlyoutItemReadOnlyHeaderStyle}" />
-                                            <MenuFlyoutItem
-                                                x:Uid="CollectionExportFolder"
-                                                Click="{x:Bind ViewModel.ExportAsFolder}"
-                                                Style="{StaticResource ThemeMenuFlyoutItemStyle}"
-                                                d:Text="{core:Localizer Key=CollectionExportFolder/Text}" />
-                                            <MenuFlyoutItem
-                                                x:Uid="CollectionExportZip"
-                                                Click="{x:Bind ViewModel.ExportAsZip}"
-                                                Style="{StaticResource ThemeMenuFlyoutItemStyle}"
-                                                d:Text="{core:Localizer Key=CollectionExportZip/Text}" />
-                                        </MenuFlyout>
-                                    </Button.Flyout>
+            <controls:UXRadioButtons
+                x:Name="NavSelector"
+                x:Load="False"
+                Grid.Row="1"
+                MinWidth="40"
+                Margin="4 1 4 4"
+                VerticalAlignment="Top"
+                core:Properties.CompositeTransform="True"
+                Background="Transparent"
+                BorderThickness="0"
+                ElementPrepared="NavSelector_ElementPrepared"
+                FontSize="8"
+                MaxColumns="1"
+                SelectedIndex="0"
+                SelectionChanged="NavSelector_SelectionChanged"
+                Visibility="Collapsed"
+                d:Visibility="Visible">
+                <controls:UXRadioButtons.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel
+                            ChildrenTransitions="{StaticResource RepositionTransitions}"
+                            Orientation="Vertical"
+                            Spacing="4" />
+                    </ItemsPanelTemplate>
+                </controls:UXRadioButtons.ItemsPanel>
+                <controls:SelectorVisualElement.ElementTemplate>
+                    <DataTemplate>
+                        <controls:SelectorVisualElement
+                            BarSize="3 16"
+                            OffsetTransition="{StaticResource StandardTransition}"
+                            SizeTransition="{StaticResource StandardTransition}"
+                            Style="{StaticResource VerticalRadioSelectorElementStyle}" />
+                    </DataTemplate>
+                </controls:SelectorVisualElement.ElementTemplate>
+                <controls:UXRadioButtons.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem">
+                        <Setter Property="helpers:FluentAnimation.PointerOverOffset" Value="-2" />
+                        <Setter Property="MinWidth" Value="40" />
+                        <Setter Property="Width" Value="64" />
+                        <Setter Property="core:Properties.MaterialCornerStyle" Value="None" />
+                        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                        <Setter Property="Height" Value="60" />
+                        <Setter Property="Padding" Value="0 4" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                        <Setter Property="VerticalAlignment" Value="Stretch" />
+                        <Setter Property="Background" Value="{ThemeResource DefaultHostBrush}" />
+                        <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
+                        <Setter Property="BorderThickness" Value="1" />
+                        <Setter Property="PointerOverBrush" Value="{ThemeResource SystemControlForegroundAccentBrush}" />
+                        <Setter Property="ContentTemplate">
+                            <Setter.Value>
+                                <DataTemplate>
                                     <Grid>
-                                        <StackPanel
-                                            Spacing="4"
-                                            Visibility="{x:Bind core:Converters.FalseToVis(ViewModel.IsCollectionExportEnabled), Mode=OneWay}"
-                                            d:Visibility="Collapsed">
-                                            <muxc:ProgressRing
-                                                Width="16"
-                                                Height="16"
+                                        <Grid.Resources>
+                                            <Storyboard x:Name="CompactState">
+                                                <ObjectAnimationUsingKeyFrames core:Properties.Target="Label.Visibility" core:Properties.Value="Collapsed" />
+                                                <ObjectAnimationUsingKeyFrames core:Properties.Target="Helper.ScaleXY" core:Properties.Value="0.8 0.8" />
+                                            </Storyboard>
+                                        </Grid.Resources>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+
+                                        <!--
+                                            This Border container is required is Parent TransitionCollection will
+                                            stomp all over our custom scale implicit animation collection
+                                        -->
+                                        <Border
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Transitions="{StaticResource RepositionTransitions}">
+                                            <FontIcon
                                                 HorizontalAlignment="Center"
                                                 VerticalAlignment="Center"
-                                                IsActive="{x:Bind core:Converters.False(ViewModel.IsCollectionExportEnabled), Mode=OneWay}" />
-                                            <TextBlock
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                FontSize="11"
-                                                IsTextScaleFactorEnabled="False"
-                                                Opacity="0.7"
-                                                OpticalMarginAlignment="TrimSideBearings"
-                                                Text="{x:Bind ViewModel.CollectionExportProgress, Mode=OneWay}"
-                                                TextAlignment="Center"
-                                                TextLineBounds="Tight"
-                                                d:Text="50%" />
-                                        </StackPanel>
-                                        <Path
-                                            Height="16"
-                                            Data="F1 M 38.613281 -43.886719 L 47.167969 -52.500000 L 0.000000 -52.500000 L 0.000000 -60.000000 L 47.167969 -60.000000 L 38.613281 -68.613281 L 43.886719 -73.886719 L 61.523438 -56.250000 L 43.886719 -38.613281 Z M 62.167969 -112.500000 L 120.000000 -112.500000 L 120.000000 -22.500000 L 0.000000 -22.500000 L 0.000000 -45.000000 L 7.500000 -45.000000 L 7.500000 -30.000000 L 112.500000 -30.000000 L 112.500000 -75.000000 L 62.167969 -75.000000 L 47.167969 -90.000000 L 7.500000 -90.000000 L 7.500000 -67.500000 L 0.000000 -67.500000 L 0.000000 -97.500000 L 47.167969 -97.500000 Z M 112.500000 -82.500000 L 112.500000 -105.000000 L 65.332031 -105.000000 L 54.023438 -93.750000 L 65.332031 -82.500000 Z "
-                                            Fill="{Binding ElementName=CollectionExportButton, Path=Foreground}"
-                                            Stretch="Uniform"
-                                            Visibility="{x:Bind ViewModel.IsCollectionExportEnabled, Mode=OneWay}" />
+                                                core:Properties.ThemeIcon="{Binding Icon}"
+                                                helpers:ElementVisual.RelativeCenterPoint="0.5 0.5"
+                                                helpers:ElementVisual.ScaleTransition="{StaticResource StandardTransition}"
+                                                FontSize="20">
+                                                <helpers:ElementVisual.Helper>
+                                                    <helpers:ElementVisualHelper x:Name="Helper" />
+                                                </helpers:ElementVisual.Helper>
+                                            </FontIcon>
+                                        </Border>
+
+                                        <TextBlock
+                                            x:Name="Label"
+                                            Grid.Row="1"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Bottom"
+                                            FontSize="10.333"
+                                            Text="{Binding DisplayName}"
+                                            TextAlignment="Center" />
                                     </Grid>
+                                </DataTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </controls:UXRadioButtons.ItemContainerStyle>
+                <controls:UXRadioButtonsItem IsChecked="True" Tag="MainPage">
+                    <m:NamedIcon
+                        DisplayName="{core:Localizer Key=NavFontsLabel}"
+                        Icon="CharacterMapView"
+                        Id="MainPage" />
+                </controls:UXRadioButtonsItem>
+                <controls:UXRadioButtonsItem Tag="QuickCompareView">
+                    <m:NamedIcon
+                        DisplayName="{core:Localizer Key=CompareShortLabel}"
+                        Icon="CompareFonts"
+                        Id="QuickCompareView" />
+                </controls:UXRadioButtonsItem>
+                <controls:UXRadioButtonsItem Tag="CalligraphyView">
+                    <m:NamedIcon
+                        DisplayName="{core:Localizer Key=CalligraphyLabel/Text}"
+                        Icon="Calligraphy"
+                        Id="CalligraphyView" />
+                </controls:UXRadioButtonsItem>
+                <controls:UXRadioButtonsItem
+                    x:Name="NavItemSettings"
+                    x:Load="False"
+                    Tag="SettingsView">
+                    <m:NamedIcon
+                        DisplayName="{core:Localizer Key=SettingsHeader/Text}"
+                        Icon="Settings"
+                        Id="SettingsView" />
+                </controls:UXRadioButtonsItem>
+            </controls:UXRadioButtons>
 
-                                </controls:UXButton>
-                                <controls:UXButton
-                                    Click="CollectionCompareButton_Click"
-                                    IsEnabled="{x:Bind ViewModel.HasFonts, Mode=OneWay}"
-                                    Label="{core:Localizer Key='CompareShortLabel'}"
-                                    ToolTipService.ToolTip="{core:Localizer Key='CompareFontsTitle/Text'}"
-                                    d:Label="Compare Fonts">
-                                    <FontIcon
-                                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                        FontSize="16"
-                                        Glyph="&#xE8F1;" />
-                                </controls:UXButton>
-                            </wct:WrapPanel>
-                        </Grid>
 
-                        <!--  Font List Refresh Grid  -->
-                        <Grid
-                            x:Name="CollectionRefreshRow"
-                            Grid.Row="1"
-                            Visibility="{x:Bind ViewModel.IsFontSetExpired, Mode=OneWay, FallbackValue=Collapsed}"
-                            d:Visibility="Visible">
-                            <Border Background="{StaticResource SystemControlAccentDark1AcrylicElementAccentDark1Brush}" />
+            <controls:UXButton
+                x:Name="TitleShowPaneButton"
+                x:Uid="BtnShowPane"
+                Grid.Row="1"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Bottom"
+                Click="TogglePane_Click"
+                Style="{StaticResource DefaultThemeAppBarButtonStyle}"
+                Visibility="{Binding ElementName=SplitViewShim, Path=TitleShowPaneVisibility}">
+                <FontIcon
+                    FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                    FontSize="18"
+                    Glyph="&#xE89F;" />
+            </controls:UXButton>
 
+            <views:MainPresenter
+                x:Name="NavPresenter"
+                Grid.RowSpan="2"
+                Grid.Column="1"
+                core:Properties.UseStandardReposition="true"
+                MainPage="{Binding ElementName=PageRoot}"
+                Navigated="OnPresenterNavigated">
+                <Control.Resources>
+                    <views:SplitViewSettings
+                        x:Name="SplitViewShim"
+                        FontsTabContainerMargin="6 0 0 0"
+                        OverlayPaneRootBackground="{ThemeResource PaneCollapsedBackgroundBrush}" />
+                </Control.Resources>
+                <!--<ContentControl.ContentTransitions>
+                    <EntranceThemeTransition FromHorizontalOffset="0" FromVerticalOffset="200" />
+                </ContentControl.ContentTransitions>-->
+                <controls:ExtendedSplitView
+                    x:Name="SplitView"
+                    x:FieldModifier="public"
+                    Margin="{Binding ElementName=SplitViewShim, Path=Margin}"
+                    Background="{x:Null}"
+                    DisplayMode="{Binding ElementName=SplitViewShim, Path=DisplayMode}"
+                    EnableAnimation="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
+                    IsEnabled="{Binding ElementName=SplitViewShim, Path=IsEnabled}"
+                    IsPaneOpen="{Binding ElementName=SplitViewShim, Path=IsPaneOpen, Mode=TwoWay}"
+                    Opacity="{Binding ElementName=SplitViewShim, Path=Opacity}"
+                    OpenPaneLength="{StaticResource SplitViewPaneWidth}"
+                    PaneBackground="{x:Null}"
+                    Visibility="{Binding ElementName=SplitViewShim, Path=Visibility}"
+                    d:DisplayMode="Inline"
+                    d:IsPaneOpen="True"
+                    d:Visibility="Visible">
+                    <SplitView.Pane>
+                        <Grid x:Name="PaneRoot">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <Rectangle
+                                x:Name="PaneTitleBarSpacer2"
+                                Height="{x:Bind TitleBar.TemplateSettings.Height, Mode=OneWay}"
+                                d:Height="32" />
+
+                            <Border
+                                x:Name="PaneRootBackground"
+                                Grid.RowSpan="5"
+                                Background="Transparent"
+                                IsHitTestVisible="False" />
+
+                            <Border
+                                x:Name="OverlayPaneRootBackground"
+                                Grid.RowSpan="5"
+                                Background="{Binding ElementName=SplitViewShim, Path=OverlayPaneRootBackground}"
+                                IsHitTestVisible="False"
+                                Visibility="{Binding ElementName=SplitViewShim, Path=OverlayPaneRootBackgroundVisibility}" />
+
+                            <!--  Pane Header Commands  -->
                             <Grid
-                                ColumnSpacing="12"
-                                Margin="12 4"
-                                RequestedTheme="Dark">
+                                x:Name="PaneHeaderGrid"
+                                Grid.Row="1"
+                                Height="{StaticResource TitleRowHeight}"
+                                Margin="0 -1 0 0">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
 
-                                <Grid.Resources>
-                                    <x:Double x:Key="AppBarThemeMinHeight">10</x:Double>
-                                </Grid.Resources>
+                                <!--<controls:UXButton
+                                    x:Name="SubMenuButton"
+                                    Grid.Column="0"
+                                    Width="{StaticResource TitleRowHeight}"
+                                    Height="Auto"
+                                    Padding="4"
+                                    VerticalAlignment="Stretch"
+                                    core:Properties.ClickAnimation="FluentContentPresenter|Scale"
+                                    core:Properties.ClickAnimationOffset="0.8"
+                                    Flyout="{StaticResource MainMenuFlyout}"
+                                    Foreground="{ThemeResource AppBarItemForegroundThemeBrush}"
+                                    Style="{StaticResource MapInfoButtonStyle}"
+                                    Visibility="{Binding ElementName=SplitViewShim, Path=SubMenuButtonVisibility}"
+                                    d:Label="Open">
+                                    <FontIcon
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                        FontSize="14"
+                                        Glyph="&#xE700;" />
+                                </controls:UXButton>-->
 
-                                <TextBlock
-                                    x:Uid="SystemFontsExpiredMessage"
-                                    Margin="0 -2 0 0"
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                    d:Text="{core:Localizer Key=SystemFontsExpiredMessage/Text}" />
-
-                                <AppBarButton
+                                <controls:UXButton
+                                    x:Name="FontListFilter"
+                                    x:Uid="FontListFilter"
                                     Grid.Column="1"
-                                    Width="40"
-                                    Height="40"
-                                    VerticalAlignment="Center"
-                                    Click="{x:Bind ViewModel.ReloadFontSet}"
-                                    Icon="Refresh"
-                                    Style="{StaticResource AppBarButtonRevealStyle}"
-                                    ToolTipService.Placement="Bottom" />
+                                    MinHeight="26"
+                                    Padding="12 0"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    VerticalContentAlignment="Center"
+                                    core:Properties.PointerAnimationOffset="2"
+                                    core:Properties.PointerOverAnimation="DropDownGlyph"
+                                    core:Properties.SupportAnimatedIcon="False"
+                                    IsActive="{x:Bind ViewModel.IsFiltered, Mode=OneWay}"
+                                    IsEnabled="{x:Bind ViewModel.CanFilter, Mode=OneWay}"
+                                    Style="{StaticResource TransparentHintButton}"
+                                    ToolTipService.Placement="Bottom">
+
+                                    <StackPanel
+                                        Margin="0 -4"
+                                        VerticalAlignment="Center"
+                                        Orientation="Vertical">
+                                        <TextBlock
+                                            x:Name="GroupLabel"
+                                            OpticalMarginAlignment="TrimSideBearings"
+                                            Style="{StaticResource FontFilterTitleStyle}"
+                                            Text="{x:Bind ViewModel.FilterTitle, Mode=OneWay, Converter={StaticResource FontSelectorTitleConverter}}"
+                                            TextLineBounds="Tight"
+                                            TextTrimming="CharacterEllipsis"
+                                            TextWrapping="NoWrap" />
+                                        <Border Opacity="0.5">
+                                            <TextBlock
+                                                x:Name="InlineLabelCount"
+                                                Grid.Row="0"
+                                                Margin="0 8 0 0"
+                                                OpticalMarginAlignment="TrimSideBearings"
+                                                Style="{StaticResource StatusBarTextStyle}"
+                                                Text="{x:Bind UpdateFontCountLabel(ViewModel.FontList, InlineLabelCount.IsHitTestVisible), Mode=OneWay}"
+                                                TextLineBounds="Tight" />
+                                        </Border>
+                                    </StackPanel>
+
+                                    <Button.Flyout>
+                                        <controls:FilterFlyout
+                                            AreOpenCloseAnimationsEnabled="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
+                                            CollectionSelectedCommand="{x:Bind CollectionSelectedCommand}"
+                                            FilterCommand="{x:Bind FilterCommand}"
+                                            IsStandalone="{x:Bind ViewModel.IsSecondaryView}" />
+                                    </Button.Flyout>
+                                </controls:UXButton>
+
+                                <controls:UXButton
+                                    x:Name="SecondaryHeader"
+                                    x:Load="False"
+                                    Grid.Column="1"
+                                    MinHeight="26"
+                                    Margin="0,0,0,0"
+                                    Padding="12 0"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="{Binding ElementName=FontListFilter, Path=VerticalAlignment}"
+                                    HorizontalContentAlignment="Left"
+                                    VerticalContentAlignment="Center"
+                                    Click="{x:Bind ViewModel.OpenSourceFolder}"
+                                    IsHintVisible="False"
+                                    Style="{StaticResource TransparentHintButton}">
+
+                                    <StackPanel
+                                        Margin="0 -4"
+                                        VerticalAlignment="Center"
+                                        Orientation="Vertical">
+                                        <TextBlock
+                                            x:Name="GroupLabel2"
+                                            OpticalMarginAlignment="TrimSideBearings"
+                                            Style="{StaticResource FontFilterTitleStyle}"
+                                            Text="{x:Bind ViewModel.Folder.Source.Name, Mode=OneWay, Converter={StaticResource FontSelectorTitleConverter}}"
+                                            TextLineBounds="Tight"
+                                            TextTrimming="CharacterEllipsis"
+                                            TextWrapping="NoWrap"
+                                            d:Text="{core:Localizer Key=OptionAllFonts/Text}" />
+                                        <Border Opacity="0.5">
+                                            <TextBlock
+                                                x:Name="InlineLabelCount2"
+                                                Grid.Row="0"
+                                                Margin="{Binding ElementName=InlineLabelCount, Path=Margin}"
+                                                FontSize="{Binding ElementName=InlineLabelCount, Path=FontSize}"
+                                                FontWeight="{Binding ElementName=InlineLabelCount, Path=FontWeight}"
+                                                OpticalMarginAlignment="TrimSideBearings"
+                                                Style="{StaticResource StatusBarTextStyle}"
+                                                Text="{x:Bind UpdateFontCountLabel(ViewModel.FontList, InlineLabelCount.IsHitTestVisible), Mode=OneWay}"
+                                                TextLineBounds="Tight"
+                                                Visibility="{Binding ElementName=InlineLabelCount, Path=Visibility}"
+                                                d:Text="123 Font Families" />
+                                        </Border>
+                                    </StackPanel>
+                                </controls:UXButton>
 
                             </Grid>
-                        </Grid>
 
-                        <AutoSuggestBox
-                            x:Name="FontListSearchBox"
-                            x:Uid="FontListSearchBox"
-                            Grid.Row="2"
-                            Margin="0 6 0 0"
-                            core:Properties.UseStandardReposition="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
-                            IsEnabled="{x:Bind ViewModel.CanFilter, Mode=OneWay}"
-                            Text="{Binding FontSearch, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                            TextBoxStyle="{StaticResource FontAutoSuggestBoxTextBoxStyle}"
-                            d:PlaceholderText="{core:Localizer Key=FontListSearchBox/PlaceholderText}" />
+                            <!--  Font List Grid  -->
+                            <Grid
+                                x:Name="FontListGrid"
+                                Grid.Row="2"
+                                Loading="FontListGrid_Loading">
 
-                        <Grid
-                            x:Name="FontHelpBlock"
-                            x:Load="False"
-                            Grid.Row="3"
-                            core:Properties.ClipToBounds="True"
-                            core:Properties.UseStandardReposition="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
-                            Opacity="0.7"
-                            Visibility="Collapsed"
-                            d:Visibility="Collapsed">
-                            <TextBlock
-                                x:Name="ImportFontHelpBlock"
-                                x:Uid="ImportFontHelpBlock"
-                                Margin="12"
-                                Loading="{x:Bind helpers:CompositionFactory.SetStandardEntrance}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                d:Text="{core:Localizer Key=ImportFontHelpBlock/Text}" />
-                            <TextBlock
-                                x:Name="SearchFontHelpBlock"
-                                x:Uid="SearchFontHelpBlock"
-                                Margin="12"
-                                Loading="{x:Bind helpers:CompositionFactory.SetStandardEntrance}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Visibility="Collapsed"
-                                d:Text="{core:Localizer Key=SearchFontHelpBlock/Text}"
-                                d:Visibility="Collapsed" />
-                            <TextBlock
-                                x:Name="CollectionFontHelpBlock"
-                                x:Uid="CollectionFontHelpBlock"
-                                Margin="12"
-                                Loading="{x:Bind helpers:CompositionFactory.SetStandardEntrance}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Visibility="Collapsed"
-                                d:Text="{core:Localizer Key=CollectionFontHelpBlock/Text}"
-                                d:Visibility="Collapsed" />
-                        </Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
 
-                        <Border Grid.Row="3" Style="{StaticResource FontListStyle}">
-                            <SemanticZoom x:Name="FontsSemanticZoom" ViewChangeStarted="FontsSemanticZoom_ViewChangeStarted">
-                                <SemanticZoom.ZoomedInView>
-                                    <controls:ExtendedListView
-                                        x:Name="LstFontFamily"
-                                        core:Properties.ItemContainerBackgroundTransition="{StaticResource BackgroundTransition}"
-                                        core:Properties.ToolTipPlacement="Bottom"
-                                        ContainerContentChanging="LstFontFamily_ContainerContentChanging"
-                                        FontSize="{x:Bind FontListFontSize, Mode=OneWay}"
-                                        IsItemClickEnabled="False"
-                                        IsSwipeEnabled="False"
-                                        ItemContainerTransitions="{StaticResource NoTransitions}"
-                                        ItemTemplate="{StaticResource FontListItemTemplate}"
-                                        ItemsSource="{Binding Source={StaticResource GroupedFontList}}"
-                                        SelectedValuePath="Name"
-                                        SelectionChanged="LstFontFamily_SelectionChanged"
-                                        SelectionMode="Single"
-                                        ShowsScrollingPlaceholders="False">
-                                        <core:Properties.ZoomHelper>
-                                            <helpers:ZoomHelper ZoomInRequested="{x:Bind helpers:ResourceHelper.AppSettings.IncreaseFontListSize}" ZoomOutRequested="{x:Bind helpers:ResourceHelper.AppSettings.DecreaseFontListSize}" />
-                                        </core:Properties.ZoomHelper>
-                                        <ListViewBase.GroupStyle>
-                                            <GroupStyle
-                                                HeaderContainerStyle="{ThemeResource FontListHeaderItem}"
-                                                HeaderTemplate="{StaticResource FontListGroupHeaderTemplate}"
-                                                HidesIfEmpty="True" />
-                                        </ListViewBase.GroupStyle>
-                                        <d:ListView.Items>
-                                            <ListViewItem>
-                                                <Grid ColumnSpacing="12">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="192" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock
-                                                        Padding="5"
-                                                        VerticalAlignment="Center"
-                                                        FontFamily="Arial"
-                                                        Text="Arial" />
-                                                    <TextBlock
-                                                        Grid.Column="1"
-                                                        Padding="5"
-                                                        HorizontalAlignment="Right"
-                                                        VerticalAlignment="Center"
-                                                        Opacity="0.5"
-                                                        Text="14" />
-                                                </Grid>
-                                            </ListViewItem>
-                                            <ListViewItem>
-                                                <Grid ColumnSpacing="12">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="192" />
-                                                        <ColumnDefinition Width="Auto" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock
-                                                        Padding="5"
-                                                        VerticalAlignment="Center"
-                                                        FontFamily="Bahnschrift"
-                                                        Text="Bahnschrift" />
-                                                    <TextBlock
-                                                        Grid.Column="1"
-                                                        Padding="5"
-                                                        HorizontalAlignment="Right"
-                                                        VerticalAlignment="Center"
-                                                        Opacity="0.5"
-                                                        Text="30" />
-                                                </Grid>
-                                            </ListViewItem>
-                                        </d:ListView.Items>
-                                    </controls:ExtendedListView>
-                                </SemanticZoom.ZoomedInView>
-                                <SemanticZoom.ZoomedOutView>
-                                    <controls:ExtendedGridView
-                                        x:Name="ZoomGridView"
-                                        x:Load="False"
+                                <!--  User Collection Control Panel  -->
+                                <Grid
+                                    x:Name="CollectionControlRow"
+                                    Grid.Row="0"
+                                    Height="48"
+                                    Visibility="{x:Bind core:Converters.IsNotNullToVis(ViewModel.SelectedCollection), Mode=OneWay, FallbackValue=Collapsed}">
+                                    <Border x:Name="CollectionControlBackground" Background="{ThemeResource DefaultAcrylicBrush}" />
+                                    <wct:WrapPanel
+                                        x:Name="CollectionControlItems"
+                                        Padding="0,0"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
-                                        ItemContainerStyle="{StaticResource FontListGridViewItemStyle}"
-                                        ItemsSource="{Binding CollectionGroups, Source={StaticResource GroupedFontList}}"
-                                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                        ScrollViewer.HorizontalScrollMode="Disabled"
-                                        ScrollViewer.IsHorizontalRailEnabled="False"
-                                        ScrollViewer.IsVerticalRailEnabled="True"
-                                        ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                        ScrollViewer.VerticalScrollMode="Enabled">
-                                        <ListViewBase.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border Width="64" Height="64">
-                                                    <TextBlock
-                                                        x:Name="Text"
+                                        HorizontalSpacing="12"
+                                        Orientation="Horizontal"
+                                        VerticalSpacing="4">
+                                        <Panel.Resources>
+                                            <Style BasedOn="{StaticResource MapInfoButtonStyle}" TargetType="controls:UXButton">
+                                                <Setter Property="Height" Value="40" />
+                                                <Setter Property="VerticalAlignment" Value="Stretch" />
+                                                <Setter Property="helpers:FluentAnimation.PointerOver" Value="FluentContentPresenter" />
+                                                <Setter Property="helpers:FluentAnimation.PointerOverOffset" Value="-2" />
+                                                <Setter Property="Foreground" Value="{ThemeResource AppBarItemForegroundThemeBrush}" />
+                                                <Setter Property="ToolTipService.Placement" Value="Bottom" />
+                                            </Style>
+                                        </Panel.Resources>
+                                        <controls:UXButton
+                                            x:Name="RenameButton"
+                                            x:Uid="EditCollectionButton"
+                                            Click="RenameFontCollection_Click"
+                                            d:Label="{core:Localizer Key=EditCollectionButton/Label}"
+                                            d:ToolTipService.ToolTip="{core:Localizer Key=EditCollectionButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
+                                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8AC;" />
+                                        </controls:UXButton>
+                                        <controls:UXButton
+                                            x:Uid="DeleteCollectionButton"
+                                            Click="DeleteCollection_Click"
+                                            d:Label="{core:Localizer Key=DeleteCollectionButton/Label}"
+                                            d:ToolTipService.ToolTip="{core:Localizer Key=DeleteCollectionButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
+                                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE74D;" />
+                                        </controls:UXButton>
+                                        <controls:UXButton
+                                            x:Name="CollectionExportButton"
+                                            x:Uid="CollectionExportButton"
+                                            IsEnabled="{x:Bind core:Converters.TrueTrue(ViewModel.HasFonts, ViewModel.IsCollectionExportEnabled), Mode=OneWay}"
+                                            d:Label="{core:Localizer Key=CollectionExportButton/Label}"
+                                            d:ToolTipService.ToolTip="{core:Localizer Key=CollectionExportButton/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
+                                            <Button.Flyout>
+                                                <MenuFlyout
+                                                    AreOpenCloseAnimationsEnabled="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
+                                                    MenuFlyoutPresenterStyle="{StaticResource DefaultFlyoutStyle}"
+                                                    Placement="Bottom">
+                                                    <MenuFlyoutItem x:Uid="CollectionExportHeader" Style="{StaticResource MenuFlyoutItemReadOnlyHeaderStyle}" />
+                                                    <MenuFlyoutItem
+                                                        x:Uid="CollectionExportFolder"
+                                                        Click="{x:Bind ViewModel.ExportAsFolder}"
+                                                        Style="{StaticResource ThemeMenuFlyoutItemStyle}"
+                                                        d:Text="{core:Localizer Key=CollectionExportFolder/Text}" />
+                                                    <MenuFlyoutItem
+                                                        x:Uid="CollectionExportZip"
+                                                        Click="{x:Bind ViewModel.ExportAsZip}"
+                                                        Style="{StaticResource ThemeMenuFlyoutItemStyle}"
+                                                        d:Text="{core:Localizer Key=CollectionExportZip/Text}" />
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                            <Grid>
+                                                <StackPanel
+                                                    Spacing="4"
+                                                    Visibility="{x:Bind core:Converters.FalseToVis(ViewModel.IsCollectionExportEnabled), Mode=OneWay}"
+                                                    d:Visibility="Collapsed">
+                                                    <muxc:ProgressRing
+                                                        Width="16"
+                                                        Height="16"
                                                         HorizontalAlignment="Center"
                                                         VerticalAlignment="Center"
-                                                        FontSize="32"
-                                                        FontWeight="Bold"
-                                                        Opacity="{Binding Group.Count, Converter={StaticResource ZoomBackgroundConverter}}"
-                                                        Text="{Binding Group.Key}" />
-                                                </Border>
-                                            </DataTemplate>
-                                        </ListViewBase.ItemTemplate>
-                                    </controls:ExtendedGridView>
-                                </SemanticZoom.ZoomedOutView>
-                            </SemanticZoom>
+                                                        IsActive="{x:Bind core:Converters.False(ViewModel.IsCollectionExportEnabled), Mode=OneWay}" />
+                                                    <TextBlock
+                                                        HorizontalAlignment="Center"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="11"
+                                                        IsTextScaleFactorEnabled="False"
+                                                        Opacity="0.7"
+                                                        OpticalMarginAlignment="TrimSideBearings"
+                                                        Text="{x:Bind ViewModel.CollectionExportProgress, Mode=OneWay}"
+                                                        TextAlignment="Center"
+                                                        TextLineBounds="Tight"
+                                                        d:Text="50%" />
+                                                </StackPanel>
+                                                <Path
+                                                    Height="16"
+                                                    Data="F1 M 38.613281 -43.886719 L 47.167969 -52.500000 L 0.000000 -52.500000 L 0.000000 -60.000000 L 47.167969 -60.000000 L 38.613281 -68.613281 L 43.886719 -73.886719 L 61.523438 -56.250000 L 43.886719 -38.613281 Z M 62.167969 -112.500000 L 120.000000 -112.500000 L 120.000000 -22.500000 L 0.000000 -22.500000 L 0.000000 -45.000000 L 7.500000 -45.000000 L 7.500000 -30.000000 L 112.500000 -30.000000 L 112.500000 -75.000000 L 62.167969 -75.000000 L 47.167969 -90.000000 L 7.500000 -90.000000 L 7.500000 -67.500000 L 0.000000 -67.500000 L 0.000000 -97.500000 L 47.167969 -97.500000 Z M 112.500000 -82.500000 L 112.500000 -105.000000 L 65.332031 -105.000000 L 54.023438 -93.750000 L 65.332031 -82.500000 Z "
+                                                    Fill="{Binding ElementName=CollectionExportButton, Path=Foreground}"
+                                                    Stretch="Uniform"
+                                                    Visibility="{x:Bind ViewModel.IsCollectionExportEnabled, Mode=OneWay}" />
+                                            </Grid>
 
-                        </Border>
+                                        </controls:UXButton>
+                                        <controls:UXButton
+                                            Click="CollectionCompareButton_Click"
+                                            IsEnabled="{x:Bind ViewModel.HasFonts, Mode=OneWay}"
+                                            Label="{core:Localizer Key='CompareShortLabel'}"
+                                            ToolTipService.ToolTip="{core:Localizer Key='CompareFontsTitle/Text'}"
+                                            d:Label="Compare Fonts">
+                                            <FontIcon
+                                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                FontSize="16"
+                                                Glyph="&#xE8F1;" />
+                                        </controls:UXButton>
+                                    </wct:WrapPanel>
+                                </Grid>
 
-                    </Grid>
+                                <!--  Font List Refresh Grid  -->
+                                <Grid
+                                    x:Name="CollectionRefreshRow"
+                                    Grid.Row="1"
+                                    Visibility="{x:Bind ViewModel.IsFontSetExpired, Mode=OneWay, FallbackValue=Collapsed}"
+                                    d:Visibility="Visible">
+                                    <Border Background="{StaticResource SystemControlAccentDark1AcrylicElementAccentDark1Brush}" />
 
-                    <!--  Pane Footer  -->
-                    <Grid
-                        Grid.Row="3"
-                        Height="32"
-                        Background="{x:Bind PaneRoot.Background, Mode=OneWay}">
-                        <controls:LabelButton
-                            x:Name="FontCompareButton"
-                            HorizontalAlignment="Left"
-                            VerticalAlignment="Stretch"
-                            core:Properties.ToolTip="{core:Localizer Key='CompareFontsTitle/Text'}"
-                            Click="FontCompareButton_Click">
-                            <controls:LabelButton.IconContent>
-                                <FontIcon
-                                    Width="45"
-                                    MinHeight="12"
-                                    VerticalAlignment="Center"
-                                    core:Properties.ThemeIcon="CompareFonts"
-                                    FontSize="14" />
-                            </controls:LabelButton.IconContent>
-                            <TextBlock
-                                x:Uid="CompareFontsTitle"
-                                Margin="0 0 12 0"
-                                VerticalAlignment="Center"
-                                FontSize="13.333" />
-                        </controls:LabelButton>
+                                    <Grid
+                                        ColumnSpacing="12"
+                                        Margin="12 4"
+                                        RequestedTheme="Dark">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
 
-                        <!--<AppBarButton
+                                        <Grid.Resources>
+                                            <x:Double x:Key="AppBarThemeMinHeight">10</x:Double>
+                                        </Grid.Resources>
+
+                                        <TextBlock
+                                            x:Uid="SystemFontsExpiredMessage"
+                                            Margin="0 -2 0 0"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            d:Text="{core:Localizer Key=SystemFontsExpiredMessage/Text}" />
+
+                                        <AppBarButton
+                                            Grid.Column="1"
+                                            Width="40"
+                                            Height="40"
+                                            VerticalAlignment="Center"
+                                            Click="{x:Bind ViewModel.ReloadFontSet}"
+                                            Icon="Refresh"
+                                            Style="{StaticResource AppBarButtonRevealStyle}"
+                                            ToolTipService.Placement="Bottom" />
+
+                                    </Grid>
+                                </Grid>
+
+                                <AutoSuggestBox
+                                    x:Name="FontListSearchBox"
+                                    x:Uid="FontListSearchBox"
+                                    Grid.Row="2"
+                                    Margin="0 6 0 0"
+                                    core:Properties.UseStandardReposition="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
+                                    IsEnabled="{x:Bind ViewModel.CanFilter, Mode=OneWay}"
+                                    Text="{Binding FontSearch, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                    TextBoxStyle="{StaticResource FontAutoSuggestBoxTextBoxStyle}"
+                                    d:PlaceholderText="{core:Localizer Key=FontListSearchBox/PlaceholderText}" />
+
+                                <Grid
+                                    x:Name="FontHelpBlock"
+                                    x:Load="False"
+                                    Grid.Row="3"
+                                    core:Properties.ClipToBounds="True"
+                                    core:Properties.UseStandardReposition="{x:Bind ViewModel.AllowAnimation, Mode=OneWay}"
+                                    Opacity="0.7"
+                                    Visibility="Collapsed"
+                                    d:Visibility="Collapsed">
+                                    <TextBlock
+                                        x:Name="ImportFontHelpBlock"
+                                        x:Uid="ImportFontHelpBlock"
+                                        Margin="12"
+                                        Loading="{x:Bind helpers:CompositionFactory.SetStandardEntrance}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        d:Text="{core:Localizer Key=ImportFontHelpBlock/Text}" />
+                                    <TextBlock
+                                        x:Name="SearchFontHelpBlock"
+                                        x:Uid="SearchFontHelpBlock"
+                                        Margin="12"
+                                        Loading="{x:Bind helpers:CompositionFactory.SetStandardEntrance}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Visibility="Collapsed"
+                                        d:Text="{core:Localizer Key=SearchFontHelpBlock/Text}"
+                                        d:Visibility="Collapsed" />
+                                    <TextBlock
+                                        x:Name="CollectionFontHelpBlock"
+                                        x:Uid="CollectionFontHelpBlock"
+                                        Margin="12"
+                                        Loading="{x:Bind helpers:CompositionFactory.SetStandardEntrance}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Visibility="Collapsed"
+                                        d:Text="{core:Localizer Key=CollectionFontHelpBlock/Text}"
+                                        d:Visibility="Collapsed" />
+                                </Grid>
+
+                                <Border Grid.Row="3" Style="{StaticResource FontListStyle}">
+                                    <SemanticZoom x:Name="FontsSemanticZoom" ViewChangeStarted="FontsSemanticZoom_ViewChangeStarted">
+                                        <SemanticZoom.ZoomedInView>
+                                            <controls:ExtendedListView
+                                                x:Name="LstFontFamily"
+                                                core:Properties.ItemContainerBackgroundTransition="{StaticResource BackgroundTransition}"
+                                                core:Properties.ToolTipPlacement="Bottom"
+                                                core:Properties.ToolTipTemplate="{Binding ElementName=SplitViewShim, Path=FontListToolTipTemplate}"
+                                                ContainerContentChanging="LstFontFamily_ContainerContentChanging"
+                                                FontSize="{x:Bind FontListFontSize, Mode=OneWay}"
+                                                IsItemClickEnabled="False"
+                                                IsSwipeEnabled="False"
+                                                ItemContainerTransitions="{StaticResource NoTransitions}"
+                                                ItemTemplate="{StaticResource FontListItemTemplate}"
+                                                ItemsSource="{Binding Source={StaticResource GroupedFontList}}"
+                                                SelectedValuePath="Name"
+                                                SelectionChanged="LstFontFamily_SelectionChanged"
+                                                SelectionMode="Single"
+                                                ShowsScrollingPlaceholders="False">
+                                                <core:Properties.ZoomHelper>
+                                                    <helpers:ZoomHelper ZoomInRequested="{x:Bind helpers:ResourceHelper.AppSettings.IncreaseFontListSize}" ZoomOutRequested="{x:Bind helpers:ResourceHelper.AppSettings.DecreaseFontListSize}" />
+                                                </core:Properties.ZoomHelper>
+                                                <ListViewBase.GroupStyle>
+                                                    <GroupStyle
+                                                        HeaderContainerStyle="{ThemeResource FontListHeaderItem}"
+                                                        HeaderTemplate="{StaticResource FontListGroupHeaderTemplate}"
+                                                        HidesIfEmpty="True" />
+                                                </ListViewBase.GroupStyle>
+                                                <d:ListView.Items>
+                                                    <ListViewItem>
+                                                        <Grid ColumnSpacing="12">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="192" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock
+                                                                Padding="5"
+                                                                VerticalAlignment="Center"
+                                                                FontFamily="Arial"
+                                                                Text="Arial" />
+                                                            <TextBlock
+                                                                Grid.Column="1"
+                                                                Padding="5"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Center"
+                                                                Opacity="0.5"
+                                                                Text="14" />
+                                                        </Grid>
+                                                    </ListViewItem>
+                                                    <ListViewItem>
+                                                        <Grid ColumnSpacing="12">
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="192" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock
+                                                                Padding="5"
+                                                                VerticalAlignment="Center"
+                                                                FontFamily="Bahnschrift"
+                                                                Text="Bahnschrift" />
+                                                            <TextBlock
+                                                                Grid.Column="1"
+                                                                Padding="5"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Center"
+                                                                Opacity="0.5"
+                                                                Text="30" />
+                                                        </Grid>
+                                                    </ListViewItem>
+                                                </d:ListView.Items>
+                                            </controls:ExtendedListView>
+                                        </SemanticZoom.ZoomedInView>
+                                        <SemanticZoom.ZoomedOutView>
+                                            <controls:ExtendedGridView
+                                                x:Name="ZoomGridView"
+                                                x:Load="False"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                ItemContainerStyle="{StaticResource FontListGridViewItemStyle}"
+                                                ItemsSource="{Binding CollectionGroups, Source={StaticResource GroupedFontList}}"
+                                                ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                                ScrollViewer.HorizontalScrollMode="Disabled"
+                                                ScrollViewer.IsHorizontalRailEnabled="False"
+                                                ScrollViewer.IsVerticalRailEnabled="True"
+                                                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                ScrollViewer.VerticalScrollMode="Enabled">
+                                                <ListViewBase.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Width="64" Height="64">
+                                                            <TextBlock
+                                                                x:Name="Text"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center"
+                                                                FontSize="32"
+                                                                FontWeight="Bold"
+                                                                Opacity="{Binding Group.Count, Converter={StaticResource ZoomBackgroundConverter}}"
+                                                                Text="{Binding Group.Key}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ListViewBase.ItemTemplate>
+                                            </controls:ExtendedGridView>
+                                        </SemanticZoom.ZoomedOutView>
+                                    </SemanticZoom>
+
+                                </Border>
+
+                            </Grid>
+
+                            <!--  Pane Footer  -->
+                            <Grid
+                                Grid.Row="3"
+                                Height="32"
+                                Background="{x:Bind PaneRoot.Background, Mode=OneWay}">
+                                <controls:LabelButton
+                                    x:Name="FontCompareButton"
+                                    x:Load="{x:Bind False(ViewModel.Settings.UseMenuNavigationBar), Mode=OneWay}"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Stretch"
+                                    core:Properties.ToolTip="{core:Localizer Key='CompareFontsTitle/Text'}"
+                                    Click="FontCompareButton_Click">
+                                    <controls:LabelButton.IconContent>
+                                        <FontIcon
+                                            Width="45"
+                                            MinHeight="12"
+                                            VerticalAlignment="Center"
+                                            core:Properties.ThemeIcon="CompareFonts"
+                                            FontSize="14" />
+                                    </controls:LabelButton.IconContent>
+                                    <TextBlock
+                                        x:Uid="CompareFontsTitle"
+                                        Margin="0 0 12 0"
+                                        VerticalAlignment="Center"
+                                        FontSize="13.333" />
+                                </controls:LabelButton>
+
+                                <!--<AppBarButton
                             Grid.Column="1"
                             Width="45"
                             BorderThickness="0">
-                        -->
-                        <!--<FontIcon
+                                -->
+                                <!--<FontIcon
                                 FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                 FontSize="16"
                                 Glyph="&#xE8F1;" />-->
-                        <!--
+                                <!--
                         </AppBarButton>-->
 
-                        <controls:UXButton
-                            x:Name="TitleHidePaneButton"
-                            x:Uid="BtnHidePane"
-                            Grid.Column="1"
-                            Width="45"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Stretch"
-                            Click="TogglePane_Click"
-                            Style="{StaticResource DefaultThemeAppBarButtonStyle}">
-                            <FontIcon core:Properties.ThemeIcon="ClosePane" FontSize="18" />
-                        </controls:UXButton>
-
-                        <controls:UXButton
-                            x:Name="TitleShowPaneButton"
-                            x:Uid="BtnShowPane"
-                            Grid.Column="1"
-                            Width="45"
-                            HorizontalAlignment="Right"
-                            VerticalAlignment="Stretch"
-                            Click="TogglePane_Click"
-                            Style="{StaticResource DefaultThemeAppBarButtonStyle}"
-                            Visibility="Collapsed">
-                            <FontIcon
-                                FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                FontSize="18"
-                                Glyph="&#xE89F;" />
-                        </controls:UXButton>
-
-                    </Grid>
-
-                </Grid>
-            </SplitView.Pane>
-
-            <!--  FontMap Grid  -->
-            <Grid x:Name="SplitViewContentRoot" Loading="Grid_Loading">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="2" d:Height="0" />
-                    <RowDefinition Height="Auto" d:Height="32" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition x:Name="CollapsedTabColumn" Width="0" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="{x:Bind TitleBar.TemplateSettings.RightColumnWidth, Mode=OneWay, FallbackValue=0}" d:Width="150" />
-                </Grid.ColumnDefinitions>
-
-                <Rectangle
-                    x:Name="NoTabsTitleBarSpacer"
-                    x:Load="{x:Bind core:Converters.False(helpers:ResourceHelper.SupportsTabs), FallbackValue=False}"
-                    Grid.Row="1"
-                    Height="{x:Bind TitleBar.TemplateSettings.Height, Mode=OneWay}"
-                    Margin="0 0 0 -8" />
-
-                <Border
-                    x:Name="FontsTabContainer"
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    Margin="6 0 0 0">
-                    <controls:ExtendedTabView
-                        x:Name="FontsTabBar"
-                        x:Load="False"
-                        x:FieldModifier="public"
-                        core:Properties.ChildrenTransitions="{x:Bind GetRepositionCollection(ViewModel.AllowAnimation), Mode=OneWay}"
-                        core:Properties.IsTabOpenAnimationEnabled="True"
-                        core:Properties.RequireOpenTab="True"
-                        core:Properties.ToolTipTemplate="{StaticResource FontListItemToolTipTemplate}"
-                        AddTabButtonClick="FontMapContainer_AddTabButtonClick"
-                        AllowDropTabs="True"
-                        Background="{x:Null}"
-                        CanDragTabs="True"
-                        IsExpandedChanged="FontsTabBar_IsExpandedChanged"
-                        Loaded="FontsTabBar_Loaded"
-                        SelectedIndex="{x:Bind ViewModel.TabIndex, Mode=TwoWay}"
-                        Style="{StaticResource TabViewStyle}"
-                        TabCloseRequested="FontMapContainer_TabCloseRequested"
-                        TabDroppedOutside="FontsTabBar_TabDroppedOutside"
-                        TabItemsSource="{x:Bind ViewModel.Fonts}"
-                        Visibility="Collapsed"
-                        d:Visibility="Visible">
-                        <controls:ExtendedTabView.TabItemTemplate>
-                            <DataTemplate x:DataType="vm:FontItem" x:DefaultBindMode="OneWay">
-                                <muxc:TabViewItem
-                                    core:Properties.IsCompact="{x:Bind IsCompact}"
-                                    core:Properties.TargetContextFlyout="{StaticResource TabContextMenu}"
-                                    DoubleTapped="TabViewItem_DoubleTapped"
-                                    IsDoubleTapEnabled="True"
-                                    Tag="{Binding ElementName=FontsTabBar, Path=DataContext.AllowFluentAnimation}">
-                                    <muxc:TabViewItem.Header>
-                                        <Grid ColumnSpacing="8">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="12" />
-                                                <ColumnDefinition Width="*" />
-                                            </Grid.ColumnDefinitions>
-
-                                            <FontIcon
-                                                x:Name="CharMapIcon"
-                                                x:Load="{x:Bind IsCharMap}"
-                                                Margin="0 2 0 0"
-                                                core:Properties.ThemeIcon="CharacterMapView"
-                                                FontSize="12" />
-
-                                            <FontIcon
-                                                x:Name="TypeRampIcon"
-                                                x:Load="{x:Bind IsTypeRamp}"
-                                                Margin="0 2 0 0"
-                                                core:Properties.ThemeIcon="TypeRampView"
-                                                FontSize="11" />
-
-                                            <FontIcon
-                                                x:Name="GlyphMapIcon"
-                                                x:Load="{x:Bind IsGlyphMap}"
-                                                Margin="0 2 0 0"
-                                                core:Properties.ThemeIcon="GlyphMapView"
-                                                FontSize="11" />
-
-                                            <FontIcon
-                                                x:Name="LigatureMapIcon"
-                                                x:Load="{x:Bind IsLigatures}"
-                                                Margin="0 2 0 0"
-                                                core:Properties.ThemeIcon="GlyphMapView"
-                                                FontFamily="{StaticResource ContentControlThemeFontFamily}"
-                                                FontSize="11"
-                                                Glyph="ffi"
-                                                Typography.ContextualLigatures="True"
-                                                Typography.DiscretionaryLigatures="True" />
-
-                                            <TextBlock
-                                                x:Name="TitleText"
-                                                x:Load="{x:Bind core:Converters.False(IsCompact)}"
-                                                Grid.Column="1"
-                                                Margin="0 0 0 0"
-                                                VerticalAlignment="Center"
-                                                IsHitTestVisible="False"
-                                                IsTextScaleFactorEnabled="False"
-                                                TextLineBounds="Tight"
-                                                TextTrimming="CharacterEllipsis">
-                                                <Run FontFamily="{x:Bind core:Converters.GetPreviewFontSource(Font.DefaultFace), FallbackValue='Segoe UI', TargetNullValue='Segoe UI'}" Text="{x:Bind Font.Name}" />
-                                                <Run />
-                                                <Run
-                                                    FontFamily="{ThemeResource ContentControlThemeFontFamily}"
-                                                    FontSize="11.333"
-                                                    Foreground="{ThemeResource TextFillColorTertiary}"
-                                                    Text="{x:Bind SubTitle}" />
-                                            </TextBlock>
-                                        </Grid>
-                                    </muxc:TabViewItem.Header>
-                                    <core:Properties.Content>
-                                        <TextBlock
-                                            core:Properties.PreviewStringTrigger="{x:Bind Font.DefaultFace}"
-                                            FontFamily="{Binding Font.DefaultFace.Source}"
-                                            FontSize="18"
-                                            FontStretch="{Binding Font.DefaultFace.DirectWriteProperties.Stretch}"
-                                            FontStyle="{Binding Font.DefaultFace.DirectWriteProperties.Style}"
-                                            FontWeight="{Binding Font.DefaultFace.DirectWriteProperties.Weight}"
-                                            TextTrimming="CharacterEllipsis"
-                                            TextWrapping="Wrap" />
-                                    </core:Properties.Content>
-                                </muxc:TabViewItem>
-                            </DataTemplate>
-                        </controls:ExtendedTabView.TabItemTemplate>
-                    </controls:ExtendedTabView>
-
-                </Border>
-
-                <Border
-                    x:Name="TabBorder"
-                    x:Load="False"
-                    Grid.Row="2"
-                    Grid.ColumnSpan="3"
-                    Margin="0 0 0 -80"
-                    helpers:CompositionFactory.UseSynchronisedReposition="True"
-                    Background="{ThemeResource TopCardBrush}"
-                    BackgroundTransition="{StaticResource RootBackgroundTransition}"
-                    BorderBrush="{ThemeResource TabViewSelectedItemBorderBrush}"
-                    BorderThickness="1 0 0 0"
-                    CornerRadius="6 6 0 0" />
-
-                <views:FontMapView
-                    x:Name="FontMap"
-                    Grid.Row="2"
-                    Grid.ColumnSpan="3"
-                    HorizontalAlignment="Stretch"
-                    helpers:CompositionFactory.UseSynchronisedReposition="True"
-                    Font="{x:Bind ViewModel.CurrentFont, Mode=OneWay}">
-                    <views:FontMapView.TitleRightContent>
-                        <Border MinHeight="45">
-                            <Border Visibility="{x:Bind core:Converters.FalseToVis(ViewModel.IsSecondaryView)}">
                                 <controls:UXButton
-                                    x:Name="BtnSettings"
+                                    x:Name="TitleHidePaneButton"
+                                    x:Uid="BtnHidePane"
+                                    Grid.Column="1"
                                     Width="45"
-                                    Height="45"
-                                    Margin="-6 0 0 0"
-                                    VerticalAlignment="Center"
-                                    helpers:FluentAnimation.PointerOver="FluentContentPresenter"
-                                    helpers:FluentAnimation.PointerOverOffset="-2"
-                                    helpers:FluentAnimation.UsePointerOver="True"
-                                    AutomationProperties.Name="{core:Localizer Key='SettingsHeader/Text'}"
-                                    Click="BtnSettings_OnClick"
-                                    Foreground="{ThemeResource AppBarItemForegroundThemeBrush}"
-                                    Label="{core:Localizer Key='SettingsHeader/Text'}"
-                                    Style="{StaticResource MapInfoButtonStyle}">
-                                    <ToolTipService.ToolTip>
-                                        <TextBlock x:Uid="SettingsHeader" d:Text="Settings" />
-                                    </ToolTipService.ToolTip>
-                                    <Grid>
-                                        <FontIcon
-                                            x:Name="SettingsButtonIcon"
-                                            x:Load="False"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            core:Properties.ThemeIcon="Settings" />
-                                        <muxc:AnimatedIcon
-                                            x:Name="SettingsButtonAnimatedIcon"
-                                            x:Load="False"
-                                            Height="18"
-                                            muxc:AnimatedIcon.State="{x:Bind BtnSettings.(muxc:AnimatedIcon.State), Mode=OneWay}"
-                                            IsHitTestVisible="False">
-                                            <av:AnimatedSettingsVisualSource />
-                                            <muxc:AnimatedIcon.FallbackIconSource>
-                                                <muxc:FontIconSource
-                                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                                    FontSize="16"
-                                                    Glyph="{core:ThemeIconGlyph Icon=Settings}" />
-                                            </muxc:AnimatedIcon.FallbackIconSource>
-                                        </muxc:AnimatedIcon>
-                                    </Grid>
-
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Stretch"
+                                    Click="TogglePane_Click"
+                                    Style="{StaticResource DefaultThemeAppBarButtonStyle}"
+                                    Visibility="{Binding ElementName=SplitViewShim, Path=TitleHidePaneVisibility}">
+                                    <FontIcon core:Properties.ThemeIcon="ClosePane" FontSize="18" />
                                 </controls:UXButton>
-                            </Border>
+
+
+                            </Grid>
+
+                        </Grid>
+                    </SplitView.Pane>
+
+
+
+
+                    <!--  FontMap Grid  -->
+                    <Grid x:Name="SplitViewContentRoot" Loading="Grid_Loading">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="2" d:Height="0" />
+                            <RowDefinition Height="Auto" d:Height="32" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="CollapsedTabColumn" Width="{Binding ElementName=SplitViewShim, Path=CollapsedTabColumnWidth}" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="{x:Bind TitleBar.TemplateSettings.RightColumnWidth, Mode=OneWay, FallbackValue=0}" d:Width="150" />
+                        </Grid.ColumnDefinitions>
+
+
+                        <Button
+                            x:Name="OpenFontPaneButton"
+                            x:Uid="MenuToggle"
+                            Grid.Row="1"
+                            Width="40"
+                            Height="32"
+                            Padding="2 4 0 0"
+                            VerticalAlignment="Bottom"
+                            core:Properties.ClickAnimation="Text"
+                            Click="OpenFontPaneButton_Click"
+                            Content="&#xE8C4;"
+                            CornerRadius="{StaticResource ControlCornerRadius}"
+                            Foreground="{Binding ElementName=TitleButtonsPresenter, Path=Foreground}"
+                            Style="{StaticResource TitleBarButtonStyle}"
+                            Visibility="{Binding ElementName=SplitViewShim, Path=OpenFontPaneButtonVisibility}"
+                            d:ToolTipService.ToolTip="{core:Localizer Key=MenuToggle/[using:Windows.UI.Xaml.Controls]ToolTipService/ToolTip}">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="L" Modifiers="Control" />
+                            </Button.KeyboardAccelerators>
+                        </Button>
+
+                        <Rectangle
+                            x:Name="NoTabsTitleBarSpacer"
+                            x:Load="{x:Bind core:Converters.False(helpers:ResourceHelper.SupportsTabs), FallbackValue=False}"
+                            Grid.Row="1"
+                            Height="{x:Bind TitleBar.TemplateSettings.Height, Mode=OneWay}"
+                            Margin="0 0 0 -8" />
+
+                        <Border
+                            x:Name="FontsTabContainer"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Margin="{Binding ElementName=SplitViewShim, Path=FontsTabContainerMargin}">
+                            <controls:ExtendedTabView
+                                x:Name="FontsTabBar"
+                                x:Load="False"
+                                x:FieldModifier="public"
+                                core:Properties.ChildrenTransitions="{x:Bind GetRepositionCollection(ViewModel.AllowAnimation), Mode=OneWay}"
+                                core:Properties.IsTabOpenAnimationEnabled="True"
+                                core:Properties.RequireOpenTab="True"
+                                core:Properties.ToolTipTemplate="{StaticResource FontListItemToolTipTemplate}"
+                                AddTabButtonClick="FontMapContainer_AddTabButtonClick"
+                                AllowDropTabs="True"
+                                Background="{x:Null}"
+                                CanDragTabs="True"
+                                IsExpandedChanged="FontsTabBar_IsExpandedChanged"
+                                Loaded="FontsTabBar_Loaded"
+                                SelectedIndex="{x:Bind ViewModel.TabIndex, Mode=TwoWay}"
+                                Style="{StaticResource TabViewStyle}"
+                                TabCloseRequested="FontMapContainer_TabCloseRequested"
+                                TabDroppedOutside="FontsTabBar_TabDroppedOutside"
+                                TabItemsSource="{x:Bind ViewModel.Fonts}"
+                                Visibility="Collapsed"
+                                d:Visibility="Visible">
+                                <controls:ExtendedTabView.TabItemTemplate>
+                                    <DataTemplate x:DataType="vm:FontItem" x:DefaultBindMode="OneWay">
+                                        <muxc:TabViewItem
+                                            core:Properties.IsCompact="{x:Bind IsCompact}"
+                                            core:Properties.TargetContextFlyout="{StaticResource TabContextMenu}"
+                                            DoubleTapped="TabViewItem_DoubleTapped"
+                                            IsDoubleTapEnabled="True"
+                                            Tag="{Binding ElementName=FontsTabBar, Path=DataContext.AllowFluentAnimation}">
+                                            <muxc:TabViewItem.Header>
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="12" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <FontIcon
+                                                        x:Name="CharMapIcon"
+                                                        x:Load="{x:Bind IsCharMap, FallbackValue=False}"
+                                                        Margin="0 2 0 0"
+                                                        core:Properties.ThemeIcon="CharacterMapView"
+                                                        FontSize="12" />
+
+                                                    <FontIcon
+                                                        x:Name="TypeRampIcon"
+                                                        x:Load="{x:Bind IsTypeRamp, FallbackValue=False}"
+                                                        Margin="0 2 0 0"
+                                                        core:Properties.ThemeIcon="TypeRampView"
+                                                        FontSize="11" />
+
+                                                    <FontIcon
+                                                        x:Name="GlyphMapIcon"
+                                                        x:Load="{x:Bind IsGlyphMap, FallbackValue=False}"
+                                                        Margin="0 2 0 0"
+                                                        core:Properties.ThemeIcon="GlyphMapView"
+                                                        FontSize="11" />
+
+                                                    <FontIcon
+                                                        x:Name="LigatureMapIcon"
+                                                        x:Load="{x:Bind IsLigatures, FallbackValue=False}"
+                                                        Margin="0 2 0 0"
+                                                        core:Properties.ThemeIcon="LigatureMapView"
+                                                        FontSize="11" />
+
+                                                    <FontIcon
+                                                        x:Name="OpenTypeIcon"
+                                                        x:Load="{x:Bind IsOpenType, FallbackValue=False}"
+                                                        Margin="0 2 0 0"
+                                                        core:Properties.ThemeIcon="OpenTypeView"
+                                                        FontSize="11" />
+
+                                                    <TextBlock
+                                                        x:Name="TitleText"
+                                                        x:Load="{x:Bind core:Converters.False(IsCompact)}"
+                                                        Grid.Column="1"
+                                                        Margin="0 0 0 0"
+                                                        VerticalAlignment="Center"
+                                                        IsHitTestVisible="False"
+                                                        IsTextScaleFactorEnabled="False"
+                                                        TextLineBounds="Tight"
+                                                        TextTrimming="CharacterEllipsis">
+                                                        <Run FontFamily="{x:Bind core:Converters.GetPreviewFontSource(Font.DefaultFace), FallbackValue='Segoe UI', TargetNullValue='Segoe UI'}" Text="{x:Bind Font.Name}" />
+                                                        <Run />
+                                                        <Run
+                                                            FontFamily="{ThemeResource ContentControlThemeFontFamily}"
+                                                            FontSize="11.333"
+                                                            Foreground="{ThemeResource TextFillColorTertiary}"
+                                                            Text="{x:Bind SubTitle}" />
+                                                    </TextBlock>
+                                                </Grid>
+                                            </muxc:TabViewItem.Header>
+                                            <core:Properties.Content>
+                                                <TextBlock
+                                                    core:Properties.PreviewStringTrigger="{x:Bind Font.DefaultFace}"
+                                                    FontFamily="{Binding Font.DefaultFace.Source}"
+                                                    FontSize="18"
+                                                    FontStretch="{Binding Font.DefaultFace.DirectWriteProperties.Stretch}"
+                                                    FontStyle="{Binding Font.DefaultFace.DirectWriteProperties.Style}"
+                                                    FontWeight="{Binding Font.DefaultFace.DirectWriteProperties.Weight}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="Wrap" />
+                                            </core:Properties.Content>
+                                        </muxc:TabViewItem>
+                                    </DataTemplate>
+                                </controls:ExtendedTabView.TabItemTemplate>
+                            </controls:ExtendedTabView>
+
                         </Border>
-                    </views:FontMapView.TitleRightContent>
-                </views:FontMapView>
 
-                <controls:PreviewTip
-                    x:Name="PreviewTip"
-                    Grid.RowSpan="30"
-                    Grid.ColumnSpan="30"
-                    Width="Auto"
-                    MaxWidth="350"
-                    core:Properties.Receiver="{x:Bind FontMap}"
-                    core:Properties.Tag="{x:Bind ViewModel}"
-                    ContentTemplate="{StaticResource FontListToolTipTemplate}"
-                    HorizontalOffset="4"
-                    Style="{StaticResource PreviewTipHighContrastStyle}"
-                    Target="{x:Bind LstFontFamily}"
-                    VerticalOffset="2" />
+                        <Border
+                            x:Name="TabBorder"
+                            x:Load="False"
+                            Grid.Row="2"
+                            Grid.ColumnSpan="3"
+                            Margin="0 0 0 -80"
+                            helpers:CompositionFactory.UseSynchronisedReposition="True"
+                            Background="{ThemeResource TopCardBrush}"
+                            BackgroundTransition="{StaticResource RootBackgroundTransition}"
+                            BorderBrush="{ThemeResource TabViewSelectedItemBorderBrush}"
+                            BorderThickness="1 0 0 0"
+                            CornerRadius="6 6 0 0" />
 
-                <controls:PreviewTip
-                    x:Name="TabPreviewTip"
-                    x:Load="{x:Bind helpers:ResourceHelper.SupportsTabs}"
-                    Grid.Row="2"
-                    Grid.RowSpan="30"
-                    Grid.ColumnSpan="30"
-                    core:Properties.Receiver="{x:Bind FontMap}"
-                    BorderThickness="1 0 1 1"
-                    ContentTemplate="{StaticResource FontListItemToolTipTemplate}"
-                    CornerRadius="0 4 4 4"
-                    HorizontalOffset="7"
-                    Placement="BottomEdgeLeftAligned"
-                    Style="{StaticResource PreviewTipHighContrastStyle}"
-                    Target="{x:Bind FontsTabBar}" />
+                        <views:FontMapView
+                            x:Name="FontMap"
+                            Grid.Row="2"
+                            Grid.ColumnSpan="3"
+                            HorizontalAlignment="Stretch"
+                            helpers:CompositionFactory.UseSynchronisedReposition="True"
+                            Font="{x:Bind ViewModel.CurrentFont, Mode=OneWay}">
+                            <views:FontMapView.TitleRightContent>
+                                <Border MinHeight="45">
+                                    <Border Visibility="{x:Bind core:Converters.FalseToVis(ViewModel.IsSecondaryView)}">
+                                        <controls:UXButton
+                                            x:Name="BtnSettings"
+                                            Width="45"
+                                            Height="45"
+                                            Margin="-6 0 0 0"
+                                            VerticalAlignment="Center"
+                                            helpers:FluentAnimation.PointerOver="FluentContentPresenter"
+                                            helpers:FluentAnimation.PointerOverOffset="-2"
+                                            helpers:FluentAnimation.UsePointerOver="True"
+                                            AutomationProperties.Name="{core:Localizer Key='SettingsHeader/Text'}"
+                                            Click="BtnSettings_OnClick"
+                                            Foreground="{ThemeResource AppBarItemForegroundThemeBrush}"
+                                            Label="{core:Localizer Key='SettingsHeader/Text'}"
+                                            Style="{StaticResource MapInfoButtonStyle}">
+                                            <ToolTipService.ToolTip>
+                                                <TextBlock x:Uid="SettingsHeader" d:Text="Settings" />
+                                            </ToolTipService.ToolTip>
+                                            <Grid>
+                                                <FontIcon
+                                                    x:Name="SettingsButtonIcon"
+                                                    x:Load="False"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    core:Properties.ThemeIcon="Settings" />
+                                                <muxc:AnimatedIcon
+                                                    x:Name="SettingsButtonAnimatedIcon"
+                                                    x:Load="False"
+                                                    Height="18"
+                                                    muxc:AnimatedIcon.State="{x:Bind BtnSettings.(muxc:AnimatedIcon.State), Mode=OneWay}"
+                                                    IsHitTestVisible="False">
+                                                    <av:AnimatedSettingsVisualSource />
+                                                    <muxc:AnimatedIcon.FallbackIconSource>
+                                                        <muxc:FontIconSource
+                                                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                            FontSize="16"
+                                                            Glyph="{core:ThemeIconGlyph Icon=Settings}" />
+                                                    </muxc:AnimatedIcon.FallbackIconSource>
+                                                </muxc:AnimatedIcon>
+                                            </Grid>
 
-            </Grid>
-        </controls:ExtendedSplitView>
+                                        </controls:UXButton>
+                                    </Border>
+                                </Border>
+                            </views:FontMapView.TitleRightContent>
+                        </views:FontMapView>
+
+                        <controls:PreviewTip
+                            x:Name="PreviewTip"
+                            Grid.RowSpan="30"
+                            Grid.ColumnSpan="30"
+                            Width="Auto"
+                            MaxWidth="350"
+                            core:Properties.Receiver="{x:Bind FontMap}"
+                            core:Properties.Tag="{x:Bind ViewModel}"
+                            ContentTemplate="{StaticResource FontListToolTipTemplate}"
+                            HorizontalOffset="4"
+                            IsEnabled="{Binding ElementName=SplitViewShim, Path=IsPaneOpen}"
+                            Style="{StaticResource PreviewTipHighContrastStyle}"
+                            Target="{x:Bind LstFontFamily}"
+                            VerticalOffset="2" />
+
+                        <controls:PreviewTip
+                            x:Name="TabPreviewTip"
+                            x:Load="{x:Bind helpers:ResourceHelper.SupportsTabs}"
+                            Grid.Row="2"
+                            Grid.RowSpan="30"
+                            Grid.ColumnSpan="30"
+                            core:Properties.Receiver="{x:Bind FontMap}"
+                            BorderThickness="1 0 1 1"
+                            ContentTemplate="{StaticResource FontListItemToolTipTemplate}"
+                            CornerRadius="0 4 4 4"
+                            HorizontalOffset="0"
+                            Placement="BottomEdgeLeftAligned"
+                            Style="{StaticResource PreviewTipHighContrastStyle}"
+                            Target="{x:Bind FontsTabBar}" />
+                    </Grid>
+                </controls:ExtendedSplitView>
+
+            </views:MainPresenter>
+
+
+        </Grid>
+
 
         <!--  Print Presenter  -->
         <Border
@@ -1233,13 +1429,20 @@
             d:Visibility="Collapsed" />
 
         <!--  Settings  -->
-        <views:SettingsView
-            x:Name="SettingsView"
-            x:Load="False"
+        <Grid
+            x:Name="SettingsPresenter"
             Grid.RowSpan="3"
             Grid.ColumnSpan="10"
-            TitleBarHeight="{x:Bind TitleBar.TemplateSettings.GridHeight, Mode=OneWay}"
-            Visibility="Collapsed" />
+            core:Properties.UseStandardReposition="True">
+            <views:SettingsView
+                x:Name="SettingsView"
+                x:Load="False"
+                x:FieldModifier="public"
+                Closed="SettingsView_Closed"
+                TitleBarHeight="{x:Bind TitleBar.TemplateSettings.GridHeight, Mode=OneWay}"
+                Visibility="Collapsed" />
+        </Grid>
+
 
         <!--  Startup Exception Root  -->
         <Grid
@@ -1284,6 +1487,71 @@
             <wct:InAppNotification x:Name="DefaultNotification" />
         </Grid>
 
+        <!--<Grid
+            x:Name="VortexRoot"
+            Grid.Row="1"
+            Grid.RowSpan="20"
+            Grid.ColumnSpan="20"
+            d:Visibility="Collapsed">
+            <controls:FontVortexControl
+                x:Name="Vortex"
+                Background="{ThemeResource DefaultPageBackgroundBrush}"
+                Faces="{x:Bind ViewModel.VortexFaces, Mode=OneWay}"
+                SampleText="Thirty quacking ducks just fell off a cliff"
+                Visibility="{x:Bind core:Converters.IsTrue(VortexButton.IsChecked), Mode=OneWay}">
+                <DataTemplate x:DataType="core:CMFontFace">
+                    <controls:SmoothBorder
+                        Width="360"
+                        Height="240"
+                        Background="{ThemeResource ControlSolidFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultSolid}"
+                        BorderThickness="2"
+                        CornerRadius="16"
+                        EnableShadow="True">
+                        <Grid
+                            Padding="8"
+                            core:Properties.GridDefinitions="rAuto r* rAuto rs12"
+                            Background="Transparent">
+                            <TextBlock
+                                FontFamily="{x:Bind DisplaySource, FallbackValue={x:Null}}"
+                                FontSize="80"
+                                FontStretch="{x:Bind DirectWriteProperties.Stretch}"
+                                FontStyle="{x:Bind DirectWriteProperties.Style}"
+                                FontWeight="{x:Bind DirectWriteProperties.Weight}"
+                                IsColorFontEnabled="{x:Bind SupportsColourRendering}"
+                                IsTextScaleFactorEnabled="false"
+                                Text="Abc"
+                                TextLineBounds="TrimToBaseline"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                Grid.Row="1"
+                                FontFamily="{x:Bind DisplaySource, FallbackValue={x:Null}}"
+                                FontSize="38"
+                                FontStretch="{x:Bind DirectWriteProperties.Stretch}"
+                                FontStyle="{x:Bind DirectWriteProperties.Style}"
+                                FontWeight="{x:Bind DirectWriteProperties.Weight}"
+                                IsColorFontEnabled="{x:Bind SupportsColourRendering}"
+                                IsTextScaleFactorEnabled="false"
+                                Text="Thirty quacking ducks just fell off a cliff"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                Grid.Row="2"
+                                FontSize="10.5"
+                                Opacity="0.65"
+                                Text="{x:Bind FullName}" />
+                        </Grid>
+                    </controls:SmoothBorder>
+                </DataTemplate>
+            </controls:FontVortexControl>
+            <ToggleButton
+                x:Name="VortexButton"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Content="VORTEX" />
+        </Grid>-->
+
         <!--  Loading Root  -->
         <Grid
             x:Name="LoadingRoot"
@@ -1321,65 +1589,66 @@
             <VisualStateGroup x:Name="ViewStates">
                 <VisualState x:Name="CompactViewState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.IsPaneOpen" Value="False" />
-                        <Setter Target="SplitView.DisplayMode" Value="Overlay" />
-                        <Setter Target="CollapsedTabColumn.Width" Value="40" />
-                        <Setter Target="FontsTabContainer.Margin" Value="0 0 -24 0" />
-                        <Setter Target="SubMenuButton.Visibility" Value="Visible" />
-                        <Setter Target="MainMenuButton.Visibility" Value="Collapsed" />
-                        <Setter Target="OpenFontPaneButton.Visibility" Value="Visible" />
-                        <Setter Target="TitleHidePaneButton.Visibility" Value="Collapsed" />
-                        <Setter Target="TitleShowPaneButton.Visibility" Value="Collapsed" />
-                        <Setter Target="OverlayPaneRootBackground.Visibility" Value="Visible" />
-                        <Setter Target="PreviewTip.IsEnabled" Value="False" />
-                        <Setter Target="LstFontFamily.(core:Properties.ToolTipTemplate)" Value="{StaticResource FontListToolTipTemplate}" />
+                        <Setter Target="SplitViewShim.IsPaneOpen" Value="False" />
+                        <Setter Target="SplitViewShim.DisplayMode" Value="Overlay" />
+                        <Setter Target="SplitViewShim.CollapsedTabColumnWidth" Value="40" />
+                        <Setter Target="SplitViewShim.FontsTabContainerMargin" Value="0 0 -24 0" />
+                        <!--<Setter Target="SplitViewShim.SubMenuButtonVisibility" Value="Visible" />-->
+                        <Setter Target="MainMenuButton.Visibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.OpenFontPaneButtonVisibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.TitleHidePaneVisibility" Value="Collapsed" />
+                        <Setter Target="SplitViewShim.TitleShowPaneVisibility" Value="Collapsed" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackgroundVisibility" Value="Visible" />
+                        <!--<Setter Target="PreviewTip.IsEnabled" Value="False" />-->
+                        <Setter Target="SplitViewShim.FontListToolTipTemplate" Value="{StaticResource FontListToolTipTemplate}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="CollapsedViewState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.IsPaneOpen" Value="False" />
-                        <Setter Target="SplitView.DisplayMode" Value="Overlay" />
-                        <Setter Target="CollapsedTabColumn.Width" Value="40" />
-                        <Setter Target="FontsTabContainer.Margin" Value="0 0 -12 0" />
-                        <Setter Target="MainMenuButton.Visibility" Value="Collapsed" />
-                        <Setter Target="SubMenuButton.Visibility" Value="Visible" />
-                        <Setter Target="OpenFontPaneButton.Visibility" Value="Visible" />
-                        <Setter Target="TitleHidePaneButton.Visibility" Value="Collapsed" />
-                        <Setter Target="TitleShowPaneButton.Visibility" Value="Visible" />
-                        <Setter Target="OverlayPaneRootBackground.Visibility" Value="Visible" />
-                        <Setter Target="PreviewTip.IsEnabled" Value="False" />
-                        <Setter Target="LstFontFamily.(core:Properties.ToolTipTemplate)" Value="{StaticResource FontListToolTipTemplate}" />
+                        <Setter Target="SplitViewShim.IsPaneOpen" Value="False" />
+                        <Setter Target="SplitViewShim.DisplayMode" Value="Overlay" />
+                        <Setter Target="SplitViewShim.CollapsedTabColumnWidth" Value="40" />
+                        <Setter Target="SplitViewShim.FontsTabContainerMargin" Value="0 0 -12 0" />
+                        <!--<Setter Target="MainMenuButton.Visibility" Value="Collapsed" />-->
+                        <!--<Setter Target="SplitViewShim.SubMenuButtonVisibility" Value="Visible" />-->
+                        <Setter Target="SplitViewShim.OpenFontPaneButtonVisibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.TitleHidePaneVisibility" Value="Collapsed" />
+                        <Setter Target="SplitViewShim.TitleShowPaneVisibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackgroundVisibility" Value="Visible" />
+                        <!--<Setter Target="PreviewTip.IsEnabled" Value="False" />-->
+                        <Setter Target="SplitViewShim.FontListToolTipTemplate" Value="{StaticResource FontListToolTipTemplate}" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="DefaultViewState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.IsPaneOpen" Value="True" />
-                        <Setter Target="SplitView.DisplayMode" Value="Inline" />
-                        <Setter Target="TitleHidePaneButton.Visibility" Value="Visible" />
-                        <Setter Target="TitleShowPaneButton.Visibility" Value="Collapsed" />
+                        <Setter Target="SplitViewShim.IsPaneOpen" Value="True" />
+                        <Setter Target="SplitViewShim.DisplayMode" Value="Inline" />
+                        <Setter Target="SplitViewShim.TitleHidePaneVisibility" Value="Visible" />
+                        <Setter Target="SplitViewShim.TitleShowPaneVisibility" Value="Collapsed" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
             <VisualStateGroup x:Name="LoadingStates">
                 <VisualState x:Name="FontsLoadingState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.Opacity" Value="0" />
-                        <Setter Target="SplitView.IsEnabled" Value="False" />
+                        <Setter Target="MainRoot.Opacity" Value="0" />
+                        <Setter Target="SplitViewShim.Opacity" Value="0" />
+                        <Setter Target="SplitViewShim.IsEnabled" Value="False" />
                         <Setter Target="TitleButtonsPanel.Visibility" Value="Collapsed" />
-                        <Setter Target="TitleHidePaneButton.IsEnabled" Value="False" />
+                        <!--<Setter Target="TitleHidePaneButton.IsEnabled" Value="False" />
                         <Setter Target="TitleShowPaneButton.IsEnabled" Value="False" />
                         <Setter Target="TitleHidePaneButton.Opacity" Value="0" />
-                        <Setter Target="TitleShowPaneButton.Opacity" Value="0" />
+                        <Setter Target="TitleShowPaneButton.Opacity" Value="0" />-->
                         <Setter Target="TitleBar.(Canvas.ZIndex)" Value="9" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="FontsFailedState">
                     <VisualState.Setters>
-                        <Setter Target="SplitView.Visibility" Value="Collapsed" />
-                        <Setter Target="TitleHidePaneButton.IsEnabled" Value="False" />
+                        <Setter Target="SplitViewShim.Visibility" Value="Collapsed" />
+                        <!--<Setter Target="TitleHidePaneButton.IsEnabled" Value="False" />
                         <Setter Target="TitleShowPaneButton.IsEnabled" Value="False" />
                         <Setter Target="TitleHidePaneButton.Opacity" Value="0" />
-                        <Setter Target="TitleShowPaneButton.Opacity" Value="0" />
+                        <Setter Target="TitleShowPaneButton.Opacity" Value="0" />-->
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="FontsLoadedState">
@@ -1423,6 +1692,8 @@
                 <VisualState x:Name="DefaultThemeState">
                     <VisualState.Setters>
                         <Setter Target="PaneRootBackground.Background" Value="{ThemeResource DefaultHostBrush}" />
+                        <Setter Target="NavSelectorBackground.Background" Value="{ThemeResource DefaultHostBrush}" />
+                        <Setter Target="MainMenuButton.Height" Value="Auto" />
                         <Setter Target="MainMenuIcon.Visibility" Value="Visible" />
                         <Setter Target="SettingsButtonIcon.Visibility" Value="Visible" />
                     </VisualState.Setters>
@@ -1437,7 +1708,7 @@
                         <Setter Target="PageRoot.(muxc:BackdropMaterial.ApplyToRootOrPageBackground)" Value="True" />
                         <Setter Target="PaneRootBackground.Visibility" Value="Visible" />
                         <Setter Target="PaneRootBackground.CornerRadius" Value="0" />
-                        <Setter Target="OverlayPaneRootBackground.Background" Value="{ThemeResource SystemChromeMediumColor}" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackground" Value="{ThemeResource SystemChromeMediumColor}" />
                         <Setter Target="FontMap.Margin" Value="0 0 2 0" />
                         <Setter Target="FontMap.Padding" Value="0 0 0 4" />
                         <Setter Target="FontsTabBar.ExpansionButtonVisibility" Value="Visible" />
@@ -1469,12 +1740,12 @@
                         <Setter Target="PaneTitleBarSpacer.MaxHeight" Value="0" />
                         <Setter Target="NoTabsTitleBarSpacer.MaxHeight" Value="0" />
                         <Setter Target="FontMap.Margin" Value="0 0 8 0" />
-                        <Setter Target="SplitView.Margin" Value="0 0 0 0" />
+                        <Setter Target="SplitViewShim.Margin" Value="0 0 0 0" />
                         <Setter Target="PaneRoot.Padding" Value="8 0 0 0" />
                         <Setter Target="ClassicTitleTextLabel.Visibility" Value="Visible" />
                         <Setter Target="InlineLabelCount.Visibility" Value="Collapsed" />
                         <Setter Target="PaneRootBackground.Background" Value="{ThemeResource DefaultPageBackgroundBrush}" />
-                        <Setter Target="SubMenuButton.VerticalAlignment" Value="Center" />
+                        <!--<Setter Target="SubMenuButton.VerticalAlignment" Value="Center" />-->
                         <Setter Target="FontListFilter.VerticalAlignment" Value="Center" />
                         <Setter Target="RenameButton.Height" Value="26" />
                         <Setter Target="CollectionControlRow.Height" Value="64" />
@@ -1498,7 +1769,7 @@
                         <Setter Target="InlineLabelCount.Margin" Value="0 6 0 0" />
                         <Setter Target="PaneRootBackground.Visibility" Value="Collapsed" />
                         <Setter Target="LayoutRoot.Background" Value="{ThemeResource DefaultPageBackgroundBrush}" />
-                        <Setter Target="OverlayPaneRootBackground.Background" Value="White" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackground" Value="White" />
                         <!--<Setter Target="FontListFilter.Foreground" Value="Black" />-->
                     </VisualState.Setters>
                 </VisualState>
@@ -1515,7 +1786,7 @@
                         <Setter Target="SettingsButtonIcon.Visibility" Value="Visible" />
                         <Setter Target="PaneRootBackground.Visibility" Value="Visible" />
                         <Setter Target="PaneRootBackground.CornerRadius" Value="0" />
-                        <Setter Target="OverlayPaneRootBackground.Background" Value="{ThemeResource SystemChromeMediumColor}" />
+                        <Setter Target="SplitViewShim.OverlayPaneRootBackground" Value="{ThemeResource SystemChromeMediumColor}" />
                         <Setter Target="FontMap.Margin" Value="0 0 2 0" />
                         <Setter Target="FontMap.Padding" Value="0 0 0 4" />
                         <Setter Target="FontListFilter.(core:Properties.MaterialCornerStyle)" Value="FlatLeft" />
@@ -1576,9 +1847,41 @@
                 <VisualState x:Name="WindowState" />
                 <VisualState x:Name="FullscreenState">
                     <VisualState.Setters>
-                        <Setter Target="ToggleFullscreenIcon.Glyph" Value="{core:ThemeIconGlyph Icon=ExitFullscreen}" />
-                        <Setter Target="FullscreenLabel.Glyph" Value="{core:ThemeIconGlyph Icon=ExitFullscreen}" />
+                        <Setter Target="ToggleFullscreenIcon.(core:Properties.ThemeIcon)" Value="50" />
+                        <Setter Target="FullscreenLabel.Icon" Value="50" />
                         <Setter Target="FullscreenLabel.Title" Value="{core:Localizer Key='RestoreLabel/Text'}" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup x:Name="MenuBarState">
+                <VisualStateGroup.Transitions>
+                    <VisualTransition From="MenuBarVisibleState" To="MenuBarHiddenState">
+                        <Storyboard>
+                            <ObjectAnimationUsingKeyFrames core:Properties.Target="NavSelector.Visibility" core:Properties.Value="Visible" />
+                            <DoubleAnimationUsingKeyFrames core:Properties.Target="NavSelector.TranslateX">
+                                <SplineDoubleKeyFrame KeySpline="0.395, 0.56, 0.06, 0.95" KeyTime="0:0:0.325" Value="-76" />
+                            </DoubleAnimationUsingKeyFrames>
+                        </Storyboard>
+                    </VisualTransition>
+                    <VisualTransition From="MenuBarHiddenState" To="MenuBarVisibleState">
+                        <Storyboard>
+                            <ObjectAnimationUsingKeyFrames core:Properties.Target="SettingsPresenter.Margin" core:Properties.Value="76 0 0 0" />
+                            <ObjectAnimationUsingKeyFrames core:Properties.Target="NavSelector.Visibility" core:Properties.Value="Visible" />
+                            <DoubleAnimationUsingKeyFrames core:Properties.Target="NavSelector.TranslateX">
+                                <EasingDoubleKeyFrame KeyTime="0" Value="-76" />
+                                <SplineDoubleKeyFrame KeySpline="0.395, 0.56, 0.06, 0.95" KeyTime="0:0:0.325" Value="0" />
+                            </DoubleAnimationUsingKeyFrames>
+                        </Storyboard>
+                    </VisualTransition>
+                </VisualStateGroup.Transitions>
+                <VisualState x:Name="MenuBarHiddenState" />
+                <VisualState x:Name="MenuBarVisibleState">
+                    <VisualState.Setters>
+                        <Setter Target="NavSelector.Visibility" Value="Visible" />
+                        <Setter Target="BtnSettings.Visibility" Value="Collapsed" />
+                        <Setter Target="SettingsPresenter.Margin" Value="76 0 0 0" />
+                        <Setter Target="gMainMenuCompare.Visibility" Value="Collapsed" />
+                        <Setter Target="gMainMenuCalligraphy.Visibility" Value="Collapsed" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>

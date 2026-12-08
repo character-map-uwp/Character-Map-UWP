@@ -86,7 +86,7 @@
     <OutputPath>bin\x64\Debug\</OutputPath>
     <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
     <NoWarn>;2008</NoWarn>
-    <DebugType>full</DebugType>
+    <DebugType>portable</DebugType>
     <PlatformTarget>x64</PlatformTarget>
     <UseVSHostingProcess>false</UseVSHostingProcess>
     <ErrorReport>prompt</ErrorReport>
@@ -137,9 +137,6 @@
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3.uwp10">
       <Version>1.1.14</Version>
     </PackageReference>
-    <PackageReference Include="Win2d.uwp">
-      <Version>1.28.2</Version>
-    </PackageReference>
   </ItemGroup>
   <ItemGroup>
     <!-- A reference to the entire .Net Framework and Windows SDK are automatically included -->
@@ -183,6 +180,9 @@
       <DependentUpon>FilterFlyout.xaml</DependentUpon>
     </Compile>
     <Compile Include="Controls\FlowAwareComboBox.cs" />
+    <Compile Include="Controls\FontOptionsButton.cs" />
+    <Compile Include="Controls\GlyphBoundsSelector.cs" />
+    <Compile Include="Controls\OpenTypeFeatureSelector.cs" />
     <Compile Include="Controls\GlyphNamingControl.cs" />
     <Compile Include="Controls\InfoBar.cs" />
     <Compile Include="Controls\InstallFontDialog.xaml.cs">
@@ -207,6 +207,7 @@
       <DependentUpon>FontMapPrintPage.xaml</DependentUpon>
     </Compile>
     <Compile Include="Controls\LabelButton.cs" />
+    <Compile Include="Controls\LayoutPanel.cs" />
     <Compile Include="Controls\SettingsPresenter.cs" />
     <Compile Include="Controls\Toolkit\GridSplitter.cs" />
     <Compile Include="Controls\MenuFlyoutContentHost.cs" />
@@ -239,9 +240,10 @@
     <Compile Include="Models\FileNameWriter.cs" />
     <Compile Include="Core\Index.cs" />
     <Compile Include="Core\Localizer.cs" />
+    <Compile Include="Core\OpenTypeFeatureMetadata.cs" />
     <Compile Include="Core\Properties.cs" />
-    <Compile Include="Core\SVGPathReciever.cs" />
     <Compile Include="Core\TypographyFeatureInfo.cs" />
+    <Compile Include="Core\TypographyFeatureSet.cs" />
     <Compile Include="Models\FontCharacterList.cs" />
     <Compile Include="Models\GlyphCharacter.cs" />
     <Compile Include="Models\GlyphCollection.cs" />
@@ -259,7 +261,7 @@
     <Compile Include="Helpers\Animation\CompositionProperty.cs" />
     <Compile Include="Helpers\Animation\CompositionNaturalMotion.cs" />
     <Compile Include="Helpers\Animation\FluentAnimation.cs" />
-    <Compile Include="Helpers\NavigationHelper.cs" />
+    <Compile Include="Helpers\UWPNavigationHelper.cs" />
     <Compile Include="Helpers\SystemInformation.cs" />
     <Compile Include="Helpers\Utils\Throttler.cs" />
     <Compile Include="Models\UnicodeRanges.cs" />
@@ -330,7 +332,7 @@
     <Compile Include="Services\ToastNotificationsService.cs" />
     <Compile Include="Services\UserFontCollection.cs" />
     <Compile Include="Services\ViewLifetimeManager.cs" />
-    <Compile Include="Services\WindowService.cs" />
+    <Compile Include="Services\UWPWindowService.cs" />
     <Compile Include="Styles\ItemTemplates.xaml.cs">
       <DependentUpon>ItemTemplates.xaml</DependentUpon>
     </Compile>
@@ -345,6 +347,7 @@
     <Compile Include="ViewModels\ExportViewModel.cs" />
     <Compile Include="Models\FontItem.cs" />
     <Compile Include="Models\Ligature.cs" />
+    <Compile Include="Models\OpenType.cs" />
     <Compile Include="ViewModels\FontMapViewModel.cs" />
     <Compile Include="Models\GlyphAnnotation.cs" />
     <Compile Include="Models\PrintLayout.cs" />
@@ -458,6 +461,7 @@
     <Content Include="Assets\FileAssociationTile.png" />
     <Content Include="Assets\RobotoFlex.ttf" />
     <Content Include="Assets\Material.otf" />
+    <Content Include="Assets\Character Map Icons.ttf" />
     <None Include="Package.StoreAssociation.xml" />
     <Content Include="Assets\ZBG.png" />
     <Content Include="Assets\ZuneAssets\HoverOverlay.png" />
@@ -633,7 +637,7 @@
       <Name>CharacterMap.Generators</Name>
     </ProjectReference>
   </ItemGroup>
-  <ItemGroup>
+  <!-- <ItemGroup>
     <XliffResource Include="MultilingualResources\CharacterMap.de-DE.xlf" />
     <XliffResource Include="MultilingualResources\CharacterMap.en-GB.xlf" />
     <XliffResource Include="MultilingualResources\CharacterMap.es-ES.xlf" />
@@ -647,7 +651,7 @@
     <XliffResource Include="MultilingualResources\CharacterMap.zh-CN.xlf" />
     <XliffResource Include="MultilingualResources\CharacterMap.zh-HK.xlf" />
     <XliffResource Include="MultilingualResources\CharacterMap.zh-TW.xlf" />
-  </ItemGroup>
+  </ItemGroup> -->
   <PropertyGroup Condition=" '$(VisualStudioVersion)' == '' or '$(VisualStudioVersion)' &lt; '14.0' ">
     <VisualStudioVersion>14.0</VisualStudioVersion>
   </PropertyGroup>
@@ -659,10 +663,10 @@
     </AssemblyOriginatorKeyFile>
   </PropertyGroup>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
-  <Import Project="$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets" Label="MultilingualAppToolkit" Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\v$(MultilingualAppToolkitVersion)\Microsoft.Multilingual.PriResources.targets')" />
+  <!-- <Import Project="$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets" Label="MultilingualAppToolkit" Condition="Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\v$(MultilingualAppToolkitVersion)\Microsoft.Multilingual.PriResources.targets')" />
   <Target Name="MATPrerequisite" BeforeTargets="PrepareForBuild" Condition="!Exists('$(MSBuildExtensionsPath)\Microsoft\Multilingual App Toolkit\Microsoft.Multilingual.PriResources.targets')" Label="MultilingualAppToolkit">
     <Warning Text="$(MSBuildProjectFile) is Multilingual build enabled, but the Multilingual App Toolkit is unavailable during the build. If building with Visual Studio, please check to ensure that toolkit is properly installed." />
-  </Target>
+  </Target> -->
   <!-- To modify your build process, add your task inside one of the targets below and uncomment it. 
        Other similar extension points exist, see Microsoft.Common.targets.
   <Target Name="BeforeBuild">

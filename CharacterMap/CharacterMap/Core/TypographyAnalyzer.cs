@@ -7,12 +7,15 @@ public static class TypographyAnalyzer
 {
     public static List<TypographyFeatureInfo> GetSupportedTypographyFeatures(CMFontFace variant)
     {
-        var features = DirectWrite.GetSupportedTypography(variant.Face)?.Values?.ToList();
+        IReadOnlyDictionary<uint, uint> features = DirectWrite.GetSupportedTypography(variant.Face);
 
-        if (features is null)
+        if (features is null || features.Count == 0)
             return [];
 
-        var list = features.Select(f => new TypographyFeatureInfo((DWriteTypographyFeatureName)f)).OrderBy(f => f.DisplayName).ToList();
+        List<TypographyFeatureInfo> list = features
+            .Select(kvp => new TypographyFeatureInfo((DWriteTypographyFeatureName)kvp.Key, maxParameter: kvp.Value))
+            .OrderBy(f => f.DisplayName)
+            .ToList();
         return list;
     }
 
@@ -23,50 +26,129 @@ public static class TypographyAnalyzer
             return [];
 
         List<LigatureGroup> groups = [];
+        Dictionary<ushort, LigatureComponent> componentCache = [];
+
+        LigatureComponent GetOrCreateComponent(ushort compGlyphId)
+        {
+            if (componentCache.TryGetValue(compGlyphId, out LigatureComponent cached))
+                return cached;
+
+            bool hasChar = fontFace.TryGetCharacterForGlyph(compGlyphId, out Character mappedChar);
+            string ch = hasChar ? mappedChar.Char : null;
+            uint? uniIndex = hasChar ? mappedChar.UnicodeIndex : null;
+
+            LigatureComponent comp = new(compGlyphId, ch, uniIndex, null, fontFace);
+            componentCache[compGlyphId] = comp;
+            return comp;
+        }
 
         foreach (DWriteLigatureFeature rawFeature in rawFeatures)
         {
             string tag = DirectWrite.GetFeatureTag(rawFeature.FeatureTag);
             string title = string.IsNullOrEmpty(rawFeature.FeatureName) || rawFeature.FeatureName == tag ? tag : $"{rawFeature.FeatureName} ({tag})";
             DWriteTypographyFeatureName feature = (DWriteTypographyFeatureName)rawFeature.FeatureTag;
-            List<LigatureModel> ligatures = [];
+            List<LigatureModel> ligatures = new(rawFeature.Ligatures.Count);
 
             foreach (DWriteLigature rawLig in rawFeature.Ligatures)
             {
-                List<LigatureComponent> components = [];
+                List<LigatureComponent> components = new(rawLig.ComponentGlyphs.Count);
                 foreach (ushort compGlyphId in rawLig.ComponentGlyphs)
-                {
-                    bool hasChar = fontFace.TryGetCharacterForGlyph(compGlyphId, out Character mappedChar);
-                    string ch = hasChar ? mappedChar.Char : null;
-                    uint? uniIndex = hasChar ? mappedChar.UnicodeIndex : null;
+                    components.Add(GetOrCreateComponent(compGlyphId));
 
-                    string tip = null;
-                    if (hasChar)
-                    {
-                        string desc = GlyphService.GetCharacterDescription(mappedChar.UnicodeIndex, fontFace);
-                        tip = !string.IsNullOrWhiteSpace(desc)
-                            ? $"{desc}\r\nUnicode: U+{mappedChar.UnicodeIndex:X4}\r\nGlyph #{compGlyphId}"
-                            : $"Unicode: U+{mappedChar.UnicodeIndex:X4}\r\nGlyph #{compGlyphId}";
-                    }
-                    else
-                        tip = $"Glyph #{compGlyphId}";
-
-                    components.Add(new(compGlyphId, ch, uniIndex, tip));
-                }
-
-                string ligName = null;
-                if (fontFace.TryGetCharacterForGlyph((ushort)rawLig.LigatureGlyph, out Character ligChar))
-                {
-                    string desc = GlyphService.GetCharacterDescription(ligChar.UnicodeIndex, fontFace);
-                    ligName = !string.IsNullOrWhiteSpace(desc) ? desc : ligChar.Char;
-                }
-
-                ligatures.Add(new(rawLig.LigatureGlyph, components, feature, ligName));
+                fontFace.TryGetCharacterForGlyph((ushort)rawLig.LigatureGlyph, out Character ligChar);
+                ligatures.Add(new(rawLig.LigatureGlyph, components, feature, null, fontFace, ligChar));
             }
 
             if (ligatures.Count > 0)
                 groups.Add(new(title, tag, rawFeature.FeatureName, feature, ligatures));
         }
+
+        return groups;
+    }
+
+    public static List<OpenTypeFeatureGroup> GetOpenTypeFeatures(FaceAnalysisModel model)
+    {
+        if (model?.Face is null)
+            return [];
+
+        // Accessing model.Analysis.OpenTypeFeatures triggers the on-demand GSUB parsing
+        IReadOnlyList<DWriteOpenTypeFeatureGroup> rawFeatures = model.Analysis.OpenTypeFeatures;
+        if (rawFeatures is null || rawFeatures.Count == 0)
+            return [];
+
+        CMFontFace fontFace = model.Face;
+        List<OpenTypeFeatureGroup> groups = [];
+        OpenTypeFeatureGroup aaltGroup = null;
+        Dictionary<ushort, OpenTypeGlyphInfo> glyphCache = [];
+
+        OpenTypeGlyphInfo GetOrCreateGlyphInfo(ushort glyphId)
+        {
+            if (glyphCache.TryGetValue(glyphId, out OpenTypeGlyphInfo cached))
+                return cached;
+
+            bool hasChar = fontFace.TryGetCharacterForGlyph(glyphId, out Character mappedChar);
+            string ch = hasChar ? mappedChar.Char : null;
+            uint? uniIndex = hasChar ? mappedChar.UnicodeIndex : null;
+
+            OpenTypeGlyphInfo info = new(glyphId, ch, uniIndex, null, model);
+            glyphCache[glyphId] = info;
+            return info;
+        }
+
+        foreach (DWriteOpenTypeFeatureGroup rawGroup in rawFeatures)
+        {
+            string tag = rawGroup.Tag;
+            string title = string.IsNullOrEmpty(rawGroup.FeatureName) || rawGroup.FeatureName == tag
+                ? tag
+                : $"{rawGroup.FeatureName} ({tag})";
+            DWriteTypographyFeatureName feature = (DWriteTypographyFeatureName)rawGroup.FeatureTag;
+
+            List<OpenTypeSubstitutionModel> substitutions = new(rawGroup.Substitutions.Count);
+
+            foreach (DWriteOpenTypeSubstitution rawSub in rawGroup.Substitutions)
+            {
+                if (rawSub.InputSequence is { Count: > 1 } || rawSub.TargetSequence is { Count: > 1 })
+                {
+                    List<OpenTypeGlyphInfo> inSeq = [];
+                    if (rawSub.InputSequence is not null)
+                    {
+                        foreach (ushort g in rawSub.InputSequence)
+                            inSeq.Add(GetOrCreateGlyphInfo(g));
+                    }
+                    else
+                        inSeq.Add(GetOrCreateGlyphInfo(rawSub.InputGlyph));
+
+                    List<OpenTypeGlyphInfo> targetSeq = [];
+                    if (rawSub.TargetSequence is not null)
+                    {
+                        foreach (ushort g in rawSub.TargetSequence)
+                            targetSeq.Add(GetOrCreateGlyphInfo(g));
+                    }
+                    else
+                        targetSeq.Add(GetOrCreateGlyphInfo(rawSub.TargetGlyph));
+
+                    substitutions.Add(new(inSeq, targetSeq, feature, tag));
+                }
+                else
+                {
+                    OpenTypeGlyphInfo inGlyph = GetOrCreateGlyphInfo(rawSub.InputGlyph);
+                    OpenTypeGlyphInfo targetGlyph = GetOrCreateGlyphInfo(rawSub.TargetGlyph);
+                    substitutions.Add(new(inGlyph, targetGlyph, feature, tag));
+                }
+            }
+
+            if (substitutions.Count > 0)
+            {
+                OpenTypeFeatureGroup group = new(title, tag, rawGroup.FeatureName, rawGroup.Description, feature, substitutions);
+                if (string.Equals(tag, "aalt", StringComparison.OrdinalIgnoreCase))
+                    aaltGroup = group;
+                else
+                    groups.Add(group);
+            }
+        }
+
+        if (aaltGroup is not null)
+            groups.Add(aaltGroup);
 
         return groups;
     }

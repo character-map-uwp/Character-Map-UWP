@@ -38,7 +38,7 @@ public static class Composition
         return default;
     }
 
-    public static Compositor Compositor { get; set; } = Window.Current.Compositor;
+    public static Compositor Compositor => ViewService.Current?.Compositor;
 
     public static void CreateScopedBatch(this Compositor compositor,
         CompositionBatchTypes batchType,
@@ -95,11 +95,19 @@ public static class Composition
         }
     }
 
+    public static CubicBezierEasingFunction GetCached(this Compositor c, KeySpline k)
+    {
+        return c.GetCached($"__ctEa{k.ControlPoint1.ToVector2()}{k.ControlPoint2.ToVector2()}", () =>
+        {
+            return c.CreateCubicBezierEasingFunction(k);
+        });
+    }
+
     public static T GetCached<T>(this Compositor c, string key, Func<T> create)
     {
-//#if DEBUG
-//        return create();
-//#endif
+#if DEBUG
+        return create();
+#endif
 
         if (_objCache.TryGetValue(c, out Dictionary<string, object> dic) is false)
             _objCache[c] = dic = new();
@@ -135,6 +143,12 @@ public static class Composition
     {
         return c.GetCached<CubicBezierEasingFunction>("FluentEntranceEase",
             () => c.CreateFluentEntranceEasingFunction());
+    }
+
+    public static CubicBezierEasingFunction GetCachedDefaultEase(this Compositor c)
+    {
+        return c.GetCached<CubicBezierEasingFunction>("__COMP_FLUENT_DEFAULT",
+            () => c.CreateCubicBezierEasingFunction(KeySplines.CompositionDefault));
     }
 
     #endregion
@@ -948,6 +962,19 @@ public static class Composition
 
     #region Brushes
 
+    public static CompositionBrush AsCompositionBrush(this Brush brush, Compositor c)
+    {
+        c ??= Compositor;
+
+        if (brush is SolidColorBrush s)
+            return c.CreateColorBrush(s.Color with { A = (byte)((double)s.Color.A * s.Opacity) });
+
+        if (brush is LinearGradientBrush gb)
+            return gb.AsCompositionBrush(c);
+
+        throw new NotImplementedException();
+    }
+
     public static CompositionGradientBrush AsCompositionBrush(this LinearGradientBrush brush, CompositionGradientBrush compBrush = null)
     {
         return AsCompositionBrush(brush, compBrush?.Compositor, compBrush);
@@ -1006,7 +1033,7 @@ public static class Composition
         if (ease is null)
             return null;
 
-        c ??= Window.Current.Compositor;
+        c ??= Compositor;
 
         if (ease is BackEase back)
         {
@@ -1082,10 +1109,12 @@ public static class Composition
         if (spline is null)
             return null;
 
-        c ??= Window.Current.Compositor;
+        c ??= Compositor;
         return c.CreateCubicBezierEasingFunction(spline);
     }
 
+    public static CompositionEasingFunction CreateEase(this Compositor c, EasingFunctionBase ease)
+        => ease.AsCompositionEase(c);
 
     #endregion
 
@@ -1158,16 +1187,21 @@ public static class Composition
 [DependencyProperty<KeySpline>("Spline")]
 public partial class CompositionTransition : DependencyObject
 {
-    private Compositor _c => field ??= Window.Current.Compositor;
+    public bool IsValid => Duration.HasTimeSpan;// && KeySpline is not null;
 
-    public CompositionEasingFunction GetEasingFunction()
+    private Compositor _c => field ??= Composition.Compositor;
+
+    public CompositionEasingFunction GetEasingFunction(CompositionObject c)
+        => GetEasingFunction(c.Compositor);
+
+    public CompositionEasingFunction GetEasingFunction(Compositor c = null)
     {
         if (Ease is not null)
-            return Ease.AsCompositionEase();
+            return _c.CreateEase(Ease);
 
         if (Spline is not null)
-            return _c.CreateCubicBezierEasingFunction(Spline);
+            return (c ?? _c).GetCached(Spline);
 
-        return null;
+        return (c ?? _c).GetCachedDefaultEase();
     }
 }

@@ -1,4 +1,4 @@
-﻿<ResourceDictionary
+<ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:av="using:Microsoft.UI.Xaml.Controls.AnimatedVisuals"
@@ -836,7 +836,7 @@
 
     <!--  CARD STYLES  -->
 
-    <Style x:Key="QuickCompareContainerStyle" BasedOn="{StaticResource ChromelessButtonStyle}" TargetType="Button">
+    <Style x:Key="QuickCompareContainerStyle" BasedOn="{StaticResource DefaultThemeGridViewItemStyle}" TargetType="controls:ExtendedGridViewItem">
         <Setter Property="IsTabStop" Value="False" />
         <Setter Property="Padding" Value="16,14,16,4" />
         <Setter Property="FontFamily" Value="{StaticResource ContentControlThemeFontFamily}" />
@@ -851,7 +851,7 @@
         <Setter Property="h:FluentAnimation.PointerOver" Value="ContentGroupRoot" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="Button">
+                <ControlTemplate TargetType="controls:ExtendedGridViewItem">
                     <ContentPresenter
                         x:Name="Presenter"
                         Padding="{TemplateBinding Padding}"
@@ -860,6 +860,7 @@
                         BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="{TemplateBinding BorderThickness}"
                         Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
                         CornerRadius="{TemplateBinding CornerRadius}">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
@@ -1431,7 +1432,7 @@
         </Setter>
     </Style>
 
-    <Style x:Key="DefaultThemeGridViewItemStyle" TargetType="GridViewItem">
+    <Style x:Key="DefaultThemeGridViewItemStyle" TargetType="SelectorItem">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Foreground" Value="{ThemeResource SystemControlForegroundBaseHighBrush}" />
@@ -1450,7 +1451,7 @@
         <Setter Property="FocusVisualMargin" Value="-2" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="GridViewItem">
+                <ControlTemplate TargetType="SelectorItem">
                     <ContentPresenter
                         x:Name="ContentPresenter"
                         Margin="{TemplateBinding Padding}"
@@ -1533,7 +1534,7 @@
         </Setter>
     </Style>
 
-    <Style x:Key="DefaultThemeGridViewItemStyle2" TargetType="GridViewItem">
+    <Style x:Key="DefaultThemeGridViewItemStyle2" TargetType="SelectorItem">
         <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
         <Setter Property="FontSize" Value="{ThemeResource ControlContentThemeFontSize}" />
         <Setter Property="Background" Value="{ThemeResource GridViewItemBackground}" />
@@ -1556,7 +1557,7 @@
         <Setter Property="h:FluentAnimation.PointerOverOffset" Value="-3" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="GridViewItem">
+                <ControlTemplate TargetType="SelectorItem">
                     <ListViewItemPresenter
                         x:Name="RootyTooty"
                         HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -3630,12 +3631,79 @@
 
     <Style BasedOn="{StaticResource DefaultRadioButtonsThemeStyle}" TargetType="muxc:RadioButtons" />
 
-    <Style BasedOn="{StaticResource DefaultRadioButtonsThemeStyle}" TargetType="controls:UXRadioButtons" />
-
-    <Style x:Key="RadioButtonsButtonStyle" BasedOn="{StaticResource RadioButtonsBaseButtonStyle}" TargetType="RadioButton">
-        <Setter Property="core:Properties.Color" Value="{ThemeResource MaterialSelectedColor}" />
+    <Style x:Key="RadioButtonsButtonStyle" BasedOn="{StaticResource RadioButtonsBaseButtonStyle}" TargetType="controls:UXRadioButtonBase">
+        <Setter Property="PointerOverBrush" Value="{ThemeResource MaterialSelectedBrush}" />
         <Setter Property="core:Properties.MaterialCornerStyle" Value="Circular" />
     </Style>
+
+    <Style BasedOn="{StaticResource RadioButtonsButtonStyle}" TargetType="controls:UXRadioButtonsItem" />
+
+    <Style x:Key="DefaultUXRadioButtonsThemeStyle" TargetType="controls:UXRadioButtons">
+        <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorSecondaryBrush}" />
+        <Setter Property="core:Properties.MaterialCornerStyle" Value="Circular" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="controls:SelectorVisualElement.ElementTemplate" Value="{StaticResource RadioSelectorTemplate}" />
+        <Setter Property="core:Properties.UseZoomHelper" Value="True" />
+        <Setter Property="controls:UXRadioButtons.ColumnSpacing" Value="8" />
+        <Setter Property="controls:UXRadioButtons.RowSpacing" Value="8" />
+        <Setter Property="ItemsPanel">
+            <Setter.Value>
+                <ItemsPanelTemplate>
+                    <toolkit:WrapPanel />
+                </ItemsPanelTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:UXRadioButtons">
+                    <Grid x:Name="ControlRoot">
+                        <Border
+                            x:Name="BorderRoot"
+                            Background="{TemplateBinding Background}"
+                            BackgroundTransition="{StaticResource QuickBrushTransition}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}" />
+
+                        <ItemsPresenter Margin="{TemplateBinding Padding}" />
+
+                        <ContentPresenter
+                            x:Name="SelectorPresenter"
+                            x:Load="False"
+                            Canvas.ZIndex="-1"
+                            Content="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=(controls:SelectorVisualElement.Element)}" />
+
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="ControlRoot.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="SelectorStateGroup">
+                                <VisualState x:Name="NoSelectorState" />
+                                <VisualState x:Name="SelectorState">
+                                    <VisualState.StateTriggers>
+                                        <StateTrigger IsActive="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=(controls:SelectorVisualElement.Element), Converter={StaticResource NullConverter}, ConverterParameter='Inverse'}" />
+                                    </VisualState.StateTriggers>
+                                    <VisualState.Setters>
+                                        <Setter Target="SelectorPresenter.Visibility" Value="Visible" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style BasedOn="{StaticResource DefaultUXRadioButtonsThemeStyle}" TargetType="controls:UXRadioButtons" />
 
     <Style x:Key="RadioSelectorElementStyle" TargetType="controls:SelectorVisualElement">
         <Setter Property="BarCornerRadius" Value="2,2" />
@@ -3656,11 +3724,11 @@
         <Setter Property="Orientation" Value="Vertical" />
         <Setter Property="Fill" Value="{ThemeResource MaterialSelectorFillBrush}" />
         <Setter Property="StrokeThickness" Value="0" />
-        <Setter Property="VisualInset" Value="-11" />
-        <Setter Property="VisualCornerRadius" Value="24 24" />
+        <Setter Property="VisualInset" Value="-36,0,0,0" />
+        <Setter Property="VisualCornerRadius" Value="0,0" />
         <Setter Property="Margin" Value="0 0 0 0" />
         <Setter Property="BarPadding" Value="-2" />
-        <Setter Property="VisualSizeAdjustment" Value="-24" />
+        <Setter Property="VisualSizeAdjustment" Value="0" />
     </Style>
 
     <DataTemplate x:Key="RadioSelectorTemplate">

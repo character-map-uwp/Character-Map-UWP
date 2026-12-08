@@ -1,6 +1,7 @@
 ﻿using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Data;
+using Windows.UI.Xaml.Markup;
 
 namespace CharacterMap.Controls;
 
@@ -44,6 +45,12 @@ public partial class UXComboBox : ComboBox//, IThemeableControl
         this.DefaultStyleKey = typeof(UXComboBox);
         Properties.SetStyleKey(this, "DefaultThemeComboBoxStyle");
         _themer = new ThemeHelper(this);
+        this.RegisterPropertyChangedCallback(ComboBox.HeaderProperty, OnHeaderChanged);
+    }
+
+    private void OnHeaderChanged(DependencyObject sender, DP dp)
+    {
+        UpdateHeaderState();
     }
 
     public void UpdateTheme()
@@ -59,6 +66,7 @@ public partial class UXComboBox : ComboBox//, IThemeableControl
         _themer.Update();
 
         UpdateContentStates();
+        UpdateHeaderState(false);
     }
 
     protected override DependencyObject GetContainerForItemOverride()
@@ -89,5 +97,20 @@ public partial class UXComboBox : ComboBox//, IThemeableControl
         else if (PreContent is not null)
             VisualStateManager.GoToState(this, "PreContentState", false);
 
+    }
+
+    private void UpdateHeaderState(bool animate = true)
+    {
+        if (_isTemplateApplied is false)
+            return;
+
+        if (Header is not null)
+            VisualStateManager.GoToState(this, "HeaderVisible", animate);
+        else
+        {
+            VisualStateManager.GoToState(this, "HeaderCollapsed", animate);
+            if (this.FindName("HeaderPresenter") is FrameworkElement hp)
+                XamlMarkupHelper.UnloadObject(hp);
+        }
     }
 }

@@ -46,6 +46,24 @@ public class AppSettings : INotifyPropertyChanged
         set => Set(value);
     }
 
+    public bool DisplayGlyphBounds
+    {
+        get => Get(false);
+        set => Set(value);
+    }
+
+    public bool DisplayMapGlyphBounds
+    {
+        get => Get(false);
+        set => Set(value);
+    }
+
+    public bool UseMenuNavigationBar
+    {
+        get => Get(true);
+        set => BroadcastSet(value);
+    }
+
     public int SettingsVersion
     {
         get => Get(0);
@@ -108,7 +126,7 @@ public class AppSettings : INotifyPropertyChanged
 
     public int ApplicationDesignTheme
     {
-        get => Get(0);
+        get => Math.Min(4, Get(0));
         set => BroadcastSet(value);
     }
 
@@ -370,7 +388,7 @@ public class AppSettings : INotifyPropertyChanged
         lock (_lock)
             handlers = _handlerCache.ToArray();
 
-        PropertyChangedEventArgs eventArgs = new(propertyName);
+        PropertyChangedEventArgs eventArgs = PropertyChangedCache.Get(propertyName);
         foreach (var handler in handlers)
         {
             void Do() => handler.Value(this, eventArgs);
@@ -471,9 +489,9 @@ public class AppSettings : INotifyPropertyChanged
 
     public void UpdateTheme()
     {
-        _ = WindowService.RunOnViewsAsync(() =>
+        _ = Ioc.Default.ViewService().RunOnViewsAsync(u =>
         {
-            if (Window.Current.Content is FrameworkElement e)
+            if (u is FrameworkElement e)
                 e.RequestedTheme = ResourceHelper.GetEffectiveTheme();
         });
     }

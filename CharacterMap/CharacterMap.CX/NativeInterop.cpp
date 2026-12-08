@@ -5,6 +5,7 @@
 #include "DWriteFontSource.h"
 #include <string>
 #include <algorithm>
+#include <mutex>
 #include "SVGGeometrySink.h"
 #include "PathData.h"
 #include "Windows.h"
@@ -21,26 +22,13 @@ using namespace concurrency;
 
 NativeInterop^ NativeInterop::_Current = nullptr;
 
-NativeInterop::NativeInterop(CanvasDevice^ device)
+NativeInterop::NativeInterop()
 {
-	DWriteCreateFactory(DWRITE_FACTORY_TYPE::DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory7), &m_dwriteFactory);
-
-	// Initialize Direct2D resources.
-	D2D1_FACTORY_OPTIONS options;
-	ZeroMemory(&options, sizeof(D2D1_FACTORY_OPTIONS));
-
-	D2D1CreateFactory(
-		D2D1_FACTORY_TYPE_MULTI_THREADED,
-		__uuidof(ID2D1Factory5),
-		&options,
-		&m_d2dFactory
-	);
-
-	ComPtr<ID2D1Device1> d2ddevice = GetWrappedResource<ID2D1Device1>(device);
-	d2ddevice->CreateDeviceContext(
-		D2D1_DEVICE_CONTEXT_OPTIONS_ENABLE_MULTITHREADED_OPTIMIZATIONS,
-		&m_d2dContext);
-
+	m_dwriteFactory = CompositionDeviceManager::GetDWriteFactory();
+	m_d2dFactory = CompositionDeviceManager::GetD2DFactory();
+	ComPtr<ID2D1DeviceContext> ctx;
+	ThrowIfFailed(CompositionDeviceManager::GetD2DDevice()->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_ENABLE_MULTITHREADED_OPTIMIZATIONS, &ctx));
+	ThrowIfFailed(ctx.As(&m_d2dContext));
 	m_fontManager = new CustomFontManager(m_dwriteFactory);
 	_Current = this;
 }
@@ -279,13 +267,22 @@ PathData^ NativeInterop::GetGlyphPath(DWriteFontFace^ fontFace, UINT16 glyphInde
 
 PathData^ NativeInterop::GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyFeatureName feature)
 {
+	if (feature == DWriteTypographyFeatureName::None)
+		return GetTextPath(fontFace, text, fontSize, static_cast<DWriteTypographyCollection^>(nullptr));
+
+	auto col = ref new DWriteTypographyCollection(feature, 1);
+	return GetTextPath(fontFace, text, fontSize, col);
+}
+
+PathData^ NativeInterop::GetTextPath(DWriteFontFace^ fontFace, Platform::String^ text, float fontSize, DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0)
 		return ref new PathData(ref new String(), Rect::Empty);
 
 	INT32 glyphIdx = -1;
-	if (feature != DWriteTypographyFeatureName::None)
+	if (typography != nullptr && typography->FeatureCount > 0)
 	{
-		glyphIdx = GetTypographicGlyph(fontFace, text, feature);
+		glyphIdx = GetTypographicGlyph(fontFace, text, typography);
 	}
 
 	if (glyphIdx <= 0)
@@ -359,74 +356,6 @@ IVectorView<PathData^>^ NativeInterop::GetPathDatas(DWriteFontFace^ fontFace, co
 	}
 
 	return paths->GetView();
-}
-
-PathData^ NativeInterop::GetPathData(CanvasGeometry^ geometry)
-{
-	ComPtr<ID2D1Geometry> geom = GetWrappedResource<ID2D1Geometry>(geometry);
-	ComPtr<SVGGeometrySink> sink = new (std::nothrow) SVGGeometrySink();
-
-	D2D1_MATRIX_3X2_F matrix = D2D1::Matrix3x2F::Identity();
-	ComPtr<ID2D1PathGeometry> pathGeom;
-
-	ComPtr<ID2D1GeometryGroup> groupGeom;
-	if (SUCCEEDED(geom.As(&groupGeom)))
-	{
-		UINT32 count = groupGeom->GetSourceGeometryCount();
-		if (count > 0)
-		{
-			ComPtr<ID2D1Geometry> g;
-			groupGeom->GetSourceGeometries(&g, 1);
-
-			ComPtr<ID2D1TransformedGeometry> t;
-			if (SUCCEEDED(g.As(&t)))
-			{
-				t->GetTransform(&matrix);
-				ComPtr<ID2D1Geometry> s;
-				t->GetSourceGeometry(&s);
-				s.As(&pathGeom);
-			}
-			else
-			{
-				g.As(&pathGeom);
-			}
-		}
-	}
-	else
-	{
-		ComPtr<ID2D1TransformedGeometry> t;
-		if (SUCCEEDED(geom.As(&t)))
-		{
-			t->GetTransform(&matrix);
-			ComPtr<ID2D1Geometry> s;
-			t->GetSourceGeometry(&s);
-			s.As(&pathGeom);
-		}
-		else
-		{
-			geom.As(&pathGeom);
-		}
-	}
-
-	if (pathGeom != nullptr)
-	{
-		sink->SetOffset(matrix.dx, matrix.dy);
-		matrix.dx = 0;
-		matrix.dy = 0;
-		pathGeom->Stream(sink.Get());
-	}
-	else if (geom != nullptr)
-	{
-		geom->Simplify(D2D1_GEOMETRY_SIMPLIFICATION_OPTION::D2D1_GEOMETRY_SIMPLIFICATION_OPTION_CUBICS_AND_LINES, 
-			&matrix, 
-			sink.Get());
-	}
-
-	auto m = static_cast<D2D1::Matrix3x2F*>(&matrix);
-	auto data = ref new PathData(sink->GetPathData(), m);
-	sink->Close();
-
-	return data;
 }
 
 DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacterLayout(DWriteTextLayoutDefinition^ layoutDef)
@@ -544,6 +473,15 @@ DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeGlyphLayout(DWriteFontFace^ font
 
 DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyFeatureName feature)
 {
+	if (feature == DWriteTypographyFeatureName::None)
+		return AnalyzeCharacter(fontFace, text, static_cast<DWriteTypographyCollection^>(nullptr));
+
+	auto col = ref new DWriteTypographyCollection(feature, 1);
+	return AnalyzeCharacter(fontFace, text, col);
+}
+
+DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacter(DWriteFontFace^ fontFace, Platform::String^ text, DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0)
 		return nullptr;
 
@@ -565,17 +503,11 @@ DWriteTextLayoutAnalysis^ NativeInterop::AnalyzeCharacter(DWriteFontFace^ fontFa
 	if (FAILED(hr))
 		return nullptr;
 
-	if (feature != DWriteTypographyFeatureName::None)
+	if (typography != nullptr && typography->FeatureCount > 0)
 	{
-		ComPtr<IDWriteTypography> typography;
-		if (SUCCEEDED(m_dwriteFactory->CreateTypography(&typography)))
-		{
-			DWRITE_FONT_FEATURE f;
-			f.nameTag = static_cast<DWRITE_FONT_FEATURE_TAG>(feature);
-			f.parameter = 1;
-			typography->AddFontFeature(f);
-			textLayout->SetTypography(typography.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
-		}
+		ComPtr<IDWriteTypography> dwriteTypo = typography->GetDWriteTypography();
+		if (dwriteTypo != nullptr)
+			textLayout->SetTypography(dwriteTypo.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
 	}
 
 	ComPtr<ColorTextAnalyzer> ana = new (std::nothrow) ColorTextAnalyzer(m_d2dFactory, m_dwriteFactory, m_d2dContext);
@@ -603,25 +535,26 @@ byte* GetPointerToPixelData(IBuffer^ pixelBuffer, unsigned int* length)
 	return pixels;
 }
 
-IAsyncOperation<bool>^ NativeInterop::UnpackWOFF2Async(IBuffer^ buffer, IOutputStream^ stream)
+IAsyncOperation<bool>^ NativeInterop::UnpackWOFFAsync(IBuffer^ buffer, IOutputStream^ stream)
 {
-	// 1. Unpack the WOFF2 data
-	unsigned int length;
+	// 1. Unpack the WOFF / WOFF2 data
+	unsigned int length = 0;
 	auto bytes = GetPointerToPixelData(buffer, &length);
-	ComPtr<IDWriteFactory7> factory = m_fontManager->GetIsolatedFactory();
-	ComPtr<IDWriteFontFileStream> fileStream;
-	auto result = factory->UnpackFontFile(DWRITE_CONTAINER_TYPE_WOFF2, bytes, length, &fileStream);
+	if (bytes == nullptr || length == 0)
+		return create_async([] { return task_from_result(false); });
 
-	if (result != S_OK)
+	ComPtr<IDWriteFactory7> factory = m_fontManager->GetIsolatedFactory();
+	DWRITE_CONTAINER_TYPE containerType = factory->AnalyzeContainerType(bytes, length);
+	if (containerType != DWRITE_CONTAINER_TYPE_WOFF && containerType != DWRITE_CONTAINER_TYPE_WOFF2)
+		return create_async([] { return task_from_result(false); });
+
+	ComPtr<IDWriteFontFileStream> fileStream;
+	auto result = factory->UnpackFontFile(containerType, bytes, length, &fileStream);
+
+	if (result != S_OK || fileStream == nullptr)
 		return create_async([] { return task_from_result(false); });
 	else
 		return DirectWrite::SaveFontStreamAsync(fileStream, stream);
-}
-
-CanvasTextFormat^ CharacterMapCX::NativeInterop::CreateTextFormat(DWriteFontFace^ fontFace, FontWeight weight, FontStyle style, FontStretch stretch, float fontSize)
-{
-	ComPtr<IDWriteTextFormat3> idFormat = CreateIDWriteTextFormat(fontFace, weight, style, stretch, fontSize);
-	return GetOrCreate<CanvasTextFormat>(idFormat.Get());
 }
 
 ComPtr<IDWriteTextFormat3> CharacterMapCX::NativeInterop::CreateIDWriteTextFormat(DWriteFontFace^ fontFace, FontWeight weight, FontStyle style, FontStretch stretch, float fontSize)
@@ -698,6 +631,18 @@ INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
 	Platform::String^ text,
 	DWriteTypographyFeatureName feature)
 {
+	if (feature == DWriteTypographyFeatureName::None)
+		return GetTypographicGlyph(fontFace, text, static_cast<DWriteTypographyCollection^>(nullptr));
+
+	auto col = ref new DWriteTypographyCollection(feature, 1);
+	return GetTypographicGlyph(fontFace, text, col);
+}
+
+INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
+	DWriteFontFace^ fontFace,
+	Platform::String^ text,
+	DWriteTypographyCollection^ typography)
+{
 	if (fontFace == nullptr || text == nullptr || text->Length() == 0)
 		return -1;
 
@@ -719,17 +664,11 @@ INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
 	if (FAILED(hr))
 		return -1;
 
-	if (feature != DWriteTypographyFeatureName::None)
+	if (typography != nullptr && typography->FeatureCount > 0)
 	{
-		ComPtr<IDWriteTypography> typography;
-		if (SUCCEEDED(m_dwriteFactory->CreateTypography(&typography)))
-		{
-			DWRITE_FONT_FEATURE f;
-			f.nameTag = static_cast<DWRITE_FONT_FEATURE_TAG>(feature);
-			f.parameter = 1;
-			typography->AddFontFeature(f);
-			textLayout->SetTypography(typography.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
-		}
+		ComPtr<IDWriteTypography> dwriteTypo = typography->GetDWriteTypography();
+		if (dwriteTypo != nullptr)
+			textLayout->SetTypography(dwriteTypo.Get(), DWRITE_TEXT_RANGE{ 0, text->Length() });
 	}
 
 	auto collector = Make<GlyphCollector>();
@@ -739,4 +678,86 @@ INT32 CharacterMapCX::NativeInterop::GetTypographicGlyph(
 		return collector->GlyphIndex;
 
 	return -1;
+}
+
+namespace
+{
+	constexpr int kGwlpWndProc = -4;
+	constexpr UINT kWmNull = 0x0000;
+
+	MIDL_INTERFACE("45D64A29-A63E-4CB6-B498-5781D298CB4F")
+	ICoreWindowInteropLocal : public IUnknown
+	{
+	public:
+		virtual HRESULT STDMETHODCALLTYPE get_WindowHandle(HWND* hwnd) = 0;
+		virtual HRESULT STDMETHODCALLTYPE put_MessageHandled(boolean value) = 0;
+	};
+
+	typedef LRESULT(WINAPI* PFN_WndProc)(HWND, UINT, WPARAM, LPARAM);
+#ifdef _WIN64
+	typedef LONG_PTR(WINAPI* PFN_SetWindowLongPtr)(HWND, int, LONG_PTR);
+	constexpr const char* kSetWindowLongProcName = "SetWindowLongPtrW";
+#else
+	typedef LONG(WINAPI* PFN_SetWindowLongPtr)(HWND, int, LONG);
+	constexpr const char* kSetWindowLongProcName = "SetWindowLongW";
+#endif
+	typedef LRESULT(WINAPI* PFN_CallWindowProcW)(PFN_WndProc, HWND, UINT, WPARAM, LPARAM);
+
+	std::once_flag s_user32Once;
+	PFN_SetWindowLongPtr s_pfnSetWindowLongPtr = nullptr;
+	PFN_CallWindowProcW s_pfnCallWindowProc = nullptr;
+
+	thread_local PFN_WndProc t_prevWndProc = nullptr;
+	thread_local int t_nestingDepth = 0;
+
+	LRESULT CALLBACK CoreWindowCleanupWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+	{
+		PFN_WndProc prev = t_prevWndProc;
+		if (prev == nullptr || s_pfnCallWindowProc == nullptr)
+			return 0;
+
+		t_nestingDepth++;
+		LRESULT result = s_pfnCallWindowProc(prev, hWnd, msg, wParam, lParam);
+		t_nestingDepth--;
+
+		if (t_nestingDepth == 0 && t_prevWndProc != nullptr)
+			s_pfnCallWindowProc(t_prevWndProc, hWnd, kWmNull, 0, 0);
+
+		return result;
+	}
+}
+
+// Workaround for Windowing bug noted in
+// https://github.com/microsoft/microsoft-ui-xaml/issues/12384
+void CharacterMapCX::NativeInterop::PrepareCoreWindowForClose(Windows::UI::Core::CoreWindow^ coreWindow)
+{
+	if (coreWindow == nullptr)
+		return;
+
+	std::call_once(s_user32Once, []()
+	{
+		if (HMODULE user32 = GetModuleHandleW(L"user32.dll"))
+		{
+			s_pfnSetWindowLongPtr = reinterpret_cast<PFN_SetWindowLongPtr>(
+				GetProcAddress(user32, kSetWindowLongProcName));
+			s_pfnCallWindowProc = reinterpret_cast<PFN_CallWindowProcW>(
+				GetProcAddress(user32, "CallWindowProcW"));
+		}
+	});
+
+	if (s_pfnSetWindowLongPtr == nullptr || s_pfnCallWindowProc == nullptr)
+		return;
+
+	ComPtr<IInspectable> inspectable(reinterpret_cast<IInspectable*>(coreWindow));
+	ComPtr<ICoreWindowInteropLocal> interop;
+	if (FAILED(inspectable.As(&interop)) || interop == nullptr)
+		return;
+
+	HWND hwnd = nullptr;
+	if (FAILED(interop->get_WindowHandle(&hwnd)) || hwnd == nullptr)
+		return;
+
+	t_nestingDepth = 0;
+	t_prevWndProc = reinterpret_cast<PFN_WndProc>(
+		s_pfnSetWindowLongPtr(hwnd, kGwlpWndProc, reinterpret_cast<LONG_PTR>(&CoreWindowCleanupWndProc)));
 }

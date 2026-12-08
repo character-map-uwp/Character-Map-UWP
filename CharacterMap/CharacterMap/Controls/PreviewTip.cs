@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls;
 using Windows.ApplicationModel;
 using Windows.Foundation;
 using Windows.UI.Composition;
@@ -35,11 +35,19 @@ public partial class MeasuredContentControl : ContentControl
     }
 }
 
+public enum PreviewTipContentTarget
+{
+    Self,
+    Child
+}
 
+[AttachedProperty<bool>("Ignore")]
 [AttachedProperty<PreviewTip>("RegisterWith")]
+[AttachedProperty<PreviewTipContentTarget>("ContentTarget", PreviewTipContentTarget.Self)]
 [AttachedProperty<object>("DisplayContent")]
 [AttachedProperty<double>("VerticalTranslation", 0d)]
 [AttachedProperty<FrameworkElement>("Ancestor", IsReadOnly =true)]
+[DependencyProperty<bool>("DelayHide")]
 public partial class PreviewTip : ContentControl
 {
     public double HorizontalOffset { get; set; }
@@ -115,8 +123,8 @@ public partial class PreviewTip : ContentControl
     {
         FrameworkElement target = null;
 
-        if (Target is RadioButtons buttons)
-            target = buttons;
+        if (Target is UXRadioButtons or RadioButtons or Panel)
+            target = Target;
         else
         {
             ListViewBase listView = Target as ListViewBase;
@@ -173,28 +181,32 @@ public partial class PreviewTip : ContentControl
             buttons.ElementPrepared -= Buttons_ElementPrepared;
             buttons.ElementPrepared += Buttons_ElementPrepared;
 
-            if (buttons.InnerRepeater is not null)
+            for (int i = 0; i < buttons.Items.Count; i++)
             {
-                for (int i = 0; i < buttons.InnerRepeater.ItemsSourceView.Count; i++)
+                if (buttons.ContainerFromIndex(i) is FrameworkElement item)
                 {
-                    if (buttons.InnerRepeater.ItemsSourceView.GetAt(i) is FrameworkElement item)
-                    {
-                        if (item is not RadioButton b)
-                            b = item.GetFirstAncestorOfType<RadioButton>() ?? null;
-
-                        item = b ?? item;
-
-                        item.PointerEntered -= Item_PointerEntered;
-                        item.PointerEntered += Item_PointerEntered;
-                    }
+                    item.PointerEntered -= Item_PointerEntered;
+                    item.PointerEntered += Item_PointerEntered;
+                }
+                else if (buttons.Items[i] is FrameworkElement fe)
+                {
+                    fe.PointerEntered -= Item_PointerEntered;
+                    fe.PointerEntered += Item_PointerEntered;
                 }
             }
         }
         else if (target is Panel p)
         {
-            foreach (var child in p.Children.OfType<FrameworkElement>())
+            foreach (FrameworkElement child in p.Children.OfType<FrameworkElement>())
             {
+                if (child is UXRadioButtons)
+                {
+                    AttachTo(child, false);
+                    continue;
+                }
+
                 SetAncestor(child, child);
+
                 child.PointerEntered -= Item_PointerEntered;
                 child.PointerEntered += Item_PointerEntered;
             }
@@ -255,7 +267,7 @@ public partial class PreviewTip : ContentControl
         
         if (Placement == PreviewPlacement.RightEdgeTopAligned)
         {
-            var rect = item.GetBoundingRect((FrameworkElement)Window.Current.Content);
+            var rect = item.GetBoundingRect((FrameworkElement)ViewService.Current.Content);
 
             // Let CenterPoint animation know item size
             _rv.Properties.InsertVector2("ItemSize", new Vector2((float)rect.Value.Width, (float)rect.Value.Height));
@@ -266,9 +278,12 @@ public partial class PreviewTip : ContentControl
         }
         else
         {
-            // This path is used for the main view TabBar
-            var rect = item.GetBoundingRect((FrameworkElement)Target);
-            t = new Vector3((float)(rect.Value.Left + HorizontalOffset), (float)vertical, 0f);
+            // Position relative to PreviewTip's own layout parent so items from any attached
+            // target or RegisterWith panel align accurately in PreviewTip's coordinate space.
+            FrameworkElement reference = this.Parent as FrameworkElement ?? Target;
+            Rect? rect = item.GetBoundingRect(reference);
+            double x = Math.Max(0d, (rect?.Left ?? 0d) + HorizontalOffset);
+            t = new((float)x, (float)vertical, 0f);
 
             // TODO: Create an automatic placement mode that displays at bottom left for pointer
             //       and at top left for touch
@@ -383,7 +398,7 @@ public partial class PreviewTip : ContentControl
 
     #region Internal Events
 
-    private void Buttons_ElementPrepared(UXRadioButtons sender, ItemsRepeaterElementPreparedEventArgs args)
+    private void Buttons_ElementPrepared(UXRadioButtons sender, UXRadioButtonsElementPreparedEventArgs args)
     {
         args.Element.PointerEntered -= Item_PointerEntered;
         args.Element.PointerEntered += Item_PointerEntered;
@@ -400,6 +415,9 @@ public partial class PreviewTip : ContentControl
 
     private void Item_PointerEntered(object sender, Windows.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
+        if (sender is FrameworkElement fe && GetIgnore(fe))
+            return;
+
         FrameworkElement target = null;
         if (sender is FrameworkElement f && GetRegisterWith(f) == this)
             target = f;
@@ -409,6 +427,9 @@ public partial class PreviewTip : ContentControl
 
         if (target is null)
             target = GetAncestor((FrameworkElement)sender) ?? ((FrameworkElement)sender).GetFirstAncestorOfType<ContentControl>();
+
+        if (GetContentTarget(target) is PreviewTipContentTarget.Child && target.GetContentChild() is { } child)
+            target = child;
 
         Trigger(target);
     }
@@ -420,7 +441,8 @@ public partial class PreviewTip : ContentControl
 
     private void PointerHide(object sender, Windows.UI.Xaml.Input.PointerRoutedEventArgs e)
     {
-        if (sender is FrameworkElement f && GetRegisterWith(f) == this)
+        if (DelayHide || 
+            (sender is FrameworkElement f && GetRegisterWith(f) == this))
             _debouncer.Debounce(100, Hide);
         else
             Hide();

@@ -12,7 +12,7 @@ public sealed partial class SubsetterView : ViewBase, IInAppNotificationPresente
 
     public SubsetterView() : this(new()) { }
 
-    private NavigationHelper _navHelper { get; } = new();
+    private UWPNavigationHelper _navHelper { get; } = new();
 
     private Debouncer _collectionDebouncer {  get; } = new();
 
@@ -124,7 +124,7 @@ public sealed partial class SubsetterView : ViewBase, IInAppNotificationPresente
 
     void OnNotificationMessage(AppNotificationMessage msg)
     {
-        if (!Dispatcher.HasThreadAccess)
+        if (!HasThreadAccess)
             return;
 
         InAppNotificationHelper.OnMessage(this, msg);
@@ -185,17 +185,8 @@ public partial class SubsetterView
         _ = CreateWindowAsync(new());
     }
 
-    public static async Task<WindowInformation> CreateWindowAsync(SubsetterArgs args)
+    public static Task CreateWindowAsync(SubsetterArgs args)
     {
-        static void CreateView(SubsetterArgs a)
-        {
-            SubsetterView view = new(a);
-            Window.Current.Content = view;
-            Window.Current.Activate();
-        }
-
-        var view = await WindowService.CreateViewAsync(() => CreateView(args), false);
-        await WindowService.TrySwitchToWindowAsync(view, false);
-        return view;
+        return ViewService.Service.CreateViewAsync(() => new SubsetterView(args), false);
     }
 }

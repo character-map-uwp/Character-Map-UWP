@@ -12,7 +12,7 @@ public static class Converters
     private static AppSettings _settings;
     private static UserCollectionsService _userCollections;
 
-
+    public static Visibility IsTrue(bool? b) => b.HasValue && b.Value ? Visibility.Visible : Visibility.Collapsed;
 
     public static bool False(bool b) => !b;
     public static bool FalseFalse(bool b, bool c) => !b && !c;
@@ -21,6 +21,7 @@ public static class Converters
     public static bool TrueTrueTrue(bool a, bool b, bool c) => a && b && c;
     public static bool TrueFalse(bool b, bool c) => b && !c;
     public static bool TrueFalseFalse(bool b, bool c, bool d) => b && !c && !d;
+    public static bool TrueFalseFalseFalse(bool b, bool c, bool d, bool e) => b && !c && !d && !e;
 
     public static Visibility InvertVis(Visibility b) => b == Visibility.Collapsed ? Visibility.Visible : Visibility.Collapsed;
     public static Visibility FalseToVis(bool b) => !b ? Visibility.Visible : Visibility.Collapsed;
@@ -119,7 +120,7 @@ public static class Converters
             && !_userCollections.SymbolCollection.Fonts.Contains(variant.FamilyName))
             return new FontFamily(variant.Source);
 
-        return Composition.GetCached<FontFamily>(Window.Current.Compositor, "PFS", () =>
+        return Composition.GetCached<FontFamily>(Composition.Compositor, "PFS", () =>
         {
             return ResourceHelper.Get<FontFamily>("ContentControlThemeFontFamily");
         });

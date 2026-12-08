@@ -1,4 +1,4 @@
-﻿using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Controls;
 
 namespace CharacterMap.Provider;
 
@@ -30,14 +30,19 @@ public abstract class CppWinrtJupiterDevProviderBase : DevProviderBase
             $"f.Glyph(L\"\\u{hex}\");\n" +
             $"f.FontFamily(Media::FontFamily(L\"{v?.XamlFontSource}\"));";
 
-        if (GetTypographyMapping(Options) is { } m)
+        IReadOnlyList<TypographyMapping> mappings = GetTypographyMappings(Options);
+        if (mappings.Count > 0)
         {
-            string cppValue = m.CodeValue.Contains("{0}")
-                ? string.Format(m.CodeValue, Namespace).Replace(".", "::")
-                : m.CodeValue;
+            string setters = string.Join("\n", mappings.Select(m =>
+            {
+                string cppValue = m.CodeValue.Contains("{0}")
+                    ? string.Format(m.CodeValue, Namespace).Replace(".", "::")
+                    : m.CodeValue;
+                return $"{Namespace}::UI::Xaml::Documents::Typography::Set{m.PropertyName}(f, {cppValue});";
+            }));
             fontIcon +=
                 $"\n// Add \"#include <winrt/{Namespace}.UI.Xaml.Documents.h>\" to pch.h\n" +
-                $"{Namespace}::UI::Xaml::Documents::Typography::Set{m.PropertyName}(f, {cppValue});";
+                setters;
         }
 
         var ops = new List<DevOption>()

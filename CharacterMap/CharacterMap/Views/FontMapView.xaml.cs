@@ -41,13 +41,15 @@ public class VariantTemplateSelector : DataTemplateSelector
 [AttachedProperty<CharacterRenderingOptions>("GlyphRenderingOptions")]
 public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter, IPopoverPresenter, IWindowContent
 {
-    private BrushTransition t = new() { Duration = TimeSpan.FromSeconds(0.115) };
+    private BrushTransition _brushTransition = new();
 
     private Debouncer _sizeDebouncer { get; } = new();
 
     private XamlDirect _xamlDirect { get; }
 
     private long _previewColumnToken = long.MinValue;
+    private bool _isUpdatingPreviewTypographySelector = false;
+    private bool _isSyncingAxisSliders = false;
 
     private bool _isCompactOverlay = false;
 
@@ -107,24 +109,36 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
     protected override void OnLoaded(object sender, RoutedEventArgs e)
     {
+        ViewModel?.Activated();
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
 
+        LayoutRoot.KeyDown -= LayoutRoot_KeyDown;
+        LayoutRoot.KeyDown += LayoutRoot_KeyDown;
+
+        if (OpenTypeOptionsSelector is not null)
+            OpenTypeOptionsSelector.FeatureSet = ViewModel.TypographySet;
+
+        UpdateCopySequenceTypography(ViewModel.ActiveTypographyCollection);
+        SyncAxisSliders(VariableAxis);
+        SyncAxisSliders(VariableAxisPopup);
+
+        m_stale = true;
+        m_typographyStale = true;
+
         Register<AppNotificationMessage>(OnNotificationMessage);
         Register<AppSettingsChangedMessage>(OnAppSettingsChanged);
-        Register<PrintRequestedMessage>(m =>
+        RegisterOnView<PrintRequestedMessage>(m =>
         {
-            if (Dispatcher.HasThreadAccess)
-                TryPrint();
+            TryPrint();
         });
-        Register<ExportRequestedMessage>(m =>
+        RegisterOnView<ExportRequestedMessage>(m =>
         {
-            if (Dispatcher.HasThreadAccess)
-                TryExport();
+            TryExport();
         });
-        Register<CopyToClipboardMessage>(async m =>
+        RegisterOnView<CopyToClipboardMessage>(async m =>
         {
-            if (Dispatcher.HasThreadAccess)
+            if (HasThreadAccess)
                 await ViewModel.RequestCopyToClipboardAsync(m);
         });
 
@@ -135,6 +149,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         UpdatePaneAndGridSizing();
         UpdateCopyPane();
         UpdateItemsSource();
+        UpdateBrushTransition();
 
         PreviewColumn.Width = new GridLength(ViewModel.Settings.LastColumnWidth);
         _previewColumnToken = PreviewColumn.RegisterPropertyChangedCallback(ColumnDefinition.WidthProperty, (d, r) =>
@@ -142,6 +157,19 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
             if (PreviewColumn.Width.Value > 0)
                 ViewModel.Settings.LastColumnWidth = PreviewColumn.Width.Value;
         });
+
+        if (ViewModel.RenderingOptions is { } ops && ops.FontSize != ViewModel.Settings.GridSize / 2f)
+            UpdateGridSize();
+
+        CharGrid.EnableResizeAnimation = ViewModel.Settings.AllowExpensiveAnimations;
+        CharGrid.ItemAnnotation = ViewModel.Settings.GlyphAnnotation;
+
+        if (MapGlyphBoundsOptions is not null)
+        {
+            MapGlyphBoundsOptions.Changed -= OnMapGlyphBoundsOptionsChanged;
+            MapGlyphBoundsOptions.Changed += OnMapGlyphBoundsOptionsChanged;
+            ViewModel.UpdateRampGlyphBounds(MapGlyphBoundsOptions.IsEnabled);
+        }
 
 #if DIAGNOSTIC
         _ = CharacterMap.Diagnostics.MemoryTracker.StartAsync(ViewModel.SelectedFont?.Font?.Name ?? "start");
@@ -151,15 +179,24 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
     protected override void OnUnloaded(object sender, RoutedEventArgs e)
     {
         PreviewColumn.UnregisterPropertyChangedCallback(ColumnDefinition.WidthProperty, _previewColumnToken);
+        if (MapGlyphBoundsOptions is not null)
+            MapGlyphBoundsOptions.Changed -= OnMapGlyphBoundsOptionsChanged;
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
         LayoutRoot.KeyDown -= LayoutRoot_KeyDown;
 
         Messenger.UnregisterAll(this);
+        ViewMessenger.UnregisterAll(this);
         ViewModel?.Deactivated();
 
 #if DIAGNOSTIC
         _ = CharacterMap.Diagnostics.MemoryTracker.StopAsync();
 #endif
+    }
+
+    private void OnMapGlyphBoundsOptionsChanged(object sender, object e)
+    {
+        if (MapGlyphBoundsOptions is not null)
+            ViewModel?.UpdateRampGlyphBounds(MapGlyphBoundsOptions.IsEnabled);
     }
 
     bool _cleaned = false;
@@ -249,8 +286,14 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         if (LigaturesRoot != null)
             LigaturesRoot.Children.Clear();
 
-        if (OptionsList != null)
-            OptionsList.ItemsSource = null;
+        if (OpenTypeRepeater != null)
+            OpenTypeRepeater.ItemsSource = null;
+
+        if (OpenTypeRoot != null)
+            OpenTypeRoot.Children.Clear();
+
+        if (OpenTypeOptionsSelector != null)
+            OpenTypeOptionsSelector.FeatureSet = null;
 
         if (LayoutRoot != null)
             LayoutRoot.Children.Clear();
@@ -325,6 +368,15 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                         
                 });
                 break;
+            case nameof(ViewModel.TypographySet):
+                if (OpenTypeOptionsSelector is not null)
+                    OpenTypeOptionsSelector.FeatureSet = ViewModel.TypographySet;
+                break;
+            case nameof(ViewModel.ActiveTypographyCollection):
+                UpdateCopySequenceTypography(ViewModel.ActiveTypographyCollection);
+                if (ViewModel.DisplayMode != FontDisplayMode.CharacterMapState)
+                    m_typographyStale = true;
+                break;
             case nameof(ViewModel.SelectedTypography):
                 UpdateTypography(ViewModel.SelectedTypography);
                 break;
@@ -377,8 +429,15 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                         ColrSelector.SelectedItem = CharacterAnalysisModel.MonoRenderOption;
                 }
                 break;
-           
+            case nameof(ViewModel.AllowAnimation):
+                UpdateBrushTransition();
+                break;
         }
+    }
+
+    private void UpdateBrushTransition()
+    {
+        _brushTransition.Duration = ViewModel.AllowAnimation ? TimeSpan.FromSeconds(0.115) : TimeSpan.Zero;
     }
 
     private void OnAppSettingsChanged(AppSettingsChangedMessage msg)
@@ -397,8 +456,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                     CharGrid.ItemAnnotation = ViewModel.Settings.GlyphAnnotation;
                     break;
                 case nameof(AppSettings.GridSize):
-                    ViewModel.UpdateRenderingOptions();
-                    UpdateDisplay();
+                    UpdateGridSize();
                     break;
                 case nameof(AppSettings.UseInstantSearch):
                     UpdateSearchStates();
@@ -419,7 +477,11 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         });
     }
 
-
+    private void UpdateGridSize()
+    {
+        ViewModel.UpdateRenderingOptions();
+        UpdateDisplay();
+    }
 
     public bool HandleInput(KeyRoutedEventArgs e)
     {
@@ -457,7 +519,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                     ExportManager.RequestExportFontFile(v);
                     break;
                 case VirtualKey.E when ViewModel.SelectedFace is CMFontFace:
-                    Messenger.Send(new ExportRequestedMessage());
+                    ViewMessenger.Send(new ExportRequestedMessage());
                     break;
                 case VirtualKey.Add:
                 case (VirtualKey)187:
@@ -521,7 +583,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
             VisualStateManager.GoToState(this, FlatListState.Name, false);
         }
 
-        Dispatcher.Enqueue(() =>
+        this.Enqueue(() =>
         {
             if (item is not null)
                 CharGrid.SelectedItem = item;
@@ -562,6 +624,8 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                     UpdateRepeaterToXTransition(GlyphRepeater, CharGrid, GlyphToGridTransition);
                 else if (MapDisplayStates.CurrentState == LigatureMapState)
                     UpdateRepeaterToXTransition(LigaturesRepeater, CharGrid, LigatureToGridTransition);
+                else if (MapDisplayStates.CurrentState == OpenTypeMapState)
+                    UpdateRepeaterToXTransition(OpenTypeRepeater, CharGrid, OpenTypeToGridTransition);
             }
             else if (CharGrid.ItemsPanelRoot is null)
                 CharGrid.Measure(CharGrid.DesiredSize);
@@ -572,33 +636,54 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         }
         else if (ViewModel.DisplayMode == FontDisplayMode.GlyphMapState)
         {
+            this.FindName(nameof(GlyphsRoot));
             if (animate)
             {
-                this.FindName(nameof(GlyphsRoot));
                 if (MapDisplayStates.CurrentState == CharacterMapState)
                     UpdateXToXTransition(CharGrid, GlyphRepeater, GridToGlyphTransition);
                 else if (MapDisplayStates.CurrentState == TypeRampState)
                     UpdateRampToGridTransition(GlyphRepeater, RampToGlyphTransition);
                 else if (MapDisplayStates.CurrentState == LigatureMapState)
                     UpdateRepeaterToXTransition(LigaturesRepeater, GlyphRepeater, LigatureToGlyphTransition);
+                else if (MapDisplayStates.CurrentState == OpenTypeMapState)
+                    UpdateRepeaterToXTransition(OpenTypeRepeater, GlyphRepeater, OpenTypeToGlyphTransition);
             }
 
             GoToState(GlyphMapState.Name, animate);
         }
         else if (ViewModel.DisplayMode == FontDisplayMode.LigaturesState)
         {
+            this.FindName(nameof(LigaturesRoot));
             if (animate)
             {
-                this.FindName(nameof(LigaturesRoot));
                 if (MapDisplayStates.CurrentState == CharacterMapState)
                     UpdateXToXTransition(CharGrid, LigaturesRepeater, GridToLigaturesTransition);
                 else if  (MapDisplayStates.CurrentState == GlyphMapState)
                     UpdateXToXTransition(GlyphRepeater, LigaturesRepeater, GlyphToLigaturesTransition);
+                else if (MapDisplayStates.CurrentState == OpenTypeMapState)
+                    UpdateRepeaterToXTransition(OpenTypeRepeater, LigaturesRepeater, OpenTypeToLigaturesTransition);
                 else if (MapDisplayStates.CurrentState == TypeRampState)
                     UpdateRampToGridTransition(LigaturesRepeater, RampToLigaturesTransition);
             }
 
             GoToState(LigatureMapState.Name, animate);
+        }
+        else if (ViewModel.DisplayMode == FontDisplayMode.OpenTypeState)
+        {
+            this.FindName(nameof(OpenTypeRoot));
+            if (animate)
+            {
+                if (MapDisplayStates.CurrentState == CharacterMapState)
+                    UpdateXToXTransition(CharGrid, OpenTypeRepeater, GridToOpenTypeTransition);
+                else if (MapDisplayStates.CurrentState == GlyphMapState)
+                    UpdateXToXTransition(GlyphRepeater, OpenTypeRepeater, GlyphToOpenTypeTransition);
+                else if (MapDisplayStates.CurrentState == LigatureMapState)
+                    UpdateXToXTransition(LigaturesRepeater, OpenTypeRepeater, LigatureToOpenTypeTransition);
+                else if (MapDisplayStates.CurrentState == TypeRampState)
+                    UpdateRampToGridTransition(OpenTypeRepeater, RampToOpenTypeTransition);
+            }
+
+            GoToState(OpenTypeMapState.Name, animate);
         }
         else if (ViewModel.DisplayMode == FontDisplayMode.TypeRampState)
         {
@@ -610,18 +695,15 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                     UpdateGridToRampTransition(GlyphToRampTransition, GlyphRepeater);
                 else if (MapDisplayStates.CurrentState == LigatureMapState)
                     UpdateGridToRampTransition(LigatureToRampTransition, LigaturesRepeater);
+                else if (MapDisplayStates.CurrentState == OpenTypeMapState)
+                    UpdateGridToRampTransition(OpenTypeToRampTransition, OpenTypeRepeater);
             }
             GoToState(TypeRampState.Name, animate);
 
             // Changes made in variation flyout on other views need to be manually updated as 
             // the axis value doesn't send propertychanged notifications to automatically
             // sync the bindings.
-            if (VariableAxis is not null)
-            {
-                foreach (Slider s in VariableAxis.GetFirstLevelDescendantsOfType<Slider>())
-                    if (s.DataContext is DWriteFontAxis axis && (float)s.Value != axis.Value)
-                        s.Value = axis.Value;
-            }
+            SyncAxisSliders(VariableAxis);
         }
         
         // Make sure this stays in sync with programmatic changes
@@ -756,6 +838,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         return ViewModel.DisplayMode switch
         {
             FontDisplayMode.LigaturesState => LigaturesRoot,
+            FontDisplayMode.OpenTypeState => OpenTypeRoot,
             FontDisplayMode.GlyphMapState => GlyphsRoot,
             FontDisplayMode.TypeRampState => TypeRampRoot,
             _ => CharGrid
@@ -765,7 +848,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
     public void OpenCalligraphy()
     {
         _ = CalligraphyView.CreateWindowAsync(
-                ViewModel.RenderingOptions, ViewModel.Sequence);
+                ViewModel.RenderingOptions, ViewModel.Folder, ViewModel.Sequence);
     }
 
     public void SelectCharacter(Character ch)
@@ -994,17 +1077,6 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
             SearchBox.Focus(FocusState.Keyboard);
     }
 
-    private void InfoFlyout_Opened(object sender, object e)
-    {
-        if (sender is Flyout f)
-        {
-#pragma warning disable CS0618 // Type or member is obsolete
-            if (f.Content.GetFirstAncestorOfType<ScrollViewer>() is ScrollViewer sv)
-                sv.ScrollToVerticalOffset(0);
-#pragma warning restore CS0618
-        }
-    }
-
     private void MenuFlyout_Opening(object sender, object e)
     {
         if (ViewModel.RenderingOptions is null)
@@ -1067,7 +1139,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
     private Task SetCharacterSelectionAsync()
     {
-        return Dispatcher.ExecuteAsync(() =>
+        return this.EnqueueAsync(() =>
         {
             if (null != CharGrid.SelectedItem)
             {
@@ -1076,15 +1148,59 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         }, CoreDispatcherPriority.Low);
     }
 
+    private void SyncAxisSliders(ItemsControl control)
+    {
+        if (control is null)
+            return;
+
+        _isSyncingAxisSliders = true;
+        try
+        {
+            foreach (Slider s in control.GetFirstLevelDescendantsOfType<Slider>())
+            {
+                if (s.DataContext is DWriteFontAxis axis && (float)s.Value != axis.Value)
+                    s.Value = axis.Value;
+            }
+        }
+        finally
+        {
+            _isSyncingAxisSliders = false;
+        }
+    }
+
+    private void VariableAxisFlyout_Opening(object sender, object e)
+    {
+        if (VariableAxisPopup is null)
+            return;
+
+        IReadOnlyList<DWriteFontAxis> axes = ViewModel?.SelectedFaceAnalysis?.Analysis?.VariableAxis;
+        if (!ReferenceEquals(VariableAxisPopup.ItemsSource, axes))
+            VariableAxisPopup.ItemsSource = axes;
+
+        SyncAxisSliders(VariableAxisPopup);
+    }
+
+    private void OpenTypeFlyout_Opening(object sender, object e)
+    {
+        ViewModel?.Activated();
+        if (OpenTypeOptionsSelector is not null)
+            OpenTypeOptionsSelector.FeatureSet = ViewModel?.TypographySet;
+    }
+
     private void Slider_ValueChanged(object sender, Windows.UI.Xaml.Controls.Primitives.RangeBaseValueChangedEventArgs e)
     {
+        if (_isSyncingAxisSliders)
+            return;
+
         // ValueChanged fires BEFORE the x:Bind TwoWay setter itself (it is called by ValueChanged AFTER this handler)
         // so we need to manually push the new value to the source axis for UpdateVariations to work correctly.
         if (sender is FrameworkElement { DataContext: DWriteFontAxis axis })
             axis.Value = (float)e.NewValue;
 
-        CompositionFactory.SetWithoutReposition(TxtPreview, _resizerBouncer, ViewModel.UpdateVariations);
-        MarkStale();
+        ViewModel.UpdateVariations();
+        //CompositionFactory.SetWithoutReposition(TxtPreview, _resizerBouncer, ViewModel.UpdateVariations);
+        //MarkStale();
+        m_stale = true; HandleStale();
     }
 
     private void AxisReset_Click(object sender, RoutedEventArgs e)
@@ -1095,16 +1211,16 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
     private void CharGrid_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
     {
-        if (!args.InRecycleQueue && args.ItemContainer is not null)
-        {
-            //args.ItemContainer.ContextRequested -= Grid_ContextRequested;
-            //args.ItemContainer.ContextRequested += Grid_ContextRequested;
+        //if (!args.InRecycleQueue && args.ItemContainer is not null)
+        //{
+        //    //args.ItemContainer.ContextRequested -= Grid_ContextRequested;
+        //    //args.ItemContainer.ContextRequested += Grid_ContextRequested;
 
-            var c = VisualTreeHelper.GetChild(args.ItemContainer, 0);
-            var b = VisualTreeHelper.GetChild(c, 0);
-            if (b is Border br)
-                br.BackgroundTransition = ResourceHelper.AllowAnimation ? t : null;
-        }
+        //    var c = VisualTreeHelper.GetChild(args.ItemContainer, 0);
+        //    var b = VisualTreeHelper.GetChild(c, 0);
+        //    if (b is Border br)
+        //        br.BackgroundTransition = ResourceHelper.AllowAnimation ? _brushTransition : null;
+        //}
     }
 
     private void Grid_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
@@ -1194,7 +1310,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         if (sender is MenuFlyoutItem { DataContext: Character c })
         {
             _ = CalligraphyView.CreateWindowAsync(
-                    ViewModel.RenderingOptions, c.Char);
+                    ViewModel.RenderingOptions, ViewModel.Folder, c.Char);
         }
     }
 
@@ -1274,20 +1390,20 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
     private void PreviewTypographySelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_isUpdatingPreviewTypographySelector)
+            return;
+
         if (PreviewTypographySelector.SelectedItem is TypographyVariation tv)
-            UpdateTypography(tv, true);
+        {
+            CompositionFactory.SetWithoutReposition(TxtPreview, _resizerBouncer, () =>
+            {
+                ViewModel.SetPreviewTypographyOverride(tv);
+            });
+        }
         else if (PreviewTypographySelector.SelectedItem is TypographyFeatureInfo info)
         {
             Debugger.Break();
         }
-    }
-
-    private void InfoFlyout_Opening(object sender, object e)
-    {
-#pragma warning disable CS0618 // ChangeView doesn't actually work
-        // Reset flyout scroll position
-        InfoScroller.ScrollToVerticalOffset(0);
-#pragma warning restore CS0618
     }
 
     private void TypeRampFlowButton_Click(object sender, RoutedEventArgs e)
@@ -1351,6 +1467,14 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         //_ = ViewModel?.SelectedFaceAnalysis?.LoadGlyphFontAsync();
     }
 
+    private void TxtPreview_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        Point? pos = null;
+        //if (args.TryGetPosition(sender, out Point p))
+        //    pos = p;
+        PreviewOptionsButton.Flyout.ShowAt((FrameworkElement)sender, new FlyoutShowOptions() { Position = pos });
+    }
+
 
 
 
@@ -1402,7 +1526,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
     void OnNotificationMessage(AppNotificationMessage msg)
     {
-        if (Dispatcher.HasThreadAccess && !this.IsStandalone)
+        if (this.HasThreadAccess && !this.IsStandalone)
             return;
 
         InAppNotificationHelper.OnMessage(this, msg);
@@ -1416,10 +1540,11 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
     Character GetChar(CharacterAnalysisModel c) => c?.Char;
 
 
-    // Is variable axis rendering stale?
+    // Is variable axis or typography rendering stale?
     // We don't want to bother updating CharMap if it's not the active view, 
-    // so we mark the rendering as stale and handle it we it's active again.
+    // so we mark the rendering as stale and handle it when it's active again.
     bool m_stale = false;
+    bool m_typographyStale = false;
 
     Debouncer _staleDeboucner = new(16);
 
@@ -1436,13 +1561,25 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
     {
         _staleDeboucner.Cancel();
 
-        if (m_stale && (state ?? MapDisplayStates.CurrentState) == CharacterMapState)
+        bool isCharMap = state == CharacterMapState
+            || (state is null && (MapDisplayStates.CurrentState == CharacterMapState || ViewModel?.DisplayMode == FontDisplayMode.CharacterMapState));
+
+        if (!isCharMap)
+            return;
+
+        if (m_stale)
         {
             CharGrid.ItemFontFace = ViewModel?.SelectedFaceAnalysis?.ActiveFace;
             CharGrid.UpdateFontFace();
             m_stale = false;
         }
 
+        if (m_typographyStale)
+        {
+            CharGrid.ItemTypographyCollection = ViewModel?.ActiveTypographyCollection;
+            CharGrid.RefreshTypographies();
+            m_typographyStale = false;
+        }
     }
 
     void ToModel(object c)
@@ -1483,32 +1620,31 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                 break;
 
             case FontDisplayMode.GlyphMapState:
-                if (GlyphRepeater?.SelectedItem is uint glyphIndex)
-                {
-                    DWriteTextLayoutAnalysis analysis = Utils.GetInterop().AnalyzeGlyphLayout(ViewModel.SelectedFace.Face, (ushort)glyphIndex);
-                    (bool hasOptions, ItemsSelectionModel items) = CharacterAnalysisModel.CreateColorOptions(analysis, ViewModel.ShowColorGlyphs, currentTag);
-                    ColrSelector.SelectedItemsSource = items;
-                    ColrSelector.Visibility = hasOptions ? Visibility.Visible : Visibility.Collapsed;
-                }
-                else
-                    ColrSelector.Visibility = Visibility.Collapsed;
+                    UpdateForIndex(GlyphRepeater?.SelectedItem as uint?);
                 break;
 
             case FontDisplayMode.LigaturesState:
-                if (LigaturesRepeater?.SelectedItem is LigatureModel ligature)
-                {
-                    DWriteTextLayoutAnalysis analysis = Utils.GetInterop().AnalyzeGlyphLayout(ViewModel.SelectedFace.Face, (ushort)ligature.LigatureGlyph);
-                    (bool hasOptions, ItemsSelectionModel items) = CharacterAnalysisModel.CreateColorOptions(analysis, ViewModel.ShowColorGlyphs, currentTag);
-                    ColrSelector.SelectedItemsSource = items;
-                    ColrSelector.Visibility = hasOptions ? Visibility.Visible : Visibility.Collapsed;
-                }
-                else
-                    ColrSelector.Visibility = Visibility.Collapsed;
+                    UpdateForIndex((LigaturesRepeater?.SelectedItem as LigatureModel)?.LigatureGlyph);
                 break;
 
             default:
                 ColrSelector.Visibility = Visibility.Collapsed;
                 break;
+        }
+
+        void UpdateForIndex(uint? idx)
+        {
+            if (idx.HasValue)
+            {
+                DWriteTextLayoutAnalysis analysis = Utils.GetInterop().AnalyzeGlyphLayout(ViewModel.SelectedFace.Face, (ushort)idx.Value);
+                (bool hasOptions, ItemsSelectionModel items) = CharacterAnalysisModel.CreateColorOptions(analysis, ViewModel.ShowColorGlyphs, currentTag);
+                ColrSelector.SelectedItemsSource = items;
+                ColrSelector.SetVisible(hasOptions);
+            }
+            else
+            {
+                ColrSelector.SetVisible(false);
+            }
         }
     }
 
@@ -1544,26 +1680,19 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         });
     }
 
+    void UpdateCopySequenceTypography(DWriteTypographyCollection col)
+    {
+        if (CopySequenceText is not null)
+            CopySequenceText.Typography = col;
+    }
+
     void UpdateTypography(TypographyVariation info, bool previewOnly = false)
     {
         if (ViewModel.IsLoadingCharacters || ViewModel.Chars == null)
             return;
 
-        if (ViewModel.SelectedCharTypography == info.Feature)
-            return;
-
-        if (CharGrid.ItemsSource != null && CharGrid.ItemsPanelRoot != null)
-        {
-            ViewModel.SelectedCharTypography = info.Feature;
-            //IXamlDirectObject p = _xamlDirect.GetXamlDirectObject(TxtPreview);
-            //CharacterGridView.UpdateTypography(_xamlDirect, p, info.Feature);
-        }
-
         if (CopySequenceText != null && !previewOnly)
-        {
-            IXamlDirectObject p = _xamlDirect.GetXamlDirectObject(CopySequenceText);
-            CharacterGridView.UpdateTypography(_xamlDirect, p, info.Feature);
-        }
+            UpdateCopySequenceTypography(ViewModel.ActiveTypographyCollection);
     }
 
     Visibility GetAlternatesVis(TypographyVariation global, List<TypographyVariation> info)
@@ -1574,12 +1703,20 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         {
             if (ViewModel.SelectedChar?.Variations is { } vars)
             {
-                // The character might not support the current ViewModel typography, so make sure we fallback
-                // too an appropriate selection
-                if (vars.FirstOrDefault(v => v.Feature == global.Feature) is { } match)
-                    PreviewTypographySelector.SelectedItem = match;
-                else
-                    PreviewTypographySelector.SelectedItem = vars.FirstOrDefault();
+                _isUpdatingPreviewTypographySelector = true;
+                try
+                {
+                    // The character might not support the current ViewModel typography, so make sure we fallback
+                    // to an appropriate selection without triggering a manual override
+                    if (vars.FirstOrDefault(v => v.Feature == global.Feature) is { } match)
+                        PreviewTypographySelector.SelectedItem = match;
+                    else
+                        PreviewTypographySelector.SelectedItem = vars.FirstOrDefault();
+                }
+                finally
+                {
+                    _isUpdatingPreviewTypographySelector = false;
+                }
             }
         }
 
@@ -1626,34 +1763,41 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
             // x:Bind & Binding were causing memory issues. Handle it manually for now.
             if (args.ItemContainer.ContentTemplateRoot is Grid g && args.Item is UInt32 item)
+            {
+                
                 SetGlyphContainer(
                     ViewModel, 
-                    g, 
+                    args.ItemContainer, 
                     item, 
                     ViewModel.RenderingOptions);
+            }
         }
     }
 
-    static void SetGlyphContainer(FontMapViewModel viewModel, Grid g, UInt32 item, CharacterRenderingOptions options)
+    static void SetGlyphContainer(FontMapViewModel viewModel, SelectorItem s, UInt32 item, CharacterRenderingOptions options)
     {
-        g.Height = viewModel.Settings.GridSize;
-        g.Width = viewModel.Settings.GridSize;
+        s.Height = viewModel.Settings.GridSize;
+        s.Width = viewModel.Settings.GridSize;
+
+        Grid g = (Grid)s.ContentTemplateRoot;
         g.Tag = item;
 
         if (g.Children[0] is FontGlyphs f)
         {
+            f.BlockUpdates = true;
             f.FontFace = options.ActiveFontFace;
-            f.FontSize = options.FontSize;
+            f.FontSize = viewModel.Settings.GridSize /2f;
             f.IsColorFontEnabled = options.IsColorRenderingEnabled;
             f.StyleSimulations = options.ActiveFontFace.Properties.Simulations;
             f.Indices = item.ToString();
+            f.Update();
         }
 
         if (g.Children[1] is TextBlock t)
             t.Text = item.ToString();
     }
 
-    Debouncer _glyphDebouncer = new (250);
+    Debouncer _glyphDebouncer = new (200);
 
     static partial void OnGlyphRenderingOptionsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -1667,12 +1811,11 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
                 {
                     foreach (var c in containers)
                         if (c.ContentTemplateRoot is Grid g && c.Content is UInt32 item)
-                            SetGlyphContainer(view.ViewModel, g, item, o);
+                            SetGlyphContainer(view.ViewModel, c, item, o);
                 }
             });
         }
     }
-
 
 
 
@@ -1686,7 +1829,7 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
     private void LigaturesRepeater_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (LigaturesRepeater.SelectedItem is LigatureModel model)
+        if (LigaturesRepeater?.SelectedItem is LigatureModel model)
         {
             CompositionFactory.SetWithoutReposition(TxtPreview, _resizerBouncer, () =>
             {
@@ -1713,6 +1856,28 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
         }
     }
 
+
+
+
+
+    //------------------------------------------------------
+    //
+    //  OpenType Map
+    //
+    //------------------------------------------------------
+
+    private void OpenTypeRepeater_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (OpenTypeRepeater?.SelectedItem is OpenTypeSubstitutionModel model)
+        {
+            CompositionFactory.SetWithoutReposition(TxtPreview, _resizerBouncer, () =>
+            {
+                TxtPreview.GlyphIndex = (int)model.Substitute.GlyphIndex;
+                AnimateSelectionFromGlyph(OpenTypeRepeater);
+            });
+            UpdateColrSelector();
+        }
+    }
 }
 
 
@@ -1726,9 +1891,9 @@ public sealed partial class FontMapView : ViewBase, IInAppNotificationPresenter,
 
 public partial class FontMapView
 {
-    public static async Task CreateNewViewForFontAsync(CMFontFamily font, StorageFile sourceFile = null, CharacterRenderingOptions options = null)
+    public static Task CreateNewViewForFontAsync(CMFontFamily font, StorageFile sourceFile = null, CharacterRenderingOptions options = null)
     {
-        void CreateView()
+        FrameworkElement CreateView()
         {
             FontItem item = new FontItem(font);
             item.Selected = options?.Face ?? font.DefaultFace;
@@ -1742,15 +1907,13 @@ public partial class FontMapView
             // Attempt to apply any custom rendering options from the source view
             if (options != null && options.Face != null && font.RealFaces.Contains(options.Face))
             {
-                if (options.DefaultTypography != null)
-                    map.ViewModel.SelectedTypography = new(options.DefaultTypography);
+                if (options.Typography is { Count: > 0 })
+                    map.ViewModel.TypographySet?.ApplyFrom(options.Typography);
             }
 
-            Window.Current.Content = map;
-            Window.Current.Activate();
+            return map;
         }
 
-        var view = await WindowService.CreateViewAsync(CreateView, false);
-        await WindowService.TrySwitchToWindowAsync(view, false);
+        return ViewService.Service.CreateViewAsync(CreateView, false);
     }
 }

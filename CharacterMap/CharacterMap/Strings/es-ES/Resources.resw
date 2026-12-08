@@ -3470,4 +3470,342 @@ Las variaciones no se pueden copiar como texto, pero se pueden exportar como PNG
     <value>{0} variante(s)</value>
     <comment>The amount of real font, non-simulated font faces for a font family. Includes optional plural verbiage.</comment>
   </data>
+  <data name="FontFaceLabel.Text" xml:space="preserve">
+    <value>Variante de fuente</value>
+    <comment>Label for font face selector</comment>
+  </data>
+  <data name="FontOptionsSelectFont" xml:space="preserve">
+    <value>Seleccionar fuente</value>
+  </data>
+  <data name="FontOptionsFamilyHeader" xml:space="preserve">
+    <value>Familia de fuentes</value>
+  </data>
+  <data name="FontOptionsVariationAxesHeader" xml:space="preserve">
+    <value>Ejes de variación</value>
+  </data>
+  <data name="FontOptionsColorDisplayHeader" xml:space="preserve">
+    <value>Visualización en color</value>
+  </data>
+  <data name="FontOptionsTypographyHeader" xml:space="preserve">
+    <value>Tipografía</value>
+  </data>
+  <data name="SubsetterMetadataHeader" xml:space="preserve">
+    <value>Metadatos</value>
+  </data>
+  <data name="OpenTypeSummaryString" xml:space="preserve">
+    <value>Contiene {0} sustituciones en {1} funciones OpenType</value>
+    <comment>{0} = total number of substitutions across all features, {1} = number of features</comment>
+  </data>
+  <data name="NoOpenTypeFeatures" xml:space="preserve">
+    <value>Esta variante de fuente no contiene funciones OpenType reconocidas</value>
+  </data>
+  <data name="GlyphBoundsAscentLabel" xml:space="preserve">
+    <value>Ascendente</value>
+  </data>
+  <data name="GlyphBoundsCapHeightLabel" xml:space="preserve">
+    <value>Altura de mayúsculas</value>
+  </data>
+  <data name="GlyphBoundsXHeightLabel" xml:space="preserve">
+    <value>Altura de x</value>
+  </data>
+  <data name="GlyphBoundsBaselineLabel" xml:space="preserve">
+    <value>Línea base</value>
+  </data>
+  <data name="GlyphBoundsDescentLabel" xml:space="preserve">
+    <value>Descendente</value>
+  </data>
+  <data name="GlyphBoundsLayoutBoundsLabel" xml:space="preserve">
+    <value>Límites de diseño</value>
+  </data>
+  <data name="GlyphBoundsInkBoundsLabel" xml:space="preserve">
+    <value>Límites de tinta</value>
+  </data>
+  <data name="GlyphBoundsShowMetricsLabel" xml:space="preserve">
+    <value>Mostrar métricas de glifos</value>
+  </data>
+  <data name="OpenTypeMapDescription.Title" xml:space="preserve">
+    <value>Sustituciones OpenType</value>
+  </data>
+  <data name="OpenTypeMapDescription.Description" xml:space="preserve">
+    <value>Ver las sustituciones de glifos OpenType admitidas por esta variante de fuente</value>
+  </data>
+  <data name="DisplayOptionsDescription.Title" xml:space="preserve">
+    <value>Opciones de visualización</value>
+  </data>
+  <data name="DisplayOptionsDescription.Description" xml:space="preserve">
+    <value>Ajusta el tamaño de la fuente, las métricas de glifos y las opciones de renderizado.</value>
+  </data>
+  <data name="NavFontsLabel" xml:space="preserve">
+    <value>Fuentes</value>
+  </data>
+  <data name="SettingsNavMenuBar.Title" xml:space="preserve">
+    <value>Barra de menú de navegación</value>
+  </data>
+  <data name="SettingsNavMenuBar.Description" xml:space="preserve">
+    <value>Activa o desactiva la barra de menú de navegación izquierda de la aplicación. Si se deshabilita, se puede acceder a Comparar y Caligrafía desde el menú principal de la aplicación.</value>
+  </data>
+  <data name="SettingsFontListSizeDescription" xml:space="preserve">
+    <value>Cambiar el tamaño de la fuente</value>
+  </data>
+  <data name="FontSizeLabel" xml:space="preserve">
+    <value>Tamaño de fuente</value>
+  </data>
+  <data name="OpenTypeDefaultOption" xml:space="preserve">
+    <value>Predeterminado</value>
+  </data>
+  <data name="OpenTypeGroupCapitals" xml:space="preserve">
+    <value>Mayúsculas</value>
+  </data>
+  <data name="OpenTypeGroupNumeralStyle" xml:space="preserve">
+    <value>Estilo numérico</value>
+  </data>
+  <data name="OpenTypeGroupNumeralWidth" xml:space="preserve">
+    <value>Ancho numérico</value>
+  </data>
+  <data name="OpenTypeGroupFractions" xml:space="preserve">
+    <value>Fracciones</value>
+  </data>
+  <data name="OpenTypeGroupVerticalPosition" xml:space="preserve">
+    <value>Posición vertical de cifras</value>
+  </data>
+  <data name="OpenTypeGroupLigatures" xml:space="preserve">
+    <value>Ligaduras</value>
+  </data>
+  <data name="OpenTypeGroupStylisticSets" xml:space="preserve">
+    <value>Conjuntos estilísticos</value>
+  </data>
+  <data name="OpenTypeGroupCharacterVariants" xml:space="preserve">
+    <value>Variantes de caracteres</value>
+  </data>
+  <data name="OpenTypeGroupAlternates" xml:space="preserve">
+    <value>Alternativas y formas</value>
+  </data>
+  <data name="OpenTypeGroupEastAsianLanguage" xml:space="preserve">
+    <value>Formas de Asia Oriental</value>
+  </data>
+  <data name="OpenTypeGroupEastAsianWidth" xml:space="preserve">
+    <value>Ancho de Asia Oriental</value>
+  </data>
+  <data name="OpenTypeGroupEastAsianOther" xml:space="preserve">
+    <value>Asia Oriental</value>
+  </data>
+  <data name="OpenTypeGroupOther" xml:space="preserve">
+    <value>Otras funciones</value>
+  </data>
+  <data name="OpenTypeGroupInternal" xml:space="preserve">
+    <value>Internas y obligatorias</value>
+  </data>
+  <data name="OpenTypeGroupInternalDescription" xml:space="preserve">
+    <value>Administradas automáticamente por el motor de conformación de texto. No están pensadas para el usuario final, pero se pueden alternar aquí para explorarlas.</value>
+  </data>
+  <data name="GlyphBoundsOpacityLabel" xml:space="preserve">
+    <value>Opacidad de línea</value>
+  </data>
+  <data name="OpenTypeDesc_kern" xml:space="preserve">
+    <value>Ajusta el espaciado entre pares específicos de glifos para una tipografía equilibrada.</value>
+  </data>
+  <data name="OpenTypeDesc_cpsp" xml:space="preserve">
+    <value>Ajusta el espaciado entre glifos para texto todo en mayúsculas.</value>
+  </data>
+  <data name="OpenTypeDesc_ccmp" xml:space="preserve">
+    <value>Compone o descompone glifos para mostrar correctamente acentos y diacríticos.</value>
+  </data>
+  <data name="OpenTypeDesc_mark" xml:space="preserve">
+    <value>Posiciona marcas combinables respecto a los glifos base.</value>
+  </data>
+  <data name="OpenTypeDesc_mkmk" xml:space="preserve">
+    <value>Posiciona marcas combinables respecto a otras marcas combinables.</value>
+  </data>
+  <data name="OpenTypeDesc_curs" xml:space="preserve">
+    <value>Conecta glifos de escritura cursiva mediante puntos de anclaje.</value>
+  </data>
+  <data name="OpenTypeDesc_half" xml:space="preserve">
+    <value>Produce medias formas de consonantes en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_haln" xml:space="preserve">
+    <value>Produce formas halant de consonantes en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_vert" xml:space="preserve">
+    <value>Transforma glifos para la disposición vertical del texto.</value>
+  </data>
+  <data name="OpenTypeDesc_vrt2" xml:space="preserve">
+    <value>Reemplaza glifos con alternativas rotadas o verticales para texto vertical.</value>
+  </data>
+  <data name="OpenTypeDesc_mgrk" xml:space="preserve">
+    <value>Reemplaza letras griegas con formas adaptadas a la notación matemática.</value>
+  </data>
+  <data name="OpenTypeDesc_expt" xml:space="preserve">
+    <value>Reemplaza formas japonesas estándar por formas tradicionales expertas.</value>
+  </data>
+  <data name="OpenTypeDesc_ruby" xml:space="preserve">
+    <value>Selecciona glifos diseñados para anotaciones ruby pequeñas en texto de Asia Oriental.</value>
+  </data>
+  <data name="OpenTypeDesc_hkna" xml:space="preserve">
+    <value>Sustituye glifos kana diseñados específicamente para escritura horizontal.</value>
+  </data>
+  <data name="OpenTypeDesc_vkna" xml:space="preserve">
+    <value>Sustituye glifos kana diseñados específicamente para escritura vertical.</value>
+  </data>
+  <data name="OpenTypeDesc_fwid" xml:space="preserve">
+    <value>Reemplaza glifos por formas de ancho completo.</value>
+  </data>
+  <data name="OpenTypeDesc_hwid" xml:space="preserve">
+    <value>Reemplaza glifos por formas de medio ancho.</value>
+  </data>
+  <data name="OpenTypeDesc_pwid" xml:space="preserve">
+    <value>Reemplaza glifos de ancho uniforme por formas proporcionales.</value>
+  </data>
+  <data name="OpenTypeDesc_twid" xml:space="preserve">
+    <value>Reemplaza glifos por formas de un tercio de ancho.</value>
+  </data>
+  <data name="OpenTypeDesc_qwid" xml:space="preserve">
+    <value>Reemplaza glifos por formas de un cuarto de ancho.</value>
+  </data>
+  <data name="OpenTypeDesc_halt" xml:space="preserve">
+    <value>Reposiciona glifos para ajustarse a métricas de medio ancho.</value>
+  </data>
+  <data name="OpenTypeDesc_palt" xml:space="preserve">
+    <value>Reposiciona glifos para ajustarse a métricas proporcionales.</value>
+  </data>
+  <data name="OpenTypeDesc_jp78" xml:space="preserve">
+    <value>Reemplaza glifos japoneses predeterminados por formas JIS C 6226-1978.</value>
+  </data>
+  <data name="OpenTypeDesc_jp83" xml:space="preserve">
+    <value>Reemplaza glifos japoneses predeterminados por formas JIS X 0208-1983.</value>
+  </data>
+  <data name="OpenTypeDesc_jp90" xml:space="preserve">
+    <value>Reemplaza glifos japoneses predeterminados por formas JIS X 0208-1990.</value>
+  </data>
+  <data name="OpenTypeDesc_jp04" xml:space="preserve">
+    <value>Reemplaza glifos japoneses predeterminados por formas JIS X 0213:2004.</value>
+  </data>
+  <data name="OpenTypeDesc_nlck" xml:space="preserve">
+    <value>Reemplaza glifos por formas kanji del Consejo Nacional del Idioma (NLC).</value>
+  </data>
+  <data name="OpenTypeDesc_hojo" xml:space="preserve">
+    <value>Reemplaza glifos por formas kanji JIS X 0212-1990 (Hojo).</value>
+  </data>
+  <data name="OpenTypeDesc_smpl" xml:space="preserve">
+    <value>Reemplaza caracteres chinos tradicionales por formas simplificadas.</value>
+  </data>
+  <data name="OpenTypeDesc_trad" xml:space="preserve">
+    <value>Reemplaza caracteres chinos simplificados por formas tradicionales.</value>
+  </data>
+  <data name="OpenTypeDesc_tnam" xml:space="preserve">
+    <value>Reemplaza caracteres por formas tradicionales usadas en nombres japoneses.</value>
+  </data>
+  <data name="OpenTypeDesc_afrc" xml:space="preserve">
+    <value>Reemplaza cifras separadas por barra con fracciones apiladas.</value>
+  </data>
+  <data name="OpenTypeDesc_init" xml:space="preserve">
+    <value>Reemplaza glifos por formas iniciales al principio de una palabra.</value>
+  </data>
+  <data name="OpenTypeDesc_medi" xml:space="preserve">
+    <value>Reemplaza glifos por formas medias en mitad de una palabra.</value>
+  </data>
+  <data name="OpenTypeDesc_fina" xml:space="preserve">
+    <value>Reemplaza glifos por formas finales al final de una palabra.</value>
+  </data>
+  <data name="OpenTypeDesc_isol" xml:space="preserve">
+    <value>Reemplaza glifos por formas aisladas cuando aparecen solos.</value>
+  </data>
+  <data name="OpenTypeDesc_dist" xml:space="preserve">
+    <value>Ajusta el espaciado horizontal entre glifos en escrituras complejas.</value>
+  </data>
+  <data name="OpenTypeDesc_abvm" xml:space="preserve">
+    <value>Posiciona marcas encima de los glifos base.</value>
+  </data>
+  <data name="OpenTypeDesc_blwm" xml:space="preserve">
+    <value>Posiciona marcas debajo de los glifos base.</value>
+  </data>
+  <data name="OpenTypeDesc_abvs" xml:space="preserve">
+    <value>Sustituye ligaduras para marcas superiores y glifos base.</value>
+  </data>
+  <data name="OpenTypeDesc_blws" xml:space="preserve">
+    <value>Sustituye ligaduras para marcas inferiores y glifos base.</value>
+  </data>
+  <data name="OpenTypeDesc_psts" xml:space="preserve">
+    <value>Sustituye ligaduras para formas posteriores y glifos base.</value>
+  </data>
+  <data name="OpenTypeDesc_pres" xml:space="preserve">
+    <value>Sustituye ligaduras para formas anteriores y glifos base.</value>
+  </data>
+  <data name="OpenTypeDesc_akhn" xml:space="preserve">
+    <value>Produce ligaduras akhand obligatorias en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_rphf" xml:space="preserve">
+    <value>Produce la forma reph para Ra inicial en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_rkrf" xml:space="preserve">
+    <value>Produce formas rakar para Ra en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_pref" xml:space="preserve">
+    <value>Produce formas anteriores a la base en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_cjct" xml:space="preserve">
+    <value>Produce formas conjuntas de grupos consonánticos en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_vatu" xml:space="preserve">
+    <value>Produce variantes vattu en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_nukt" xml:space="preserve">
+    <value>Produce formas nukta en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_rclt" xml:space="preserve">
+    <value>Aplica alternativas contextuales obligatorias para la conformación de escritura.</value>
+  </data>
+  <data name="OpenTypeDesc_rvrn" xml:space="preserve">
+    <value>Aplica sustituciones obligatorias de glifos para ejes de fuentes variables.</value>
+  </data>
+  <data name="OpenTypeDesc_rand" xml:space="preserve">
+    <value>Selecciona glifos alternativos al azar para dar un aspecto artesanal.</value>
+  </data>
+  <data name="OpenTypeDesc_pstf" xml:space="preserve">
+    <value>Produce formas posteriores a la base en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_blwf" xml:space="preserve">
+    <value>Produce formas debajo de la base en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_abvf" xml:space="preserve">
+    <value>Produce formas encima de la base en escrituras índicas.</value>
+  </data>
+  <data name="OpenTypeDesc_cfar" xml:space="preserve">
+    <value>Produce formas conjuntas tras Ro en jemer.</value>
+  </data>
+  <data name="OpenTypeDesc_med2" xml:space="preserve">
+    <value>Aplica formas medias alternativas en siríaco.</value>
+  </data>
+  <data name="OpenTypeDesc_fin2" xml:space="preserve">
+    <value>Aplica formas finales alternativas en siríaco.</value>
+  </data>
+  <data name="OpenTypeDesc_fin3" xml:space="preserve">
+    <value>Aplica formas finales alternativas en siríaco.</value>
+  </data>
+  <data name="OpenTypeDesc_stch" xml:space="preserve">
+    <value>Descompone glifos extensibles como marcas de abreviatura siríacas.</value>
+  </data>
+  <data name="OpenTypeDesc_ltra" xml:space="preserve">
+    <value>Aplica glifos alternativos para texto de izquierda a derecha.</value>
+  </data>
+  <data name="OpenTypeDesc_ltrm" xml:space="preserve">
+    <value>Aplica glifos reflejados para texto de izquierda a derecha.</value>
+  </data>
+  <data name="OpenTypeDesc_rtla" xml:space="preserve">
+    <value>Aplica glifos alternativos para texto de derecha a izquierda.</value>
+  </data>
+  <data name="OpenTypeDesc_rtlm" xml:space="preserve">
+    <value>Aplica glifos reflejados para texto de derecha a izquierda.</value>
+  </data>
+  <data name="OpenTypeDesc_cv" xml:space="preserve">
+    <value>Reemplaza glifos predeterminados por formas de la variante de carácter {0}.</value>
+  </data>
+  <data name="OpenTypeDesc_ss" xml:space="preserve">
+    <value>Reemplaza glifos predeterminados por variantes del conjunto estilístico {0}.</value>
+  </data>
+  <data name="IncreaseSizeButton.Label" xml:space="preserve">
+    <value>Aumentar</value>
+  </data>
+  <data name="DecreaseSizeButton.Label" xml:space="preserve">
+    <value>Reducir</value>
+  </data>
 </root>

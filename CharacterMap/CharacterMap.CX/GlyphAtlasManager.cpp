@@ -1,5 +1,6 @@
 #include "pch.h"
 #include "GlyphAtlasManager.h"
+#include "CoreDWTextServices.h"
 #include <algorithm>
 
 using namespace CharacterMapCX;
@@ -99,6 +100,38 @@ void GlyphAtlasManager::Clear()
     s_colorAtlases.clear();
 }
 
+AtlasSlot GlyphAtlasManager::TryGetGlyphSlot(
+    IDWriteFontFace* rawFace,
+    UINT16 glyphIndex,
+    FLOAT fontSize,
+    Windows::UI::Xaml::Media::StyleSimulations simulations,
+    bool isColor,
+    float scaleX, float scaleY,
+    UINT32 typographyKey)
+{
+    AtlasSlot result{};
+    result.IsValid = false;
+    if (rawFace == nullptr)
+        return result;
+
+    AtlasKey key{};
+    key.FontFace = rawFace;
+    key.GlyphIndex = glyphIndex;
+    key.FontSizeInt = static_cast<UINT32>(fontSize * 100.0f);
+    key.Simulations = static_cast<UINT32>(simulations);
+    key.IsColor = isColor;
+    key.TypographyKey = typographyKey;
+    key.ScaleXInt = static_cast<UINT32>(std::round(scaleX * 1000.0f));
+    key.ScaleYInt = static_cast<UINT32>(std::round(scaleY * 1000.0f));
+
+    std::lock_guard<std::mutex> lock(s_atlasMutex);
+    auto it = s_slotCache.find(key);
+    if (it != s_slotCache.end() && it->second.IsValid && it->second.Surface != nullptr)
+        return it->second;
+
+    return result;
+}
+
 AtlasSlot GlyphAtlasManager::GetOrCreateGlyphSlot(
     Compositor^ compositor,
     IDWriteFontFace* rawFace,
@@ -110,6 +143,29 @@ AtlasSlot GlyphAtlasManager::GetOrCreateGlyphSlot(
     FLOAT glyphAdvance,
     DWRITE_GLYPH_OFFSET glyphOffset,
     Windows::UI::Xaml::Media::Brush^ foreground,
+    LONG requiredWidth, LONG requiredHeight,
+    float scaleX, float scaleY,
+    UINT32 typographyKey,
+    bool isRetry)
+{
+    Windows::UI::Color foregroundColor = CompositionDeviceManager::ExtractSolidColor(foreground, Windows::UI::Colors::White);
+    return GetOrCreateGlyphSlot(
+        compositor, rawFace, glyphIndex, fontSize, simulations, isColor,
+        padLeft, padTop, baseline, glyphAdvance, glyphOffset, foregroundColor,
+        requiredWidth, requiredHeight, scaleX, scaleY, typographyKey, isRetry);
+}
+
+AtlasSlot GlyphAtlasManager::GetOrCreateGlyphSlot(
+    Compositor^ compositor,
+    IDWriteFontFace* rawFace,
+    UINT16 glyphIndex,
+    FLOAT fontSize,
+    Windows::UI::Xaml::Media::StyleSimulations simulations,
+    bool isColor,
+    float padLeft, float padTop, float baseline,
+    FLOAT glyphAdvance,
+    DWRITE_GLYPH_OFFSET glyphOffset,
+    Windows::UI::Color foregroundColor,
     LONG requiredWidth, LONG requiredHeight,
     float scaleX, float scaleY,
     UINT32 typographyKey,
@@ -264,33 +320,26 @@ AtlasSlot GlyphAtlasManager::GetOrCreateGlyphSlot(
 
             D2D1_POINT_2F baselineOrigin = D2D1::Point2F(padLeft, baseline + padTop);
 
-            if (!isColor)
+            D2D1_COLOR_F brushColor = D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f);
+            if (isColor)
             {
-                // Render as pure alpha mask into A8 surface
-                ComPtr<ID2D1SolidColorBrush> alphaBrush;
-                d2dContext->CreateSolidColorBrush(D2D1::ColorF(1.0f, 1.0f, 1.0f, 1.0f), &alphaBrush);
-                d2dContext->DrawGlyphRun(baselineOrigin, &glyphRun, alphaBrush.Get(), DWRITE_MEASURING_MODE_NATURAL);
+                brushColor = D2D1::ColorF(
+                    foregroundColor.R / 255.0f,
+                    foregroundColor.G / 255.0f,
+                    foregroundColor.B / 255.0f,
+                    foregroundColor.A / 255.0f);
             }
-            else
-            {
-                D2D1_COLOR_F brushColor = D2D1::ColorF(D2D1::ColorF::White);
-                if (auto scb = dynamic_cast<Windows::UI::Xaml::Media::SolidColorBrush^>(foreground))
-                {
-                    auto c = scb->Color;
-                    brushColor = D2D1::ColorF(c.R / 255.0f, c.G / 255.0f, c.B / 255.0f, (c.A / 255.0f) * static_cast<float>(scb->Opacity));
-                }
 
-                ComPtr<ID2D1SolidColorBrush> d2dBrush;
-                d2dContext->CreateSolidColorBrush(brushColor, &d2dBrush);
+            ComPtr<ID2D1SolidColorBrush> d2dBrush;
+            d2dContext->CreateSolidColorBrush(brushColor, &d2dBrush);
 
-                CompositionDeviceManager::DrawGlyphRunWithColorSupport(
-                    d2dContext.Get(),
-                    CompositionDeviceManager::GetDWriteFactory().Get(),
-                    baselineOrigin,
-                    &glyphRun,
-                    d2dBrush.Get(),
-                    GlyphImageFormat::None);
-            }
+            TextRenderParameters renderParams;
+            renderParams.ForegroundBrush = d2dBrush.Get();
+            renderParams.EnableColor = isColor;
+            renderParams.PreferredFormat = isColor ? GlyphImageFormat::None : GlyphImageFormat::TrueType;
+            renderParams.IsMaskSurface = !isColor;
+
+            CoreDWTextServices::DrawGlyphRun(d2dContext.Get(), baselineOrigin, &glyphRun, renderParams);
 
             HRESULT hrEnd = surfaceInterop->EndDraw();
             if (FAILED(hrEnd))
@@ -310,7 +359,7 @@ AtlasSlot GlyphAtlasManager::GetOrCreateGlyphSlot(
         {
             return GetOrCreateGlyphSlot(
                 compositor, rawFace, glyphIndex, fontSize, simulations, isColor,
-                padLeft, padTop, baseline, glyphAdvance, glyphOffset, foreground,
+                padLeft, padTop, baseline, glyphAdvance, glyphOffset, foregroundColor,
                 requiredWidth, requiredHeight, scaleX, scaleY, typographyKey, true);
         }
         return result;

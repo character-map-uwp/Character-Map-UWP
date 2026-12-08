@@ -159,107 +159,140 @@ public abstract partial class DevProviderBase
     /// A <see cref="TypographyMapping"/> instance for the specified character
     /// rendering options, or null if no mapping is available.
     /// </returns>
-    protected static TypographyMapping GetTypographyMapping(CharacterRenderingOptions options)
+    protected static IReadOnlyList<TypographyMapping> GetTypographyMappings(CharacterRenderingOptions options)
     {
-        var typo = options.DefaultTypography;
-        if (typo is null)
-            return null;
+        if (options?.Typography is null || options.Typography.Count == 0)
+            return [];
 
-        return (DWriteTypographyFeatureName)typo.Feature switch
+        List<TypographyMapping> results = [];
+        Dictionary<string, int> propertyIndices = [];
+
+        foreach (TypographyFeatureInfo typo in options.Typography)
+        {
+            if (typo is null || typo.Feature == DWriteTypographyFeatureName.None)
+                continue;
+
+            if (MapTypographyFeature(typo) is not { } mapping)
+                continue;
+
+            if (propertyIndices.TryGetValue(mapping.PropertyName, out int existingIndex))
+                results[existingIndex] = mapping;
+            else
+            {
+                propertyIndices[mapping.PropertyName] = results.Count;
+                results.Add(mapping);
+            }
+        }
+
+        return results;
+    }
+
+    protected static TypographyMapping GetTypographyMapping(CharacterRenderingOptions options)
+        => GetTypographyMappings(options).FirstOrDefault();
+
+    private static TypographyMapping MapTypographyFeature(TypographyFeatureInfo typo)
+    {
+        bool enabled = typo.Parameter != 0;
+        string boolXaml = enabled ? "True" : "False";
+        string boolCode = enabled ? "true" : "false";
+        string paramStr = typo.Parameter.ToString();
+
+        return typo.Feature switch
         {
             // Stylistic Sets (bool)
-            DWriteTypographyFeatureName.StylisticSet1  => new("StylisticSet1",  "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet2  => new("StylisticSet2",  "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet3  => new("StylisticSet3",  "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet4  => new("StylisticSet4",  "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet5  => new("StylisticSet5",  "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet6  => new("StylisticSet6",  "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet7  => new("StylisticSet7",  "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet8  => new("StylisticSet8",  "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet9  => new("StylisticSet9",  "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet10 => new("StylisticSet10", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet11 => new("StylisticSet11", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet12 => new("StylisticSet12", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet13 => new("StylisticSet13", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet14 => new("StylisticSet14", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet15 => new("StylisticSet15", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet16 => new("StylisticSet16", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet17 => new("StylisticSet17", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet18 => new("StylisticSet18", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet19 => new("StylisticSet19", "True", "true"),
-            DWriteTypographyFeatureName.StylisticSet20 => new("StylisticSet20", "True", "true"),
+            DWriteTypographyFeatureName.StylisticSet1  => new("StylisticSet1",  boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet2  => new("StylisticSet2",  boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet3  => new("StylisticSet3",  boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet4  => new("StylisticSet4",  boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet5  => new("StylisticSet5",  boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet6  => new("StylisticSet6",  boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet7  => new("StylisticSet7",  boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet8  => new("StylisticSet8",  boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet9  => new("StylisticSet9",  boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet10 => new("StylisticSet10", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet11 => new("StylisticSet11", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet12 => new("StylisticSet12", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet13 => new("StylisticSet13", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet14 => new("StylisticSet14", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet15 => new("StylisticSet15", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet16 => new("StylisticSet16", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet17 => new("StylisticSet17", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet18 => new("StylisticSet18", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet19 => new("StylisticSet19", boolXaml, boolCode),
+            DWriteTypographyFeatureName.StylisticSet20 => new("StylisticSet20", boolXaml, boolCode),
 
             // Capitals (FontCapitals)
-            DWriteTypographyFeatureName.SmallCapitalsFromCapitals  => new("Capitals", "AllSmallCaps",  "{0}.UI.Xaml.FontCapitals.AllSmallCaps"),
-            DWriteTypographyFeatureName.SmallCapitals              => new("Capitals", "SmallCaps",     "{0}.UI.Xaml.FontCapitals.SmallCaps"),
-            DWriteTypographyFeatureName.PetiteCapitalsFromCapitals => new("Capitals", "AllPetiteCaps", "{0}.UI.Xaml.FontCapitals.AllPetiteCaps"),
-            DWriteTypographyFeatureName.PetiteCapitals             => new("Capitals", "PetiteCaps",    "{0}.UI.Xaml.FontCapitals.PetiteCaps"),
-            DWriteTypographyFeatureName.Unicase                    => new("Capitals", "Unicase",       "{0}.UI.Xaml.FontCapitals.Unicase"),
-            DWriteTypographyFeatureName.Titling                    => new("Capitals", "Titling",       "{0}.UI.Xaml.FontCapitals.Titling"),
+            DWriteTypographyFeatureName.SmallCapitalsFromCapitals  when enabled => new("Capitals", "AllSmallCaps",  "{0}.UI.Xaml.FontCapitals.AllSmallCaps"),
+            DWriteTypographyFeatureName.SmallCapitals              when enabled => new("Capitals", "SmallCaps",     "{0}.UI.Xaml.FontCapitals.SmallCaps"),
+            DWriteTypographyFeatureName.PetiteCapitalsFromCapitals when enabled => new("Capitals", "AllPetiteCaps", "{0}.UI.Xaml.FontCapitals.AllPetiteCaps"),
+            DWriteTypographyFeatureName.PetiteCapitals             when enabled => new("Capitals", "PetiteCaps",    "{0}.UI.Xaml.FontCapitals.PetiteCaps"),
+            DWriteTypographyFeatureName.Unicase                    when enabled => new("Capitals", "Unicase",       "{0}.UI.Xaml.FontCapitals.Unicase"),
+            DWriteTypographyFeatureName.Titling                    when enabled => new("Capitals", "Titling",       "{0}.UI.Xaml.FontCapitals.Titling"),
 
             // Numeral Style (FontNumeralStyle)
-            DWriteTypographyFeatureName.LiningFigures   => new("NumeralStyle", "Lining",   "{0}.UI.Xaml.FontNumeralStyle.Lining"),
-            DWriteTypographyFeatureName.OldStyleFigures => new("NumeralStyle", "OldStyle", "{0}.UI.Xaml.FontNumeralStyle.OldStyle"),
+            DWriteTypographyFeatureName.LiningFigures   when enabled => new("NumeralStyle", "Lining",   "{0}.UI.Xaml.FontNumeralStyle.Lining"),
+            DWriteTypographyFeatureName.OldStyleFigures when enabled => new("NumeralStyle", "OldStyle", "{0}.UI.Xaml.FontNumeralStyle.OldStyle"),
 
             // Numeral Alignment (FontNumeralAlignment)
-            DWriteTypographyFeatureName.ProportionalFigures => new("NumeralAlignment", "Proportional", "{0}.UI.Xaml.FontNumeralAlignment.Proportional"),
-            DWriteTypographyFeatureName.TabularFigures      => new("NumeralAlignment", "Tabular",      "{0}.UI.Xaml.FontNumeralAlignment.Tabular"),
+            DWriteTypographyFeatureName.ProportionalFigures when enabled => new("NumeralAlignment", "Proportional", "{0}.UI.Xaml.FontNumeralAlignment.Proportional"),
+            DWriteTypographyFeatureName.TabularFigures      when enabled => new("NumeralAlignment", "Tabular",      "{0}.UI.Xaml.FontNumeralAlignment.Tabular"),
 
             // Variants (FontVariants)
-            DWriteTypographyFeatureName.Superscript         => new("Variants", "Superscript","{0}.UI.Xaml.FontVariants.Superscript"),
-            DWriteTypographyFeatureName.Subscript           => new("Variants", "Subscript",  "{0}.UI.Xaml.FontVariants.Subscript"),
-            DWriteTypographyFeatureName.Ordinals            => new("Variants", "Ordinal",    "{0}.UI.Xaml.FontVariants.Ordinal"),
-            DWriteTypographyFeatureName.ScientificInferiors => new("Variants", "Inferior",   "{0}.UI.Xaml.FontVariants.Inferior"),
-            DWriteTypographyFeatureName.RubyNotationForms   => new("Variants", "Ruby",       "{0}.UI.Xaml.FontVariants.Ruby"),
+            DWriteTypographyFeatureName.Superscript         when enabled => new("Variants", "Superscript", "{0}.UI.Xaml.FontVariants.Superscript"),
+            DWriteTypographyFeatureName.Subscript           when enabled => new("Variants", "Subscript",   "{0}.UI.Xaml.FontVariants.Subscript"),
+            DWriteTypographyFeatureName.Ordinals            when enabled => new("Variants", "Ordinal",     "{0}.UI.Xaml.FontVariants.Ordinal"),
+            DWriteTypographyFeatureName.ScientificInferiors when enabled => new("Variants", "Inferior",    "{0}.UI.Xaml.FontVariants.Inferior"),
+            DWriteTypographyFeatureName.RubyNotationForms   when enabled => new("Variants", "Ruby",        "{0}.UI.Xaml.FontVariants.Ruby"),
 
             // Fraction (FontFraction)
-            DWriteTypographyFeatureName.Fractions => new("Fraction", "Slashed", "{0}.UI.Xaml.FontFraction.Slashed"),
+            DWriteTypographyFeatureName.Fractions            when enabled => new("Fraction", "Slashed", "{0}.UI.Xaml.FontFraction.Slashed"),
+            DWriteTypographyFeatureName.AlternativeFractions when enabled => new("Fraction", "Stacked", "{0}.UI.Xaml.FontFraction.Stacked"),
 
             // Swashes (int)
-            DWriteTypographyFeatureName.Swash           => new("StandardSwashes",   "1", "1"),
-            DWriteTypographyFeatureName.ContextualSwash => new("ContextualSwashes", "1", "1"),
+            DWriteTypographyFeatureName.Swash           => new("StandardSwashes",   paramStr, paramStr),
+            DWriteTypographyFeatureName.ContextualSwash => new("ContextualSwashes", paramStr, paramStr),
 
             // Alternates (int)
-            DWriteTypographyFeatureName.StylisticAlternates => new("StylisticAlternates", "1", "1"),
+            DWriteTypographyFeatureName.StylisticAlternates => new("StylisticAlternates", paramStr, paramStr),
             // Alternates (bool)
-            DWriteTypographyFeatureName.ContextualAlternates => new("ContextualAlternates", "True", "true"),
+            DWriteTypographyFeatureName.ContextualAlternates => new("ContextualAlternates", boolXaml, boolCode),
 
             // Forms (int)
-            DWriteTypographyFeatureName.AlternateAnnotationForms => new("AnnotationAlternates", "1", "1"),
+            DWriteTypographyFeatureName.AlternateAnnotationForms => new("AnnotationAlternates", paramStr, paramStr),
             // Forms (bool)
-            DWriteTypographyFeatureName.CaseSensitiveForms => new("CaseSensitiveForms",   "True", "true"),
-            DWriteTypographyFeatureName.HistoricalForms    => new("HistoricalForms",      "True", "true"),
-            DWriteTypographyFeatureName.ExpertForms        => new("EastAsianExpertForms", "True", "true"),
+            DWriteTypographyFeatureName.CaseSensitiveForms => new("CaseSensitiveForms",   boolXaml, boolCode),
+            DWriteTypographyFeatureName.HistoricalForms    => new("HistoricalForms",      boolXaml, boolCode),
+            DWriteTypographyFeatureName.ExpertForms        => new("EastAsianExpertForms", boolXaml, boolCode),
 
             // East Asian Forms (FontEastAsianLanguage)
-            DWriteTypographyFeatureName.HojoKanjiForms       => new("EastAsianLanguage", "HojoKanji",        "{0}.UI.Xaml.FontEastAsianLanguage.HojoKanji"),
-            DWriteTypographyFeatureName.Jis04Forms           => new("EastAsianLanguage", "Jis04",            "{0}.UI.Xaml.FontEastAsianLanguage.Jis04"),
-            DWriteTypographyFeatureName.Jis78Forms           => new("EastAsianLanguage", "Jis78",            "{0}.UI.Xaml.FontEastAsianLanguage.Jis78"),
-            DWriteTypographyFeatureName.Jis83Forms           => new("EastAsianLanguage", "Jis83",            "{0}.UI.Xaml.FontEastAsianLanguage.Jis83"),
-            DWriteTypographyFeatureName.Jis90Forms           => new("EastAsianLanguage", "Jis90",            "{0}.UI.Xaml.FontEastAsianLanguage.Jis90"),
-            DWriteTypographyFeatureName.NlcKanjiForms        => new("EastAsianLanguage", "NlcKanji",         "{0}.UI.Xaml.FontEastAsianLanguage.NlcKanji"),
-            DWriteTypographyFeatureName.SimplifiedForms      => new("EastAsianLanguage", "Simplified",       "{0}.UI.Xaml.FontEastAsianLanguage.Simplified"),
-            DWriteTypographyFeatureName.TraditionalForms     => new("EastAsianLanguage", "Traditional",      "{0}.UI.Xaml.FontEastAsianLanguage.Traditional"),
-            DWriteTypographyFeatureName.TraditionalNameForms => new("EastAsianLanguage", "TraditionalNames", "{0}.UI.Xaml.FontEastAsianLanguage.TraditionalNames"),
+            DWriteTypographyFeatureName.HojoKanjiForms       when enabled => new("EastAsianLanguage", "HojoKanji",        "{0}.UI.Xaml.FontEastAsianLanguage.HojoKanji"),
+            DWriteTypographyFeatureName.Jis04Forms           when enabled => new("EastAsianLanguage", "Jis04",            "{0}.UI.Xaml.FontEastAsianLanguage.Jis04"),
+            DWriteTypographyFeatureName.Jis78Forms           when enabled => new("EastAsianLanguage", "Jis78",            "{0}.UI.Xaml.FontEastAsianLanguage.Jis78"),
+            DWriteTypographyFeatureName.Jis83Forms           when enabled => new("EastAsianLanguage", "Jis83",            "{0}.UI.Xaml.FontEastAsianLanguage.Jis83"),
+            DWriteTypographyFeatureName.Jis90Forms           when enabled => new("EastAsianLanguage", "Jis90",            "{0}.UI.Xaml.FontEastAsianLanguage.Jis90"),
+            DWriteTypographyFeatureName.NlcKanjiForms        when enabled => new("EastAsianLanguage", "NlcKanji",         "{0}.UI.Xaml.FontEastAsianLanguage.NlcKanji"),
+            DWriteTypographyFeatureName.SimplifiedForms      when enabled => new("EastAsianLanguage", "Simplified",       "{0}.UI.Xaml.FontEastAsianLanguage.Simplified"),
+            DWriteTypographyFeatureName.TraditionalForms     when enabled => new("EastAsianLanguage", "Traditional",      "{0}.UI.Xaml.FontEastAsianLanguage.Traditional"),
+            DWriteTypographyFeatureName.TraditionalNameForms when enabled => new("EastAsianLanguage", "TraditionalNames", "{0}.UI.Xaml.FontEastAsianLanguage.TraditionalNames"),
 
-            //// East Asian Widths (FontEastAsianWidths)
-            DWriteTypographyFeatureName.FullWidth          => new("EastAsianWidths", "Full",         "{0}.UI.Xaml.FontEastAsianWidths.Full"),
-            DWriteTypographyFeatureName.HalfWidth          => new("EastAsianWidths", "Half",         "{0}.UI.Xaml.FontEastAsianWidths.Half"),
-            DWriteTypographyFeatureName.ProportionalWidths => new("EastAsianWidths", "Proportional", "{0}.UI.Xaml.FontEastAsianWidths.Proportional"),
-            DWriteTypographyFeatureName.QuarterWidths      => new("EastAsianWidths", "Quarter",      "{0}.UI.Xaml.FontEastAsianWidths.Quarter"),
-            DWriteTypographyFeatureName.ThirdWidths        => new("EastAsianWidths", "Third",        "{0}.UI.Xaml.FontEastAsianWidths.Third"),
+            // East Asian Widths (FontEastAsianWidths)
+            DWriteTypographyFeatureName.FullWidth          when enabled => new("EastAsianWidths", "Full",         "{0}.UI.Xaml.FontEastAsianWidths.Full"),
+            DWriteTypographyFeatureName.HalfWidth          when enabled => new("EastAsianWidths", "Half",         "{0}.UI.Xaml.FontEastAsianWidths.Half"),
+            DWriteTypographyFeatureName.ProportionalWidths when enabled => new("EastAsianWidths", "Proportional", "{0}.UI.Xaml.FontEastAsianWidths.Proportional"),
+            DWriteTypographyFeatureName.QuarterWidths      when enabled => new("EastAsianWidths", "Quarter",      "{0}.UI.Xaml.FontEastAsianWidths.Quarter"),
+            DWriteTypographyFeatureName.ThirdWidths        when enabled => new("EastAsianWidths", "Third",        "{0}.UI.Xaml.FontEastAsianWidths.Third"),
 
             // Ligatures (bool)
-            DWriteTypographyFeatureName.StandardLigatures      => new("StandardLigatures",      "True", "true"),
-            DWriteTypographyFeatureName.ContextualLigatures    => new("ContextualLigatures",    "True", "true"),
-            DWriteTypographyFeatureName.HistoricalLigatures    => new("HistoricalLigatures",    "True", "true"),
-            DWriteTypographyFeatureName.DiscretionaryLigatures => new("DiscretionaryLigatures", "True", "true"),
+            DWriteTypographyFeatureName.StandardLigatures      => new("StandardLigatures",      boolXaml, boolCode),
+            DWriteTypographyFeatureName.ContextualLigatures    => new("ContextualLigatures",    boolXaml, boolCode),
+            DWriteTypographyFeatureName.HistoricalLigatures    => new("HistoricalLigatures",    boolXaml, boolCode),
+            DWriteTypographyFeatureName.DiscretionaryLigatures => new("DiscretionaryLigatures", boolXaml, boolCode),
 
             // Other (bool)
-            DWriteTypographyFeatureName.CapitalSpacing     => new("CapitalSpacing",       "True", "true"),
-            DWriteTypographyFeatureName.Kerning            => new("Kerning",              "True", "true"),
-            DWriteTypographyFeatureName.MathematicalGreek  => new("MathematicalGreek",    "True", "true"),
-            DWriteTypographyFeatureName.SlashedZero        => new("SlashedZero",          "True", "true"),
+            DWriteTypographyFeatureName.CapitalSpacing     => new("CapitalSpacing",       boolXaml, boolCode),
+            DWriteTypographyFeatureName.Kerning            => new("Kerning",              boolXaml, boolCode),
+            DWriteTypographyFeatureName.MathematicalGreek  => new("MathematicalGreek",    boolXaml, boolCode),
+            DWriteTypographyFeatureName.SlashedZero        => new("SlashedZero",          boolXaml, boolCode),
 
             _ => null
         };
