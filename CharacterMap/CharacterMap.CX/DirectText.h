@@ -615,11 +615,17 @@ namespace CharacterMapCX
 			double m_metricCapHeightY = 0.0;
 			double m_metricXHeightY = 0.0;
 			double m_metricDescentY = 0.0;
+			double m_metricUpem = 1000.0;
 			double m_metricBaselineEm = 0.0;
 			double m_metricAscentEm = 0.0;
 			double m_metricCapHeightEm = 0.0;
 			double m_metricXHeightEm = 0.0;
 			double m_metricDescentEm = 0.0;
+			int m_metricBaselineRaw = 0;
+			int m_metricAscentRaw = 0;
+			int m_metricCapHeightRaw = 0;
+			int m_metricXHeightRaw = 0;
+			int m_metricDescentRaw = 0;
 			bool m_hasCapHeight = false;
 			bool m_hasXHeight = false;
 			bool m_isSingleChar = false;

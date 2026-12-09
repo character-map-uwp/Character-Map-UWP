@@ -981,18 +981,22 @@ Windows::Foundation::Size CharacterMapCX::Controls::DirectText::MeasureOverride(
         }
 
         double upem = (fm.designUnitsPerEm > 0) ? static_cast<double>(fm.designUnitsPerEm) : 1000.0;
+        m_metricUpem = upem;
         m_metricBaselineY = baselineY;
         m_metricAscentY = baselineY - ascentDip;
         m_metricCapHeightY = baselineY - capHeightDip;
         m_metricXHeightY = baselineY - xHeightDip;
         m_metricDescentY = baselineY + descentDip;
+        m_metricBaselineRaw = 0;
+        m_metricAscentRaw = static_cast<int>(fm.ascent);
+        m_metricCapHeightRaw = static_cast<int>(fm.capHeight);
+        m_metricXHeightRaw = static_cast<int>(fm.xHeight);
+        m_metricDescentRaw = -static_cast<int>(fm.descent);
+        m_metricBaselineEm = 0.0;
         m_metricAscentEm = static_cast<double>(fm.ascent) / upem;
         m_metricCapHeightEm = static_cast<double>(fm.capHeight) / upem;
         m_metricXHeightEm = static_cast<double>(fm.xHeight) / upem;
-        m_metricDescentEm = static_cast<double>(fm.descent) / upem;
-        m_metricBaselineEm = (GlyphIndex < 0 && effectiveFontSize > 0.0)
-            ? (baselineY / effectiveFontSize)
-            : m_metricAscentEm;
+        m_metricDescentEm = -static_cast<double>(fm.descent) / upem;
         m_hasCapHeight = (fm.capHeight > 0);
         m_hasXHeight = (fm.xHeight > 0);
     }
@@ -1921,30 +1925,32 @@ void DirectText::RenderToSurface(Windows::Foundation::Size finalSize)
         {
             return (custom != nullptr && custom->Length() > 0) ? custom : ref new Platform::String(fallback);
         };
-        auto formatValue = [](Platform::String^ label, double val) -> Platform::String^
-        {
-            wchar_t buf[64];
-            swprintf_s(buf, L" (%.2f)", val);
-            return label + ref new Platform::String(buf);
-        };
-        auto formatSize = [](Platform::String^ label, double w, double h) -> Platform::String^
+        auto formatValue = [](Platform::String^ label, double em, int raw) -> Platform::String^
         {
             wchar_t buf[80];
-            swprintf_s(buf, L" (%.2f \u00D7 %.2f)", w, h);
+            swprintf_s(buf, L" (%.2f em / %d)", em, raw);
+            return label + ref new Platform::String(buf);
+        };
+        auto formatSize = [&](Platform::String^ label, double wEm, double hEm) -> Platform::String^
+        {
+            long long wRaw = static_cast<long long>(std::llround(wEm * m_metricUpem));
+            long long hRaw = static_cast<long long>(std::llround(hEm * m_metricUpem));
+            wchar_t buf[112];
+            swprintf_s(buf, L" (%.2f \u00D7 %.2f em / %lld \u00D7 %lld)", wEm, hEm, wRaw, hRaw);
             return label + ref new Platform::String(buf);
         };
         double effectiveEmSize = 8.0 > FontSize ? 8.0 : FontSize;
 
         if (snapshot.Bounds.ShowAscent && snapshot.Bounds.AscentColor.a > 0.0f)
-            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.AscentY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->AscentLabel : nullptr, L"Ascent"), m_metricAscentEm) });
+            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.AscentY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->AscentLabel : nullptr, L"Ascent"), m_metricAscentEm, m_metricAscentRaw) });
         if (snapshot.Bounds.ShowCapHeight && snapshot.Bounds.HasCapHeight && snapshot.Bounds.CapHeightColor.a > 0.0f)
-            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.CapHeightY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->CapHeightLabel : nullptr, L"Cap Height"), m_metricCapHeightEm) });
+            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.CapHeightY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->CapHeightLabel : nullptr, L"Cap Height"), m_metricCapHeightEm, m_metricCapHeightRaw) });
         if (snapshot.Bounds.ShowXHeight && snapshot.Bounds.HasXHeight && snapshot.Bounds.XHeightColor.a > 0.0f)
-            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.XHeightY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->XHeightLabel : nullptr, L"x-Height"), m_metricXHeightEm) });
+            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.XHeightY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->XHeightLabel : nullptr, L"x-Height"), m_metricXHeightEm, m_metricXHeightRaw) });
         if (snapshot.Bounds.ShowBaseline && snapshot.Bounds.BaselineColor.a > 0.0f)
-            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.BaselineY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->BaselineLabel : nullptr, L"Baseline"), m_metricBaselineEm) });
+            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.BaselineY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->BaselineLabel : nullptr, L"Baseline"), m_metricBaselineEm, m_metricBaselineRaw) });
         if (snapshot.Bounds.ShowDescent && snapshot.Bounds.DescentColor.a > 0.0f)
-            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.DescentY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->DescentLabel : nullptr, L"Descent"), m_metricDescentEm) });
+            m_boundsHitTargets.push_back({ 0, (top + snapshot.Bounds.DescentY) * scale, {}, formatValue(getLabel(opts != nullptr ? opts->DescentLabel : nullptr, L"Descent"), m_metricDescentEm, m_metricDescentRaw) });
         if (snapshot.Bounds.ShowAdvanceBounds && snapshot.Bounds.AdvanceBoundsColor.a > 0.0f)
         {
             auto advLabel = formatSize(
