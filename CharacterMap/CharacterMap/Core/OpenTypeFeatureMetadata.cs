@@ -81,6 +81,7 @@ public static class OpenTypeFeatureMetadata
     private const uint TagLtrm = 0x6D72746C; // 'ltrm' - Left-to-right Mirrored Forms
     private const uint TagRtla = 0x616C7472; // 'rtla' - Right-to-left Alternates
     private const uint TagRtlm = 0x6D6C7472; // 'rtlm' - Right-to-left Mirrored Forms
+    private const uint TagMset = 0x7465736D; // 'mset' - Mark Positioning via Substitution
 
     private static readonly Dictionary<DWriteTypographyFeatureName, OpenTypeFeatureDescriptor> _descriptors = BuildDescriptors();
 
@@ -89,6 +90,7 @@ public static class OpenTypeFeatureMetadata
         TagDist, TagAbvm, TagBlwm, TagAbvs, TagBlws, TagPsts, TagPres,
         TagAkhn, TagRphf, TagRkrf, TagPref, TagCjct, TagVatu, TagNukt,
         TagRclt, TagRvrn, TagPstf, TagBlwf, TagAbvf, TagCfar,
+        TagInit, TagMedi, TagFina, TagIsol, TagMset,
         TagMed2, TagFin2, TagFin3, TagStch, TagLtra, TagLtrm, TagRtla, TagRtlm
     ];
 
@@ -191,10 +193,6 @@ public static class OpenTypeFeatureMetadata
         Add(new(DWriteTypographyFeatureName.CaseSensitiveForms, TypographyFeatureGroupKind.AlternatesAndSwashes, TypographyControlKind.Toggle, IsXamlSupported: true));
         Add(new(DWriteTypographyFeatureName.CapitalSpacing, TypographyFeatureGroupKind.AlternatesAndSwashes, TypographyControlKind.Toggle, RequiresTextRun: true, IsXamlSupported: true));
         Add(new(DWriteTypographyFeatureName.MathematicalGreek, TypographyFeatureGroupKind.AlternatesAndSwashes, TypographyControlKind.Toggle, IsXamlSupported: true));
-        Add(new((DWriteTypographyFeatureName)TagInit, TypographyFeatureGroupKind.AlternatesAndSwashes, TypographyControlKind.Toggle));
-        Add(new((DWriteTypographyFeatureName)TagMedi, TypographyFeatureGroupKind.AlternatesAndSwashes, TypographyControlKind.Toggle));
-        Add(new((DWriteTypographyFeatureName)TagFina, TypographyFeatureGroupKind.AlternatesAndSwashes, TypographyControlKind.Toggle));
-        Add(new((DWriteTypographyFeatureName)TagIsol, TypographyFeatureGroupKind.AlternatesAndSwashes, TypographyControlKind.Toggle));
 
         // East Asian Language Forms (Exclusive)
         Add(new(DWriteTypographyFeatureName.Jis78Forms, TypographyFeatureGroupKind.EastAsianLanguage, TypographyControlKind.ExclusiveOption, IsXamlSupported: true));
@@ -291,6 +289,7 @@ public static class OpenTypeFeatureMetadata
             TagLtrm => "Left-to-right Mirrored Forms",
             TagRtla => "Right-to-left Alternates",
             TagRtlm => "Right-to-left Mirrored Forms",
+            TagMset => "Mark Positioning via Substitution",
             _ => FormatDynamicTagName(raw, fallbackDisplayName)
         };
     }
